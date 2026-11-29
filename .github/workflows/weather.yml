@@ -1,0 +1,23 @@
+# Planning mode wind map: rebuild the Mapbox wind forecast tileset (calvoss.wx-wind) from NOAA GFS.
+# GFS runs at 00, 06, 12 and 18 UTC and its 7-day forecast is complete about 4.5 hours later.
+name: Weather tilesets
+on:
+  schedule:
+    - cron: '15 5,11,17,23 * * *'
+  workflow_dispatch:
+concurrency:
+  group: weather
+  cancel-in-progress: false
+jobs:
+  wind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'numpy<3' 'xarray>=2024.1' 'cfgrib>=0.9.14' 'eccodes>=2.37' 'netCDF4>=1.7' requests
+      - run: python scripts/wx_wind.py --out wind.nc
+        env:
+          MAPBOX_SECRET_TOKEN: ${{ secrets.MAPBOX_SECRET_TOKEN }}

@@ -197,6 +197,15 @@ dd a{color:var(--sea)}
 .wx-foot a{color:var(--sea)}
 #wxMsg{padding:20px 10px;text-align:center}
 #wxBody[hidden],#wxMsg[hidden]{display:none}
+.wx-map{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
+.wx-tog{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.wx-leg{flex:1;padding-right:10px}
+#windRamp{display:block;height:8px;border-radius:4px}
+#windTicks{position:relative;height:14px;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+#windTicks span{position:absolute;transform:translateX(-50%)}
+#windTicks span:first-child{transform:none}
+.wx-note{font-size:12px;color:var(--mag);font-weight:600}
+.wx-note:empty{display:none}
 .wx-pin{width:22px;height:22px;border-radius:50%;border:3px solid var(--mag);background:rgba(214,18,126,.18);box-shadow:0 0 0 2px #fff}
 @media (max-width:699px){
   #wx{left:12px;right:72px;width:auto;bottom:calc(72px + env(safe-area-inset-bottom,0px));padding:6px 8px}
@@ -430,7 +439,9 @@ th{color:var(--muted);font-weight:600}
     <div class="wx-read" id="wxRead" aria-live="polite"></div>
   </div>
   <div class="empty" id="wxMsg" hidden></div>
-  <div class="wx-foot">Tap the map to check another spot. Forecast by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Tide is approximate model sea level above mean sea level, not for navigation.</div>
+  <div class="wx-map"><label class="wx-tog"><input class="sw" type="checkbox" id="windOn">Wind map</label><div class="wx-leg"><i id="windRamp"></i><div id="windTicks"></div></div></div>
+  <div class="wx-note" id="windNote" aria-live="polite"></div>
+  <div class="wx-foot">Tap the map to check another spot. Forecast by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Wind map from NOAA GFS. Tide is approximate model sea level above mean sea level, not for navigation.</div>
 </section>
 <div id="admin" hidden>
   <div class="card" role="dialog" aria-labelledby="admTitle">
@@ -513,7 +524,7 @@ const BASEMAPS = {
 const DEFAULTS = {ramp:'reef', stops:PRESETS.reef.stops.map(s=>s.slice()), dmin:0, dmax:30, banded:false, band:2,
   opacity:.85, bathy:true, land:false, hs:true, hsK:.6, contours:true, interval:5, labels:true, t3d:false, exag:4,
   base:'bathy', theme:'auto', ocean:true, refLabels:true, roads:true, bounds:true, outlines:true, parks:false,
-  stars:{1:true,2:true,3:true,4:true,5:true}, mini:innerWidth >= 700, miniPos:null, plan:false, coords:false, area:null};
+  stars:{1:true,2:true,3:true,4:true,5:true}, mini:innerWidth >= 700, miniPos:null, plan:false, windMap:true, coords:false, area:null};
 const KEEP = Object.keys(DEFAULTS).filter(k => k !== 't3d');
 const S = JSON.parse(JSON.stringify(DEFAULTS));
 try { const saved = JSON.parse(store.get('seaclear.settings') || '{}'); KEEP.forEach(k => { if (saved[k] !== undefined) S[k] = saved[k]; }); } catch(e) {}
@@ -1375,6 +1386,7 @@ function drawWx(){
   box.innerHTML = `<svg viewBox="0 0 ${Wd} ${Ht}">${svg}</svg>`;
   $('wxHour').value = wxHour;
   renderRead(k);
+  applyWind();
 }
 function renderRead(k){
   const r = k >= 0 ? wx.rows[k] : {}, nx = k >= 0 ? wx.rows[k+1] : null, dash = '–', tz = wx.tz ? ' ' + wx.tz : '';
@@ -1407,9 +1419,74 @@ function setPlan(on){
   $('tPlan').setAttribute('aria-pressed', on); $('wx').hidden = !on;
   setMini(S.mini);
   if (on) loadWx(); else { wxReq++; placeWxMarker(); }
+  applyWind();
 }
 $('tPlan').onclick = () => setPlan(!S.plan);
 $('wxClose').onclick = () => setPlan(false);
+
+/* ---------- planning mode: wind map ---------- */
+// Raster-array tileset built every 6 hours by scripts/wx_wind.py (GitHub Action): GFS 10 m wind u/v in m/s,
+// one band per forecast step named by its valid time (seconds since 1970, UTC). ?wind=<tileset> overrides it for testing.
+const WIND_TILESET = new URLSearchParams(location.search).get('wind') || 'calvoss.wx-wind';
+const MS_KN = 1.943844;
+// Windy-like ramp, wind speed in m/s
+const WIND_RAMP = [[0,'#6271b7'],[2,'#39a1c3'],[4,'#4ba8a0'],[6,'#4f9d50'],[8,'#86b93c'],[10,'#d8b52c'],[12,'#e5902a'],[15,'#d5523b'],[18,'#b03a6e'],[22,'#8b3fa0'],[27,'#5c3c9c'],[33,'#2e2c6c']];
+const WIND_MAX = 33;
+let windInfo = null, windState = 'idle';
+OWN.add('wxwind');
+async function loadWindInfo(){
+  if (windState !== 'idle') return; windState = 'loading';
+  try {
+    const j = await fetch(`https://api.mapbox.com/v4/${WIND_TILESET}.json?access_token=${mapboxgl.accessToken}`).then(okJson);
+    const RL = j.raster_layers || [], L = RL.find(l => l.id === 'wind10') || RL[0], SP = RL.find(l => l.id === 'speed10');
+    if (!L || !L.fields || !L.fields.bands || !L.fields.bands.length) throw new Error('no bands');
+    // bands are named by valid time; a tileset named by forecast hour (like Mapbox's sample) is read as hours from now
+    const h0 = Math.floor(Date.now()/10800000)*10800;
+    windInfo = {layer:L.id, speed:SP && SP.id, maxzoom:L.maxzoom ?? 4, bands:L.fields.bands.map(b => ({id:b, t:+b > 1e9 ? +b : h0 + +b*3600}))};
+    windState = 'ready';
+  } catch(e) { console.warn('wind map', e); windState = 'none'; }
+  applyWind();
+}
+function addWind(){
+  if (!windInfo || map.getSource('wxwind')) return;
+  map.addSource('wxwind', {type:'raster-array', url:'mapbox://' + WIND_TILESET, tileSize:256, maxzoom:windInfo.maxzoom});
+  const ramp = ['interpolate', ['linear'], ['raster-value'], ...WIND_RAMP.flat()];
+  if (windInfo.speed) map.addLayer({id:'wx-wind-fill', type:'raster', source:'wxwind', 'source-layer':windInfo.speed, layout:{visibility:'none'},
+    paint:{'raster-color':ramp, 'raster-color-range':[0, WIND_MAX], 'raster-opacity':.6, 'raster-resampling':'linear', 'raster-fade-duration':0}}, firstSymbol());
+  map.addLayer({id:'wx-wind-flow', type:'raster-particle', source:'wxwind', 'source-layer':windInfo.layer, layout:{visibility:'none'},
+    paint:{'raster-particle-count':innerWidth < 700 ? 2000 : 4000, 'raster-particle-speed-factor':.4, 'raster-particle-fade-opacity-factor':.9,
+      'raster-particle-reset-rate-factor':.4, 'raster-particle-max-speed':40,
+      'raster-particle-color':['interpolate', ['linear'], ['raster-particle-speed'], 0, 'rgba(255,255,255,0.35)', 8, 'rgba(255,255,255,0.7)', 20, 'rgba(255,255,255,0.95)']}});
+}
+// The selected planning time in seconds (UTC): the point forecast's day and hour, or now before it has loaded.
+const wxTime = () => wx && wx.days && wx.days[wxDay] != null ? wx.days[wxDay]*86400 - wx.off + wxHour*3600 : Math.floor(Date.now()/3600000)*3600;
+function applyWind(){
+  const note = $('windNote'), want = S.plan && S.windMap;
+  $('windOn').checked = S.windMap;
+  if (want && windState === 'idle') loadWindInfo();
+  let band = null, msg = '';
+  if (windState === 'none') msg = 'Wind map not published yet';
+  else if (windInfo) {
+    const t = wxTime(); let bd = 1e12;
+    windInfo.bands.forEach(b => { const d = Math.abs(b.t - t); if (d < bd) { bd = d; band = b; } });
+    if (bd > 5400) { const last = windInfo.bands[windInfo.bands.length - 1].t, first = windInfo.bands[0].t;
+      msg = t > last ? 'Wind map ends ' + fmtDay(last) : 'Wind map starts ' + fmtDay(first); band = null; }
+  }
+  note.textContent = want ? msg : '';
+  if (!styleReady || !windInfo) return;
+  addWind();
+  const vis = want && band ? 'visible' : 'none';
+  ['wx-wind-fill', 'wx-wind-flow'].forEach(id => { if (!map.getLayer(id)) return; map.setLayoutProperty(id, 'visibility', vis); });
+  if (band && vis === 'visible') [['wx-wind-fill', 'raster-array-band'], ['wx-wind-flow', 'raster-particle-array-band']].forEach(([id, k]) => { if (map.getLayer(id)) map.setPaintProperty(id, k, band.id); });
+}
+const fmtDay = s => { const off = wx ? wx.off : -new Date().getTimezoneOffset()*60, d = new Date((s + off)*1000); return `${WDAY[d.getUTCDay()]} ${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, '0')}:00`; };
+function drawWindLegend(){
+  $('windRamp').style.background = `linear-gradient(90deg,${WIND_RAMP.map(([v, c]) => `${c} ${(v/WIND_MAX*100).toFixed(1)}%`).join(',')})`;
+  $('windTicks').innerHTML = [0, 10, 20, 30, 40, 50, 60].map(k => `<span style="left:${(k/MS_KN/WIND_MAX*100).toFixed(1)}%">${k}</span>`).join('') + '<span style="left:100%">kn</span>';
+}
+drawWindLegend();
+$('windOn').onchange = e => { S.windMap = e.target.checked; save(); applyWind(); };
+map.on('style.load', applyWind);
 
 /* ---------- admin mock ---------- */
 const DS = Object.values(SURVEYS).map(s => ({n:s.name, r:s.res + ' m', q:starsOf(s.res), d:s.depths, s:'Published'}));
