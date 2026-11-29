@@ -12,6 +12,9 @@ Seabed depth maps for fishing and diving, built on Mapbox GL JS.
 - Top left: menu and current area. Left rail: Select area (country, state, area, with survey details), Map layers, Base map, and the survey quality filter. Bottom left: map configuration (depth colours, shading, contours, display mode, 3D exaggeration) and the coordinates readout.
 - Top right: account (sign-in and billing are placeholders until identity management and payments are set up). Right tool bar: move, zoom, north, 3D, measure, depth profile, coordinates, mini map.
 - Planning mode (calendar button on the tool bar): the mini map is replaced by a conditions panel for the map centre or a tapped spot, with a 7-day tide curve, swell bars, wind arrows and current, plus a day and hour picker. Data is from the Open-Meteo marine and forecast APIs (free for non-commercial use, CC BY 4.0). The tide is Open-Meteo's modelled sea level, which is approximate near the coast, until FES2022 tide predictions are added.
+- Depth colours: **Dive** (default) is the QGIS bathymetry colour ramp, 1 m discrete bands from 0 m to deeper than 34 m with land above 0 m in black. **Fish** uses the same colours in 5 m bands. **Custom** shows the editor (starting palette, depth span, stepped bands, colour stops). Contours default to 1 m.
+- PG2016 is drawn at its native 5 m with nearest-neighbour resampling, so each survey cell shows as a square as in QGIS. The grid is split into 1024 px canvases so it stays inside phone texture limits.
+- 3D: a see-through sea surface sits at 0 m (the survey datum) so the seabed can be judged against the water line. Toggle and opacity are under Map configuration > 3D seabed.
 - Survey bathymetry only shows once an area is chosen. Areas are presets in `REGIONS` and surveys in `SURVEYS` in `scripts/src.html`; add entries there to extend them.
 - Marine parks: set `MARINE_PARKS` in `scripts/src.html` once a boundary tileset exists.
 

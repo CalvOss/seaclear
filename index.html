@@ -100,6 +100,8 @@ input.sw:disabled{opacity:.4;cursor:not-allowed}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button[aria-pressed=true]{background:var(--sea);color:#fff}
 .ramp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#bases{margin-bottom:6px}
+#bases .chip{min-height:30px;padding:3px 10px;font-size:13px}
 .ramp button{border:2px solid transparent;background:var(--paper2);border-radius:10px;padding:6px;cursor:pointer;text-align:left;font-size:13px}
 .ramp button[aria-pressed=true]{border-color:var(--sea)}
 .ramp i{display:block;height:12px;border-radius:3px;margin-bottom:4px}
@@ -327,18 +329,23 @@ th{color:var(--muted);font-weight:600}
       <h3>Bathymetry colours</h3>
       <canvas id="legend" width="320" height="14"></canvas><div id="ticks"></div>
       <div class="ramp" id="ramps" style="margin-top:10px"></div>
-      <div class="row"><label for="dmin">Shallowest colour at</label><span class="val" id="dminV"></span></div>
-      <input type="range" id="dmin" min="0" max="20" step="0.5">
-      <div class="row"><label for="dmax">Deepest colour at</label><span class="val" id="dmaxV"></span></div>
-      <input type="range" id="dmax" min="5" max="60" step="1">
-      <div class="row"><label for="banded">Stepped bands (chart style)</label><input type="checkbox" id="banded"></div>
-      <div class="row"><label for="band">Band size</label><select id="band"><option value="1">1 m</option><option value="2">2 m</option><option value="5">5 m</option></select></div>
+      <p class="hint" id="rampNote"></p>
+      <div id="customBox" hidden>
+        <h3>Custom colours</h3>
+        <div class="row"><label>Start from</label></div>
+        <div class="chips" id="bases"></div>
+        <div class="row"><label for="dmin">Shallowest colour at</label><span class="val" id="dminV"></span></div>
+        <input type="range" id="dmin" min="0" max="20" step="0.5">
+        <div class="row"><label for="dmax">Deepest colour at</label><span class="val" id="dmaxV"></span></div>
+        <input type="range" id="dmax" min="5" max="200" step="1">
+        <div class="row"><label for="banded">Stepped bands</label><input type="checkbox" id="banded"></div>
+        <div class="row"><label for="band">Band size</label><select id="band"><option value="1">1 m</option><option value="2">2 m</option><option value="5">5 m</option><option value="10">10 m</option></select></div>
+        <div id="stops"></div>
+        <div class="row"><button class="btn sm" id="addStop">Add stop</button></div>
+      </div>
       <div class="row"><label for="opacity">Opacity</label><span class="val" id="opacityV"></span></div>
       <input type="range" id="opacity" min="0" max="1" step="0.05">
-      <div class="row"><label for="landOn">Colour land elevation too</label><input type="checkbox" id="landOn"></div>
-      <h3>Custom ramp</h3>
-      <div id="stops"></div>
-      <div class="row"><button class="btn sm" id="addStop">Add stop</button><button class="btn sm" id="resetRamp">Reset to preset</button></div>
+      <div class="row"><label for="landOn">Colour land by elevation</label><input type="checkbox" id="landOn"></div>
       <h3>Seabed hillshade</h3>
       <div class="row"><label for="hs">Strength</label><span class="val" id="hsV"></span></div>
       <input type="range" id="hs" min="0" max="1" step="0.05">
@@ -349,7 +356,10 @@ th{color:var(--muted);font-weight:600}
       <h3>3D seabed</h3>
       <div class="row"><label for="exag">Vertical exaggeration</label><span class="val" id="exagV"></span></div>
       <input type="range" id="exag" min="1" max="10" step="0.5">
-      <p class="hint">Turn 3D on with the cube on the right-hand tool bar.</p>
+      <div class="row"><label for="seaOn">Sea surface</label><input type="checkbox" id="seaOn"></div>
+      <div class="row"><label for="seaA">Sea surface opacity</label><span class="val" id="seaAV"></span></div>
+      <input type="range" id="seaA" min="0.1" max="0.8" step="0.05">
+      <p class="hint">Turn 3D on with the cube on the right-hand tool bar. The sea surface is a see-through layer at 0 m (the survey's datum) so you can judge depth against it.</p>
       <h3>Mini map</h3>
       <div class="row"><label for="miniOn">Show mini map</label><input type="checkbox" id="miniOn"></div>
       <h3>Reset</h3>
@@ -462,7 +472,19 @@ const $ = id => document.getElementById(id);
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+// Dive: the QGIS "bathymetry colour ramp" export (discrete, 1 m classes from 0-1 m down to deeper than 34 m;
+// anything above 0 m is black). DIVE[k] colours depths from k to k+1 m. Fish uses the same colours 5 m per class.
+const DIVE = ['#b21416','#bf281f','#cc3c28','#d95131','#e6653a','#f37943','#fe8e4e','#fea262','#feb676','#ffca8a',
+  '#ffde9e','#fff2b2','#fafdbd','#eaf5b7','#daedb0','#c9e4aa','#b9dca4','#a9d49d','#96c49b','#80ac9d','#6a93a0',
+  '#547ba2','#3e63a4','#284aa6','#344eac','#4e5db3','#696dba','#847dc1','#9f8dc8','#b99dcf','#ba89c6','#b670ba',
+  '#b356ae','#af3da2','#ab2396'];
 const PRESETS = {
+  dive: {name:'Dive', step:1, above:'#000000', ink:'dark', note:'1 m colour bands to 34 m, as in QGIS. Land above 0 m is black.'},
+  fish: {name:'Fish', step:5, above:'#000000', ink:'dark', note:'The Dive colours in 5 m bands, to 170 m.'}
+};
+// Starting points for Custom. Stops run 0 (shallowest colour) to 1 (deepest colour).
+const BASES = {
+  dive:   {name:'Dive colours', stops:[0,5,10,15,20,25,30,34].map((d,i,a) => [d/34, DIVE[d]]), dmax:34, banded:true, band:1},
   reef:   {name:'Reef', stops:[[0,'#dcfcf3'],[.07,'#8ee8d8'],[.17,'#3cc6c9'],[.35,'#1793c2'],[.65,'#0f5a9b'],[1,'#0a2b62']], banded:false},
   chart:  {name:'Chart', stops:[[0,'#5aa7e0'],[.1,'#7dbbe8'],[.2,'#9ccbee'],[.35,'#bcdcf3'],[.6,'#dcedf8'],[1,'#f7fbfd']], banded:true},
   thermal:{name:'Thermal', stops:[[0,'#b2182b'],[.15,'#f46d43'],[.3,'#fdd049'],[.45,'#a6e05a'],[.6,'#2fc7b8'],[.8,'#3065c9'],[1,'#33116b']], banded:false},
@@ -510,18 +532,21 @@ const BASEMAPS = {
   satellite:{name:'Satellite', note:'Imagery with place names', sw:'linear-gradient(135deg,#5b6b3a,#2f4a2a 40%,#1f4f6b 60%,#123850)'},
   outdoors: {name:'Outdoors', note:'Topographic land detail', sw:'linear-gradient(180deg,#e7efd8 38%,#cfe3c0 50%,#a9d6f0 50%)'}
 };
-const DEFAULTS = {ramp:'reef', stops:PRESETS.reef.stops.map(s=>s.slice()), dmin:0, dmax:30, banded:false, band:2,
-  opacity:.85, bathy:true, land:false, hs:true, hsK:.6, contours:true, interval:5, labels:true, t3d:false, exag:4,
+const DEFAULTS = {v:2, ramp:'dive', stops:BASES.dive.stops.map(s=>s.slice()), dmin:0, dmax:34, banded:true, band:1,
+  opacity:1, bathy:true, land:false, hs:true, hsK:.6, contours:true, interval:1, labels:true, t3d:false, exag:4, sea:true, seaA:.35,
   base:'bathy', theme:'auto', ocean:true, refLabels:true, roads:true, bounds:true, outlines:true, parks:false,
   stars:{1:true,2:true,3:true,4:true,5:true}, mini:innerWidth >= 700, miniPos:null, plan:false, coords:false, area:null};
 const KEEP = Object.keys(DEFAULTS).filter(k => k !== 't3d');
 const S = JSON.parse(JSON.stringify(DEFAULTS));
-try { const saved = JSON.parse(store.get('seaclear.settings') || '{}'); KEEP.forEach(k => { if (saved[k] !== undefined) S[k] = saved[k]; }); } catch(e) {}
+// Settings saved before v2 (Reef ramp, 5 m contours) give way to the new Dive / 1 m defaults once.
+const V2 = ['v','ramp','stops','dmin','dmax','banded','band','opacity','interval'];
+try { const saved = JSON.parse(store.get('seaclear.settings') || '{}'); KEEP.forEach(k => { if (saved[k] !== undefined && (saved.v === 2 || !V2.includes(k))) S[k] = saved[k]; }); } catch(e) {}
+if (S.ramp !== 'custom' && !PRESETS[S.ramp]) S.ramp = 'dive';
 if (!BASEMAPS[S.base]) S.base = 'bathy';
 if (S.area && !AREAS[S.area]) S.area = null;
 let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => store.set('seaclear.settings', JSON.stringify(Object.fromEntries(KEEP.map(k => [k, S[k]])))), 300); };
 
-let meta, W, H, Z, valid, cv, ctx, imgData, px32, M0, M1, offline = false, shadeV, scv, sctx, simg, s32, pgLoading = null;
+let meta, W, H, Z, valid, M0, M1, offline = false, shadeV, pgLoading = null, chunks = null;
 let profPts = [], prof = null, measPts = [], mode = 'pan', styleReady = false, baseVis = {};
 const OWN = new Set(['bathy','dem3d','shade','contours','prof','measure','ocean','parks']);
 HOSTED.forEach(r => OWN.add(r.id));
@@ -553,65 +578,79 @@ function interp(stops, t){
 }
 const sorted = () => S.stops.slice().sort((a,b)=>a[0]-b[0]);
 const pack = (r,g,b,a) => ((a<<24)|(b<<16)|(g<<8)|r)>>>0;
+// d is depth in metres (positive down). Preset classes follow QGIS DISCRETE: depth k..k+step gets class k/step.
 function depthColor(d, st){
+  const P = PRESETS[S.ramp];
+  if (P) return hex(DIVE[Math.max(0, Math.min(DIVE.length - 1, Math.floor(d/P.step + 1e-9)))]);
   if (S.banded) d = (Math.floor(d/S.band)+.5)*S.band;
   return interp(st, (d - S.dmin)/Math.max(.1, S.dmax - S.dmin));
 }
 function paint(){
   const st = sorted();
   drawLegend(st);
+  const P = PRESETS[S.ramp];
   const lum = st.reduce((a, [, c]) => { const [r,g,b] = hex(c); return a + (0.299*r + 0.587*g + 0.114*b)/255; }, 0)/st.length;
-  const pale = (lum > .72 && S.bathy) || (!S.bathy && !isDark() && S.base !== 'satellite');
-  const ink = pale ? ['rgba(11,36,51,0.55)', 'rgba(11,36,51,0.9)', '#ffffff', '#0b2433'] : ['rgba(240,252,255,0.75)', 'rgba(255,255,255,0.95)', '#0b2433', '#ffffff'];
+  const pale = (P ? P.ink === 'dark' : lum > .72) && S.bathy || (!S.bathy && !isDark() && S.base !== 'satellite');
+  const ink = pale ? ['rgba(0,0,0,0.6)', 'rgba(0,0,0,0.9)', '#ffffff', '#0b2433'] : ['rgba(240,252,255,0.75)', 'rgba(255,255,255,0.95)', '#0b2433', '#ffffff'];
   if (map.getLayer('contours')) { map.setPaintProperty('contours', 'line-color', ink[0]); map.setPaintProperty('contours-major', 'line-color', ink[1]); }
   if (map.getLayer('contour-labels')) { map.setPaintProperty('contour-labels', 'text-halo-color', ink[2]); map.setPaintProperty('contour-labels', 'text-color', ink[3]); }
-  if (!px32) return;
-  const N = 1024, lut = new Uint32Array(N), span = 80;
-  for (let i=0;i<N;i++){ const [r,g,b] = depthColor(i/(N-1)*span, st); lut[i] = pack(r,g,b,255); }
+  if (!chunks) return;
+  // Colour lookup: 0.05 m steps to 200 m. Hillshade is mixed in here (below sea level only) so each chunk is one layer.
+  const N = 4001, span = 200, lut = new Uint32Array(N), toI = (N-1)/span;
+  for (let i=0;i<N;i++){ const [r,g,b] = depthColor(i/toI, st); lut[i] = pack(r,g,b,255); }
   const landLut = new Uint32Array(256);
   for (let i=0;i<256;i++){ const [r,g,b] = interp(LAND, i/255*130); landLut[i] = pack(r,g,b,235); }
-  px32.fill(0);
-  for (let k=0;k<valid.length;k++){
-    const i = valid[k], h = Z[i];
-    if (h < 0) px32[i] = lut[Math.min(N-1, Math.round(-h/span*(N-1)))];
-    else if (S.land) px32[i] = landLut[Math.min(255, Math.round(h/130*255))];
+  const above = P && P.above ? pack(...hex(P.above), 255) : 0;
+  const k = S.hs ? S.hsK*2.2 : 0;
+  for (const c of chunks){
+    const p = c.p32; p.fill(0);
+    for (let y=0;y<c.h;y++){
+      let i = (c.y0 + y)*W + c.x0, o = y*c.w;
+      for (let x=0;x<c.w;x++, i++, o++){
+        const h = Z[i]; if (h !== h) continue;
+        if (h <= 0) {
+          let col = lut[Math.min(N-1, Math.round(-h*toI))];
+          const v = shadeV[i];
+          if (k && v) {                       // v: -127..127 = shade -1..1
+            let r = col & 255, g = (col >> 8) & 255, b = (col >> 16) & 255;
+            if (v < 0) { const a = Math.min(.9, -v/127*k); r = r*(1-a) + 3*a; g = g*(1-a) + 18*a; b = b*(1-a) + 28*a; }
+            else { const a = Math.min(.6, v/127*k*.63); r += (255-r)*a; g += (255-g)*a; b += (255-b)*a; }
+            col = pack(r|0, g|0, b|0, 255);
+          }
+          p[o] = col;
+        } else if (S.land) p[o] = landLut[Math.min(255, Math.round(h/130*255))];
+        else p[o] = above;
+      }
+    }
+    c.g.putImageData(c.img, 0, 0);
+    const src = map.getSource(c.id);
+    if (src) { src.play(); map.once('render', () => src.pause()); }
   }
-  ctx.putImageData(imgData, 0, 0);
-  const src = map.getSource('bathy');
-  if (src) { src.play(); map.once('render', () => src.pause()); }
 }
 // Hillshade rule: only cells below sea level are shaded; land neighbours are clamped to 0 m so the
 // shoreline does not read as a cliff, and nothing above sea level gets any shade.
+// Stored as Int8 (-127..127) to keep memory down on the 5 m grid.
 function computeShade(){
   const cs = meta.px_m, zf = 3, Lx = -Math.SQRT1_2*Math.SQRT1_2, Ly = Math.SQRT1_2*Math.SQRT1_2, Lz = Math.SQRT1_2;
-  shadeV = new Float32Array(W*H).fill(NaN);
+  shadeV = new Int8Array(W*H);
   for (let k=0;k<valid.length;k++){
     const i = valid[k], x = i % W, y = (i - x)/W;
-    if (Z[i] >= 0 || x < 1 || y < 1 || x >= W-1 || y >= H-1) continue;
+    if (Z[i] > 0 || x < 1 || y < 1 || x >= W-1 || y >= H-1) continue;
     const z = j => { const v = Z[j]; return Number.isNaN(v) ? Z[i] : Math.min(v, 0); };
     const a=z(i-W-1), b=z(i-W), c=z(i-W+1), d=z(i-1), f=z(i+1), g=z(i+W-1), h=z(i+W), q=z(i+W+1);
     const dx = ((c+2*f+q)-(a+2*d+g))/(8*cs)*zf, dn = ((a+2*b+c)-(g+2*h+q))/(8*cs)*zf;
-    shadeV[i] = (-dx*Lx - dn*Ly + Lz)/Math.sqrt(dx*dx + dn*dn + 1) - Lz;
+    shadeV[i] = Math.max(-127, Math.min(127, Math.round(((-dx*Lx - dn*Ly + Lz)/Math.sqrt(dx*dx + dn*dn + 1) - Lz)*127)));
   }
-}
-function paintShade(){
-  if (!shadeV) return;
-  const k = S.hsK*2.2; s32.fill(0);
-  for (let j=0;j<valid.length;j++){
-    const i = valid[j], v = shadeV[i]; if (Number.isNaN(v)) continue;
-    s32[i] = v < 0 ? pack(3,18,28, Math.min(230, -v*k*255)|0) : pack(255,255,255, Math.min(150, v*k*160)|0);
-  }
-  sctx.putImageData(simg, 0, 0);
-  const src = map.getSource('shade');
-  if (src) { src.play(); map.once('render', () => src.pause()); }
 }
 function drawLegend(st){
   const c = $('legend'); if (!c.clientWidth) return;
-  const w = c.width = c.clientWidth*2, g = c.getContext('2d');
+  const w = c.width = c.clientWidth*2, g = c.getContext('2d'), P = PRESETS[S.ramp];
   c.height = 28;
-  for (let x=0;x<w;x++){ const d = S.dmin + x/(w-1)*(S.dmax-S.dmin); const [r,gg,b] = depthColor(d, st); g.fillStyle=`rgb(${r},${gg},${b})`; g.fillRect(x,0,1,28); }
-  const n = 5, ticks = [];
-  for (let i=0;i<=n;i++){ const d = S.dmin + i/n*(S.dmax-S.dmin); ticks.push(`<span style="left:${i/n*100}%">${+d.toFixed(1)}</span>`); }
+  // Presets show their classes (Dive 0-35 m, Fish 0-60 m); Custom shows its shallow-to-deep span.
+  const d0 = P ? 0 : S.dmin, d1 = P ? (P.step === 1 ? 35 : 60) : S.dmax;
+  for (let x=0;x<w;x++){ const d = d0 + (x+.5)/w*(d1-d0); const [r,gg,b] = depthColor(d, st); g.fillStyle=`rgb(${r},${gg},${b})`; g.fillRect(x,0,1,28); }
+  const n = P ? (P.step === 1 ? 7 : 6) : 5, ticks = [];
+  for (let i=0;i<=n;i++){ const d = d0 + i/n*(d1-d0); ticks.push(`<span style="left:${i/n*100}%">${+d.toFixed(1)}${P && i === n ? '+' : ''}</span>`); }
   $('ticks').innerHTML = ticks.join('');
 }
 
@@ -726,15 +765,15 @@ function addOverlays(){
   if (!offline) HOSTED.forEach(r => {
     map.addSource(r.id, {type:'raster', tileSize:256, maxzoom:r.maxzoom, bounds:r.bounds,
       tiles:[`https://api.mapbox.com/v4/calvoss.${r.id}/{z}/{x}/{y}.png?access_token=${mapboxgl.accessToken}`]});
-    map.addLayer({id:r.id, type:'raster', source:r.id, layout:{visibility:'none'}, paint:{'raster-opacity':S.opacity, 'raster-resampling':'linear'}}, sym);
+    map.addLayer({id:r.id, type:'raster', source:r.id, layout:{visibility:'none'}, paint:{'raster-opacity':S.opacity, 'raster-resampling':'nearest'}}, sym);
   });
   map.addSource('contours', offline ? {type:'geojson', data:DATA + 'contours.geojson'} : {type:'vector', url:'mapbox://' + STATE_VECTORS.join(',')});
   if (!offline) {
     map.addLayer({id:'outlines-fill', type:'fill', source:'contours', 'source-layer':'coverage', paint:{'fill-color':QMATCH, 'fill-opacity':['interpolate',['linear'],['zoom'],5,.25,10,.04]}}, sym);
     map.addLayer({id:'outlines', type:'line', source:'contours', 'source-layer':'coverage', paint:{'line-color':QMATCH, 'line-width':['interpolate',['linear'],['zoom'],5,1.2,12,2], 'line-dasharray':[2,1.5]}}, sym);
   }
-  map.addLayer({id:'contours', type:'line', source:'contours', ...SL, paint:{'line-color':'rgba(240,252,255,0.75)', 'line-width':['interpolate',['linear'],['zoom'],11,.4,15,1.2]}}, sym);
-  map.addLayer({id:'contours-major', type:'line', source:'contours', ...SL, paint:{'line-color':'rgba(255,255,255,0.95)', 'line-width':['interpolate',['linear'],['zoom'],11,.9,15,2.2]}}, sym);
+  map.addLayer({id:'contours', type:'line', source:'contours', ...SL, paint:{'line-color':'rgba(240,252,255,0.75)', 'line-width':['interpolate',['linear'],['zoom'],11,.3,15,.7,18,1.2]}}, sym);
+  map.addLayer({id:'contours-major', type:'line', source:'contours', ...SL, paint:{'line-color':'rgba(255,255,255,0.95)', 'line-width':['interpolate',['linear'],['zoom'],11,.7,15,1.4,18,2.2]}}, sym);
   if (!offline) map.addLayer({id:'contour-labels', type:'symbol', source:'contours', ...SL, minzoom:12, layout:{
     'symbol-placement':'line', 'text-field':['concat',['to-string',['get','d']],' m'], 'text-size':12,
     'text-font':['DIN Pro Medium','Arial Unicode MS Regular'], 'symbol-spacing':260, 'text-max-angle':30},
@@ -753,22 +792,24 @@ function addOverlays(){
   addPG(); applySurveys(); paint();
 }
 // PG2016 is shipped beside the page and coloured in the browser; it loads the first time its area is picked.
+// The 5 m grid is split into 1024 px canvases (phones cap textures at 4096 px and canvases at ~16 Mpx);
+// empty chunks are skipped. 'nearest' resampling shows each survey cell as a square, as QGIS does.
 function addPG(){
-  if (!s32 || !styleReady || map.getSource('bathy')) return;
-  const [w,s,e,n] = meta.bounds, anchor = map.getLayer('outlines-fill') ? 'outlines-fill' : 'contours';
-  map.addSource('bathy', {type:'canvas', canvas:cv, animate:false, coordinates:[[w,n],[e,n],[e,s],[w,s]]});
-  map.addLayer({id:'bathy', type:'raster', source:'bathy', paint:{'raster-opacity':S.opacity, 'raster-resampling':'linear', 'raster-fade-duration':0}}, anchor);
+  if (!chunks || !styleReady || map.getSource('dem3d')) return;
+  const anchor = map.getLayer('outlines-fill') ? 'outlines-fill' : 'contours';
+  for (const c of chunks){
+    map.addSource(c.id, {type:'canvas', canvas:c.c, animate:false, coordinates:c.coords});
+    map.addLayer({id:c.id, type:'raster', source:c.id, paint:{'raster-opacity':S.opacity, 'raster-resampling':'nearest', 'raster-fade-duration':0}}, anchor);
+  }
   map.addSource('dem3d', {type:'raster-dem', tiles:[DATA + 'dem/{z}/{x}/{y}.png'], tileSize:256, minzoom:meta.dem_zoom[0], maxzoom:meta.dem_zoom[1], encoding:'mapbox', bounds:meta.bounds});
-  map.addSource('shade', {type:'canvas', canvas:scv, animate:false, coordinates:[[w,n],[e,n],[e,s],[w,s]]});
-  map.addLayer({id:'pg-shade', type:'raster', source:'shade', paint:{'raster-resampling':'linear', 'raster-fade-duration':0}}, anchor);
-  applySurveys(); applyTerrain(); paint(); paintShade();
+  applySurveys(); applyTerrain(); paint();
 }
 map.on('style.load', () => { clearTimeout(styleTimer); styleReady = true; restyleBase(); addOcean(); addParks(); applyBaseToggles(); addOverlays(); });
 
 const vis = (layer, on) => map.getLayer(layer) && map.setLayoutProperty(layer, 'visibility', on ? 'visible' : 'none');
 function applySurveys(){
-  vis('bathy', S.bathy && shows('pg2016'));
-  vis('pg-shade', S.hs && shows('pg2016'));
+  (chunks || []).forEach(c => vis(c.id, S.bathy && shows('pg2016')));
+  applySea();
   HOSTED.forEach(r => { const id = Object.keys(SURVEYS).find(k => r.id.startsWith(k)); vis(r.id, S.bathy && !!id && shows(id)); });
   const allowed = Object.keys(S.stars).filter(k => S.stars[k]).map(Number);
   if (map.getLayer('outlines')) ['outlines','outlines-fill'].forEach(id => { map.setFilter(id, ['in', starExpr, ['literal', allowed]]); vis(id, S.outlines); });
@@ -789,11 +830,47 @@ function applyContours(){
     map.setLayoutProperty('contour-labels', 'visibility', S.contours && S.labels ? 'visible' : 'none');
   }
 }
+/* ---------- 3D sea surface ---------- */
+// A see-through plane at 0 m (the survey datum), drawn in 3D only, so the seabed reads against the water line.
+// Land above 0 m pokes through it; the depth test hides the plane behind terrain.
+const SEA_RGB = [0.18, 0.52, 0.78];
+const seaLayer = {id:'sea3d', type:'custom', renderingMode:'3d',
+  onAdd(m, gl){
+    const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+    this.prog = gl.createProgram();
+    gl.attachShader(this.prog, sh(gl.VERTEX_SHADER, 'uniform mat4 u_m; attribute vec2 a_p; void main(){ gl_Position = u_m * vec4(a_p, 0.0, 1.0); }'));
+    gl.attachShader(this.prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float; uniform vec4 u_c; void main(){ gl_FragColor = u_c; }'));
+    gl.linkProgram(this.prog);
+    this.aP = gl.getAttribLocation(this.prog, 'a_p'); this.uM = gl.getUniformLocation(this.prog, 'u_m'); this.uC = gl.getUniformLocation(this.prog, 'u_c');
+    this.buf = gl.createBuffer();
+  },
+  render(gl, matrix){
+    if (!S.area) return;
+    const [[w,s0],[e,n]] = AREAS[S.area].bounds, pw = (e-w)*.15, ph = (n-s0)*.15;
+    const a = mapboxgl.MercatorCoordinate.fromLngLat({lng:w-pw, lat:n+ph}), b = mapboxgl.MercatorCoordinate.fromLngLat({lng:e+pw, lat:s0-ph});
+    gl.useProgram(this.prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([a.x,a.y, b.x,a.y, a.x,b.y, b.x,b.y]), gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(this.aP); gl.vertexAttribPointer(this.aP, 2, gl.FLOAT, false, 0, 0);
+    gl.uniformMatrix4fv(this.uM, false, matrix);
+    const al = S.seaA; gl.uniform4f(this.uC, SEA_RGB[0]*al, SEA_RGB[1]*al, SEA_RGB[2]*al, al);   // premultiplied
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+};
+function applySea(){
+  if (!styleReady) return;
+  if (!map.getLayer('sea3d')) map.addLayer(seaLayer);
+  vis('sea3d', S.t3d && S.sea && !!S.area && !!map.getSource('dem3d'));
+  map.triggerRepaint();
+}
 function applyTerrain(){
   $('t3d').setAttribute('aria-pressed', S.t3d);
   if (!map.getSource('dem3d')) return;
   if (S.t3d) { map.setTerrain({source:'dem3d', exaggeration:S.exag}); if (map.getPitch() < 30) map.easeTo({pitch:60, duration:900}); }
   else { map.setTerrain(null); if (map.getPitch() > 0) map.easeTo({pitch:0, duration:600}); }
+  applySea();
 }
 
 /* ---------- PG2016 data ---------- */
@@ -810,13 +887,23 @@ function loadPG(){
     const z = new Float32Array(w*h), idx = [];
     for (let i=0, p=0; i<w*h; i++, p+=4){ const v = (raw[p]<<16) + (raw[p+1]<<8) + raw[p+2]; if (v === 0) z[i] = NaN; else { z[i] = v*.1 - 10000; idx.push(i); } }
     W = w; H = h; valid = Int32Array.from(idx);
-    cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    ctx = cv.getContext('2d'); imgData = ctx.createImageData(W, H); px32 = new Uint32Array(imgData.data.buffer);
-    scv = document.createElement('canvas'); scv.width = W; scv.height = H;
-    sctx = scv.getContext('2d'); simg = sctx.createImageData(W, H); s32 = new Uint32Array(simg.data.buffer);
     const [bw,bs,be,bn] = meta.bounds;
     M0 = mapboxgl.MercatorCoordinate.fromLngLat({lng:bw, lat:bn}); M1 = mapboxgl.MercatorCoordinate.fromLngLat({lng:be, lat:bs});
     Z = z; computeShade();
+    const CH = 1024, ll = (x, y) => { const p = new mapboxgl.MercatorCoordinate(M0.x + x/W*(M1.x-M0.x), M0.y + y/H*(M1.y-M0.y)).toLngLat(); return [p.lng, p.lat]; };
+    const list = [];
+    for (let y0=0;y0<H;y0+=CH) for (let x0=0;x0<W;x0+=CH){
+      const cw = Math.min(CH, W-x0), chh = Math.min(CH, H-y0);
+      let any = false;
+      for (let y=y0;y<y0+chh && !any;y++) for (let i=y*W+x0, e=i+cw;i<e;i++) if (Z[i] === Z[i]) { any = true; break; }
+      if (!any) continue;
+      const cnv = document.createElement('canvas'); cnv.width = cw; cnv.height = chh;
+      const g = cnv.getContext('2d'), img = g.createImageData(cw, chh), id = 'bathy-' + list.length;
+      OWN.add(id);
+      list.push({id, x0, y0, w:cw, h:chh, c:cnv, g, img, p32:new Uint32Array(img.data.buffer),
+        coords:[ll(x0, y0), ll(x0+cw, y0), ll(x0+cw, y0+chh), ll(x0, y0+chh)]});
+    }
+    chunks = list;
     let deep = 0; for (const i of valid) if (Z[i] < deep) deep = Z[i];
     meta.deepest = -deep;
     addPG(); renderArea();
@@ -1085,7 +1172,7 @@ const bind = (id, key, fn, fmt) => { const el = $(id);
   const set = () => { if (fmt) $(id+'V').textContent = fmt(S[key]); };
   el.addEventListener('input', () => { S[key] = el.type === 'checkbox' ? el.checked : +el.value; set(); fn(); save(); }); set(); };
 bind('bathyOn', 'bathy', () => { applySurveys(); paint(); });
-bind('hsOn', 'hs', applySurveys);
+bind('hsOn', 'hs', () => repaint());
 bind('ctOn', 'contours', applyContours);
 bind('outlineOn', 'outlines', applySurveys);
 bind('oceanOn', 'ocean', () => ['ocean','ocean-lines','ocean-labels'].forEach(id => vis(id, S.ocean)));
@@ -1133,26 +1220,37 @@ darkMQ.addEventListener('change', () => { if (S.theme === 'auto') themeChanged(!
 renderTheme();
 
 let paintQ; const repaint = () => { cancelAnimationFrame(paintQ); paintQ = requestAnimationFrame(paint); save(); };
-bind('opacity', 'opacity', () => { map.getLayer('bathy') && map.setPaintProperty('bathy', 'raster-opacity', S.opacity); HOSTED.forEach(r => map.getLayer(r.id) && map.setPaintProperty(r.id, 'raster-opacity', S.opacity)); }, v => Math.round(v*100) + '%');
+bind('opacity', 'opacity', () => { (chunks || []).forEach(c => map.getLayer(c.id) && map.setPaintProperty(c.id, 'raster-opacity', S.opacity)); HOSTED.forEach(r => map.getLayer(r.id) && map.setPaintProperty(r.id, 'raster-opacity', S.opacity)); }, v => Math.round(v*100) + '%');
 bind('landOn', 'land', paint);
-let shadeQ; bind('hs', 'hsK', () => { cancelAnimationFrame(shadeQ); shadeQ = requestAnimationFrame(paintShade); }, v => Math.round(v*100) + '%');
+bind('hs', 'hsK', () => repaint(), v => Math.round(v*100) + '%');
+bind('seaOn', 'sea', applySea);
+bind('seaA', 'seaA', applySea, v => Math.round(v*100) + '%');
 bind('lblOn', 'labels', applyContours);
 bind('exag', 'exag', () => S.t3d && map.getSource('dem3d') && map.setTerrain({source:'dem3d', exaggeration:S.exag}), v => v + '×');
 bind('dmin', 'dmin', () => { if (S.dmin >= S.dmax) { S.dmax = S.dmin + 1; $('dmax').value = S.dmax; $('dmaxV').textContent = S.dmax + ' m'; } renderStops(); repaint(); }, v => v + ' m');
 bind('dmax', 'dmax', () => { if (S.dmax <= S.dmin) { S.dmin = Math.max(0, S.dmax - 1); $('dmin').value = S.dmin; $('dminV').textContent = S.dmin + ' m'; } renderStops(); repaint(); }, v => v + ' m');
-bind('banded', 'banded', repaint);
-$('band').value = S.band; $('band').onchange = e => { S.band = +e.target.value; repaint(); };
+bind('banded', 'banded', custom);
+$('band').value = S.band; $('band').onchange = e => { S.band = +e.target.value; custom(); };
 $('intervals').innerHTML = [1,2,5,10].map(i => `<button class="chip" data-i="${i}" aria-pressed="${i===S.interval}">${i} m</button>`).join('');
 $('intervals').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; S.interval = +b.dataset.i; save();
   $('intervals').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b)); applyContours(); };
 
 function grad(stops){ return 'linear-gradient(90deg,' + stops.map(([t,c]) => `${c} ${t*100}%`).join(',') + ')'; }
+const presetSwatch = p => 'linear-gradient(90deg,' + DIVE.slice(0, p.step === 1 ? 35 : 12).map((c,i,a) => `${c} ${i/a.length*100}% ${(i+1)/a.length*100}%`).join(',') + ')';
 function renderRamps(){
-  $('ramps').innerHTML = Object.entries(PRESETS).map(([k,p]) => `<button data-k="${k}" aria-pressed="${S.ramp===k}"><i style="background:${grad(p.stops)}"></i>${p.name}</button>`).join('')
-    + `<button data-k="custom" aria-pressed="${S.ramp==='custom'}" ${S.ramp==='custom'?'':'disabled style="opacity:.5"'}><i style="background:${grad(sorted())}"></i>Custom</button>`;
+  $('ramps').innerHTML = Object.entries(PRESETS).map(([k,p]) => `<button data-k="${k}" aria-pressed="${S.ramp===k}"><i style="background:${presetSwatch(p)}"></i>${p.name}</button>`).join('')
+    + `<button data-k="custom" aria-pressed="${S.ramp==='custom'}"><i style="background:${grad(sorted())}"></i>Custom</button>`;
+  const P = PRESETS[S.ramp];
+  $('rampNote').textContent = P ? P.note : 'Pick a starting point, then set the depth span, bands and colours.';
+  $('customBox').hidden = !!P;
 }
-$('ramps').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.k === 'custom') return; const p = PRESETS[b.dataset.k];
-  S.ramp = b.dataset.k; S.stops = p.stops.map(s => s.slice()); S.banded = p.banded; $('banded').checked = p.banded; renderRamps(); renderStops(); repaint(); };
+$('ramps').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  S.ramp = b.dataset.k; renderRamps(); renderStops(); repaint(); };
+$('bases').innerHTML = Object.entries(BASES).map(([k,b]) => `<button class="chip" data-k="${k}">${b.name}</button>`).join('');
+$('bases').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; const p = BASES[b.dataset.k];
+  S.stops = p.stops.map(s => s.slice()); S.banded = p.banded; if (p.band) S.band = p.band; if (p.dmax) { S.dmin = 0; S.dmax = p.dmax; }
+  $('banded').checked = S.banded; $('band').value = S.band; $('dmin').value = S.dmin; $('dmax').value = S.dmax;
+  $('dminV').textContent = S.dmin + ' m'; $('dmaxV').textContent = S.dmax + ' m'; custom(); renderStops(); };
 const depthOf = t => S.dmin + t*(S.dmax - S.dmin);
 function renderStops(){
   $('stops').innerHTML = sorted().map(([t,c]) => `<div class="stop" data-t="${t}"><input type="color" value="${c}" aria-label="Stop colour"><span class="d"><input type="number" step="0.5" min="0" value="${+depthOf(t).toFixed(1)}" aria-label="Stop depth in metres"> m</span><button class="btn sm" data-del aria-label="Remove stop">✕</button></div>`).join('');
@@ -1171,7 +1269,6 @@ $('addStop').onclick = () => { const st = sorted(); let gi = 0, gap = 0;
   for (let i=1;i<st.length;i++) if (st[i][0]-st[i-1][0] > gap) { gap = st[i][0]-st[i-1][0]; gi = i; }
   const t = (st[gi-1][0] + st[gi][0])/2, [r,g,b] = interp(st, t);
   st.push([t, '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0')).join('')]); S.stops = st; renderStops(); custom(); };
-$('resetRamp').onclick = () => { const k = S.ramp === 'custom' ? 'reef' : S.ramp; S.ramp = k; S.stops = PRESETS[k].stops.map(s => s.slice()); renderRamps(); renderStops(); repaint(); };
 $('resetAll').onclick = () => { store.del('seaclear.settings'); location.reload(); };
 renderRamps(); renderStops();
 
