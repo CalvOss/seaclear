@@ -1,4 +1,6 @@
 """BAG -> web assets: depth.png (mercator, terrain-RGB encoded), DEM tiles, contours.geojson, meta.json
+usage: process.py in.bag out_dir [px_m=5] [dem_max_zoom=15]
+depth.png is sampled nearest-neighbour at the native 5 m so every survey cell shows as a crisp square.
 The DEM tiles keep land heights for the 3D view only. Hillshade is never computed above sea level:
 the page and shade_rgba.py shade bathymetry (elevation < 0) only."""
 import sys, os, json, math
@@ -13,7 +15,7 @@ from shapely.geometry import LineString
 
 SRC = sys.argv[1]
 OUT = sys.argv[2]
-PX = float(sys.argv[3]) if len(sys.argv) > 3 else 10.0  # ground metres per output pixel
+PX = float(sys.argv[3]) if len(sys.argv) > 3 else 5.0  # ground metres per output pixel (5 m = the native grid)
 os.makedirs(OUT, exist_ok=True)
 
 f = h5py.File(SRC, "r")
@@ -37,11 +39,12 @@ def merc(lon, lat):
 def unmerc(mx, my):
     return np.degrees(mx / R), np.degrees(2 * np.arctan(np.exp(my / R)) - np.pi / 2)
 
-def sample(lon, lat):
+def sample(lon, lat, order=1):
+    """order=0 keeps each native cell's value (crisp cells, like QGIS); order=1 is bilinear (smooth 3D surface)."""
     ux, uy = ll2utm.transform(lon, lat)
     c = (ux - X0) / dx; r = (uy - Y0) / dy
-    inside = (c >= 0) & (c <= nc - 1) & (r >= 0) & (r <= nr - 1)
-    h = ndimage.map_coordinates(filled, [r, c], order=1, mode="nearest")
+    inside = (c >= -.5) & (c <= nc - .5) & (r >= -.5) & (r <= nr - .5)
+    h = ndimage.map_coordinates(filled, [r, c], order=order, mode="nearest")
     m = ndimage.map_coordinates(valid.astype(np.uint8), [r, c], order=0, mode="constant", cval=0) > 0
     return h, m & inside
 
@@ -59,7 +62,7 @@ gx = mx0 + (np.arange(w) + 0.5) * mpx
 gy = my1 - (np.arange(h) + 0.5) * mpx
 MX, MY = np.meshgrid(gx, gy)
 glon, glat = unmerc(MX, MY)
-H, M = sample(glon.ravel(), glat.ravel())
+H, M = sample(glon.ravel(), glat.ravel(), order=0)
 H = H.reshape(h, w); M = M.reshape(h, w)
 print("depth grid", w, h, "valid", M.mean())
 
@@ -76,28 +79,27 @@ meta = dict(bounds=[float(lw), float(ls), float(le), float(ln)], width=w, height
             vdatum="Instantaneous water level (EPSG:5829)", native_res_m=round(dx, 2),
             grid=[nc, nr])
 
-# ---- contours (bathymetry, 1 m) ----
-Hs = ndimage.gaussian_filter(np.where(M, H, np.nan if False else H), 1.2)
-Hm = np.where(ndimage.binary_erosion(M, iterations=1), Hs, np.nan)
-levels = np.arange(-30, 1, 1)
-cs = plt.contour(np.arange(w), np.arange(h), Hm, levels=levels)
+# ---- contours (1 m) on the native MGA 50 grid: no smoothing or resampling, as gdal_contour -i 1 ----
+# Edges of the survey are masked so lines stop at the data boundary.
+En = np.where(valid, e, np.nan)
+lo_, hi_ = math.floor(np.nanmin(En)), 0
+levels = np.arange(lo_, hi_ + 1, 1)
+cs = plt.contour(X0 + np.arange(nc) * dx, Y0 + np.arange(nr) * dy, En, levels=levels)
 feats = []
 for lev, segs in zip(cs.levels, cs.allsegs):
     d = int(round(-lev))
     for seg in segs:
-        if len(seg) < 6: continue
-        ls_ = LineString(seg).simplify(0.6)
-        pts = np.asarray(ls_.coords)
-        if len(pts) < 3: continue
-        px_, py_ = pts[:, 0], pts[:, 1]
-        cl, ca = unmerc(mx0 + (px_ + 0.5) * mpx, my1 - (py_ + 0.5) * mpx)
+        if len(seg) < 3: continue
+        pts = np.asarray(LineString(seg).simplify(0.5).coords)   # 0.5 m: removes collinear points only
+        if len(pts) < 2: continue
+        cl, ca = utm2ll.transform(pts[:, 0], pts[:, 1])
         coords = [[round(float(a), 6), round(float(b), 6)] for a, b in zip(cl, ca)]
         feats.append({"type": "Feature", "properties": {"d": d}, "geometry": {"type": "LineString", "coordinates": coords}})
 json.dump({"type": "FeatureCollection", "features": feats}, open(f"{OUT}/contours.geojson", "w"), separators=(",", ":"))
 print("contours", len(feats))
 
 # ---- DEM tiles for hillshade / 3D (terrain-RGB, z10..ZMAX) ----
-ZMIN, ZMAX = 10, int(sys.argv[4]) if len(sys.argv) > 4 else 14
+ZMIN, ZMAX = 10, int(sys.argv[4]) if len(sys.argv) > 4 else 15
 def lon2t(lo, z): return (lo + 180) / 360 * 2 ** z
 def lat2t(la, z): return (1 - math.log(math.tan(math.radians(la)) + 1 / math.cos(math.radians(la))) / math.pi) / 2 * 2 ** z
 ntile = 0
