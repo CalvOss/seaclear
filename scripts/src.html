@@ -169,24 +169,63 @@ dd a{color:var(--sea)}
 .mm-bar .ib{width:26px;height:26px}
 #miniMap{flex:1;position:relative;cursor:pointer}
 
-/* planning mode: conditions panel in place of the mini map */
-#wx{position:fixed;z-index:4;right:72px;bottom:34px;width:410px;padding:8px 12px 8px;display:flex;flex-direction:column;gap:4px}
+/* mode switch */
+#modeBar{position:fixed;z-index:6;top:12px;left:50%;transform:translateX(-50%);height:50px;display:flex;gap:2px;padding:4px;border-radius:12px}
+#modeBar button{display:flex;align-items:center;gap:7px;border:0;background:none;padding:0 16px;border-radius:9px;font-size:15px;font-weight:800;color:var(--ink);cursor:pointer;white-space:nowrap}
+#modeBar button[aria-pressed=true]{background:var(--sea);color:#fff}
+/* weather mode swaps the depth tools for the weather tools */
+body.wxmode #leftcol,body.wxmode #cfgBtn,body.wxmode #coords,body.wxmode #mini,body.wxmode #profPanel,body.wxmode #qualPop,
+body.wxmode #t3d,body.wxmode #tools [data-mode],body.wxmode #tCoords,body.wxmode #tMini,body.wxmode #tools hr,body.wxmode #crumb{display:none!important}
+body.wxmode .mapboxgl-ctrl-bottom-left,body.wxmode .mapboxgl-ctrl-bottom-right{bottom:calc(var(--tlH,70px) + 18px + env(safe-area-inset-bottom,0px))}
+#wxTools{display:flex;flex-direction:column;align-items:center;padding:4px;gap:2px;width:58px}
+#wxTools[hidden]{display:none}
+#wxTools hr{width:32px;border:0;border-top:1px solid var(--line);margin:3px 0}
+.wl{width:50px;border:0;background:none;border-radius:9px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 5px;cursor:pointer;color:var(--ink);font-size:10.5px;font-weight:800;line-height:1.1}
+.wl:hover{background:var(--paper2)}
+.wl[aria-pressed=true],.wl[aria-expanded=true]{background:var(--sea);color:#fff}
+.wl .u{font-size:14px;height:20px;line-height:20px}
+#unitPop{position:fixed;z-index:8;width:280px;padding:10px 14px 12px}
+#unitPop h3{font-size:13px;margin:0 0 6px;font-weight:800}
+.ug{margin:8px 0}.ug>span{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px}
+.ug .seg button{padding:6px 4px;font-size:13px}
+/* timeline */
+#wxTime{position:fixed;z-index:5;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:12px;padding:6px 14px 6px 6px}
+#wxTime[hidden]{display:none}
+#wxPlay{width:46px;height:46px;border-radius:50%;background:var(--sea);color:#fff}
+#wxPlay:hover{filter:brightness(1.08)}
+#wxTrack{flex:1;position:relative;height:46px;touch-action:none;cursor:pointer;border-radius:8px;
+  background:linear-gradient(var(--paper2),var(--paper2)) 0 100%/100% 18px no-repeat}
+#wxTrack:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
+#wxDaysRow{position:absolute;inset:0}
+.tl-day{position:absolute;top:0;bottom:0;border-left:1px solid var(--line);font-size:12.5px;font-weight:700;padding:3px 0 0 6px;color:var(--muted);white-space:nowrap;overflow:hidden;
+  background:repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 1px),var(--line) calc(12.5% - 1px) 12.5%) 0 100%/100% 6px no-repeat}
+.tl-day:first-child{border-left:0}
+#wxNowMark{position:absolute;bottom:0;height:18px;width:2px;background:var(--mag);transform:translateX(-1px)}
+#wxThumb{position:absolute;bottom:0;height:24px;width:4px;background:var(--sea);border-radius:2px;transform:translateX(-2px);pointer-events:none}
+#wxBubble{position:absolute;bottom:calc(100% + 30px);left:50%;background:var(--sea);color:#fff;font-size:12.5px;font-weight:800;padding:3px 9px;border-radius:7px;white-space:nowrap;box-shadow:0 1px 4px rgba(4,18,28,.3)}
+#wxLeg{width:230px;flex:none}
+.lg-head{display:flex;align-items:baseline;gap:8px;font-size:12px}
+.lg-head b{font-size:12.5px}
+#windRamp{display:block;height:8px;border-radius:4px;margin-top:2px}
+#windTicks{position:relative;height:14px;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+#windTicks span{position:absolute;transform:translateX(-50%)}
+#windTicks span:first-child{transform:none}
+#windTicks span:last-child{transform:translateX(-100%)}
+.wx-note{font-size:12px;color:var(--mag);font-weight:600}
+.wx-note[hidden]{display:none}
+/* tide and swell card */
+#wx{position:fixed;z-index:4;right:84px;bottom:calc(var(--tlH,70px) + 48px + env(safe-area-inset-bottom,0px));width:390px;padding:8px 12px 8px;display:flex;flex-direction:column;gap:4px}
 #wx[hidden]{display:none}
-@media (min-height:900px) and (min-width:700px){#wx{right:12px}}
 .wx-head{display:flex;align-items:center;gap:6px;min-height:30px}
-.wx-head b{font-size:15px}
+.wx-head b{font-size:15px;white-space:nowrap}
 .wx-head .val{flex:1;overflow:hidden;text-overflow:ellipsis}
 .wx-head .ib{width:30px;height:30px}
-#wxDays{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:1px}
-#wxDays .chip{min-height:30px;padding:3px 9px;font-size:13px;white-space:nowrap;flex:none}
-#wxChart{position:relative;height:150px;touch-action:none;cursor:ew-resize}
+#wxChart{position:relative;height:130px;cursor:pointer;border-radius:8px}
+#wxChart:hover{background:var(--paper2)}
 #wxChart svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 #wxChart text{font-size:11px;fill:var(--muted);font-variant-numeric:tabular-nums}
 #wxChart text.hl{fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--paper);stroke-width:3px}
-#wxHour{height:22px;margin:0;flex:1}
-.wx-slide{display:flex;align-items:center;gap:10px}
-.wx-slide .val{font-weight:600;color:var(--ink)}
-.wx-read{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.wx-read{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .wx-read div{background:var(--paper2);border-radius:8px;padding:4px 8px;line-height:1.25}
 .wx-read b{display:block;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .wx-read span{display:block;font-size:11.5px;color:var(--muted)}
@@ -194,28 +233,59 @@ dd a{color:var(--sea)}
 .wx-foot a{color:var(--sea)}
 #wxMsg{padding:20px 10px;text-align:center}
 #wxBody[hidden],#wxMsg[hidden]{display:none}
-.wx-map{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
-.wx-tog{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
-.wx-leg{flex:1;min-width:0;padding-right:10px}
-#wxBar{position:fixed;z-index:4;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:4px;border-radius:12px}
-#wxBar[hidden]{display:none}
-#wxBar button{border:0;background:none;padding:8px 14px;border-radius:9px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap}
-#wxBar button[aria-pressed=true]{background:var(--sea);color:#fff}
-#wxBar button[data-v=off]{color:var(--muted);font-weight:600}
-@media (max-width:699px){#wxBar{top:70px;left:12px;right:72px;transform:none;overflow-x:auto;scrollbar-width:none}#wxBar button{padding:7px 10px;font-size:13px}}
-#windRamp{display:block;height:8px;border-radius:4px}
-#windTicks{position:relative;height:14px;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
-#windTicks span{position:absolute;transform:translateX(-50%)}
-#windTicks span:first-child{transform:none}
-#windTicks span:last-child{transform:translateX(-100%)}
-.wx-note{font-size:12px;color:var(--mag);font-weight:600}
-.wx-note:empty{display:none}
 .wx-pin{width:22px;height:22px;border-radius:50%;border:3px solid var(--mag);background:rgba(214,18,126,.18);box-shadow:0 0 0 2px #fff}
+.insp{display:flex;align-items:center;gap:10px;padding-right:12px}
+.insp svg{width:30px;height:30px;color:var(--sea);flex:none}
+.insp b{display:block;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.insp span{display:block;font-size:12.5px;color:var(--muted);line-height:1.3}
+.insp-pop .mapboxgl-popup-close-button{font-size:18px;width:26px;height:26px;color:var(--muted)}
+/* tide explorer */
+#tideX{position:fixed;inset:0;z-index:11;background:rgba(4,18,28,.55);display:grid;place-items:center;padding:16px}
+#tideX[hidden]{display:none}
+#tideX .tx{width:min(1100px,100%);max-height:100%;overflow:auto;padding:14px 18px 10px;display:flex;flex-direction:column;gap:10px}
+.tx-head{display:flex;align-items:flex-start;gap:8px}
+.tx-head>div{flex:1}
+.tx-head h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em}
+.tx-now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tx-now div{background:var(--paper2);border-radius:10px;padding:8px 12px}
+.tx-now b{display:block;font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}
+.tx-now span{font-size:12.5px;color:var(--muted)}
+.tx-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tx-ctl .seg{flex:none}.tx-ctl .seg button{padding:6px 12px;white-space:nowrap}
+.tx-ctl .ib:disabled{opacity:.35;cursor:default}
+#txDate{padding:5px 8px;font-size:14px}
+#txChart{position:relative;height:min(46vh,420px);min-height:230px;touch-action:pan-y;user-select:none}
+#txChart svg{position:absolute;inset:0;width:100%;height:100%}
+#txChart text{font-size:11.5px;fill:var(--muted);font-variant-numeric:tabular-nums}
+#txChart text.hl{fill:var(--ink);font-weight:700;paint-order:stroke;stroke:var(--paper);stroke-width:3px}
+.tx-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tx-day{border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13.5px}
+.tx-day b{display:block;margin-bottom:2px}
+.tx-day div{display:grid;grid-template-columns:16px 48px 1fr;font-variant-numeric:tabular-nums}
+.tx-day .hi{color:var(--sea)}.tx-day .lo{color:var(--mag)}
 @media (max-width:699px){
-  #wx{left:12px;right:72px;width:auto;bottom:calc(72px + env(safe-area-inset-bottom,0px));padding:6px 8px}
-  #wxChart{height:120px}
-  .wx-read{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #brand{padding:0 4px}#brand h1{display:none}#crumb{display:none}
+  #modeBar{left:70px;right:72px;transform:none}
+  #modeBar button{flex:1;justify-content:center;padding:0 6px;font-size:14px}
+  #modeBar button span{overflow:hidden;text-overflow:ellipsis}
+  body.wxmode #tools{display:none}
+  #wxTime{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));flex-wrap:wrap;gap:6px 10px;padding:6px 10px 4px 6px}
+  #wxPlay{width:42px;height:42px}
+  #wxTrack{min-width:0}
+  #wxLeg{width:100%;order:3}
+  .tl-day{font-size:11.5px;padding-left:3px}
+  #wx{left:8px;right:76px;width:auto;bottom:calc(var(--tlH,100px) + 44px + env(safe-area-inset-bottom,0px));padding:6px 10px}
+  .wx-head .val{display:none}
+  #wxChart{height:96px}
+  .wx-foot{display:none}
+  #tideX{padding:0}
+  #tideX .tx{border-radius:0;width:100%;height:100%;border:0;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
+  .tx-now{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .tx-now div{padding:6px 8px}.tx-now b{font-size:17px}.tx-now span{font-size:11.5px}
+  #txChart{height:42vh}
+  .tx-list{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@media (max-width:699px) and (max-height:700px){#wxChart{height:80px}}
 
 /* admin modal */
 #admin{position:fixed;inset:0;z-index:10;background:rgba(4,18,28,.55);display:grid;place-items:center;padding:16px}
@@ -409,7 +479,15 @@ th{color:var(--muted);font-weight:600}
     <button class="ib" data-mode="profile" aria-pressed="false" title="Depth profile" aria-label="Depth profile"><svg class="i" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 9l4 6 4-3 5 5"/></svg></button>
     <button class="ib" id="tCoords" aria-pressed="false" title="Coordinates and depth" aria-label="Coordinates and depth"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></button>
     <button class="ib" id="tMini" aria-pressed="false" title="Mini map" aria-label="Mini map"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="6" height="5"/></svg></button>
-    <button class="ib" id="tPlan" aria-pressed="false" title="Planning: tide, swell and wind" aria-label="Planning mode: tide, swell and wind"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18"/><path d="M6 16c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 3 0"/></svg></button>
+  </div>
+<div id="wxTools" class="card" role="toolbar" aria-label="Weather layers" aria-orientation="vertical" hidden>
+    <button class="wl" data-v="wind" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></svg><span>Wind</span></button>
+    <button class="wl" data-v="waves" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M2 7c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/></svg><span>Waves</span></button>
+    <button class="wl" data-v="swell" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M2 17c3 0 5-9 10-9 3 0 4.5 2.5 3.5 4.5S12 14 12 12M2 21h20"/></svg><span>Swell</span></button>
+    <button class="wl" data-v="current" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M3 8h15l-3-3M21 16H6l3 3"/></svg><span>Currents</span></button>
+    <hr>
+    <button class="wl" id="wxTideBtn"><svg class="i" viewBox="0 0 24 24"><path d="M3 16c2.5-3 5-3 7.5 0s5 3 7.5 0 3-1.5 3-1.5"/><path d="M12 3v8M9 8l3 3 3-3"/></svg><span>Tides</span></button>
+    <button class="wl" id="wxUnitsBtn" aria-haspopup="dialog" aria-expanded="false"><b class="u" id="wxUnitTxt">kn</b><span>Units</span></button>
   </div>
 </div>
 
@@ -442,20 +520,47 @@ th{color:var(--muted);font-weight:600}
   <div id="miniMap"></div>
 </div>
 
-<div id="wxBar" class="card" role="group" aria-label="Weather map layer" hidden><button data-v="wind">Wind</button><button data-v="waves">Waves</button><button data-v="swell">Swell</button><button data-v="current">Currents</button><button data-v="off" aria-label="Hide weather map">Off</button></div>
-<section id="wx" class="card" hidden aria-label="Planning conditions">
-  <div class="wx-head"><b>Conditions</b><span class="val" id="wxWhere"></span><button class="btn sm" id="wxCentre" hidden>Use map centre</button><button class="ib" id="wxClose" aria-label="Leave planning mode" title="Leave planning mode"><svg class="i" style="width:16px;height:16px"><use href="#i-x"/></svg></button></div>
-  <div id="wxDays" role="group" aria-label="Day"></div>
+<div id="modeBar" class="card" role="group" aria-label="Mode"><button data-m="depth"><svg class="i" viewBox="0 0 24 24"><path d="M2 6c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/><path d="M4 11l4 3 4-2 4 4 4-2v8H4z"/></svg><span>Bathymetry</span></button><button data-m="wx"><svg class="i" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></svg><span>Weather</span></button></div>
+
+<div id="unitPop" class="card" hidden role="dialog" aria-label="Units">
+  <h3>Units</h3>
+  <div class="ug"><span>Wind</span><div class="seg" data-kind="wind"><button data-u="kn">kn</button><button data-u="kmh">km/h</button><button data-u="ms">m/s</button><button data-u="mph">mph</button></div></div>
+  <div class="ug"><span>Waves, swell and tide</span><div class="seg" data-kind="wave"><button data-u="m">m</button><button data-u="ft">ft</button></div></div>
+  <div class="ug"><span>Currents</span><div class="seg" data-kind="cur"><button data-u="kn">kn</button><button data-u="kmh">km/h</button><button data-u="ms">m/s</button></div></div>
+</div>
+
+<div id="wxTime" class="card" hidden>
+  <button class="ib" id="wxPlay" aria-pressed="false" aria-label="Play forecast"></button>
+  <div id="wxTrack" role="slider" tabindex="0" aria-label="Forecast time"><div id="wxDaysRow"></div><i id="wxNowMark"></i><div id="wxThumb"><span id="wxBubble"></span></div></div>
+  <div id="wxLeg"><div class="lg-head"><b id="wxLegName">Wind</b><span class="wx-note" id="windNote" aria-live="polite" hidden></span></div><i id="windRamp"></i><div id="windTicks"></div></div>
+</div>
+
+<section id="wx" class="card" hidden aria-label="Tide and swell">
+  <div class="wx-head"><b>Tide &amp; swell</b><span class="val" id="wxWhere"></span><button class="btn sm" id="wxCentre" hidden>Map centre</button><button class="ib" id="wxClose" aria-label="Hide tide and swell" title="Hide"><svg class="i" style="width:16px;height:16px"><use href="#i-x"/></svg></button></div>
   <div id="wxBody">
-    <div id="wxChart" aria-hidden="true"></div>
-    <div class="wx-slide"><input type="range" id="wxHour" min="0" max="23" step="1" aria-label="Hour of day"><span class="val" id="wxWhen"></span></div>
+    <div id="wxChart" role="button" tabindex="0" aria-label="Open the tide chart" title="Open the tide chart"></div>
     <div class="wx-read" id="wxRead" aria-live="polite"></div>
   </div>
   <div class="empty" id="wxMsg" hidden></div>
-  <div class="wx-map"><label class="wx-tog"><input class="sw" type="checkbox" id="windOn">Map</label><div class="wx-leg"><i id="windRamp"></i><div id="windTicks"></div></div></div>
-  <div class="wx-note" id="windNote" aria-live="polite"></div>
-  <div class="wx-foot">Tap the map to check another spot. Forecast by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Tide is approximate model sea level above mean sea level, not for navigation.</div>
+  <div class="wx-foot">Tap the chart for tides up to 3 months ahead. Tap the map for conditions at a spot. Forecast by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Not for navigation.</div>
 </section>
+
+<div id="tideX" hidden>
+  <div class="card tx" role="dialog" aria-modal="true" aria-labelledby="txTitle">
+    <div class="tx-head"><div><h2 id="txTitle">Tides</h2><span class="val" id="txWhere"></span></div><button class="ib" id="txClose" aria-label="Close tides"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="tx-now" id="txNow"></div>
+    <div class="tx-ctl">
+      <button class="ib" id="txPrev" aria-label="Earlier"><svg class="i"><use href="#i-back"/></svg></button>
+      <div class="seg" id="txSpan" role="group" aria-label="Days shown"><button data-d="1">1 day</button><button data-d="3">3 days</button><button data-d="7">7 days</button></div>
+      <button class="ib" id="txNext" aria-label="Later"><svg class="i"><use href="#i-next"/></svg></button>
+      <span style="flex:1"></span>
+      <input type="date" id="txDate" aria-label="Go to date"><button class="btn sm" id="txToday">Today</button>
+    </div>
+    <div id="txChart"></div>
+    <div class="tx-list" id="txList"></div>
+    <p class="hint" id="txNote"></p>
+  </div>
+</div>
 <div id="admin" hidden>
   <div class="card" role="dialog" aria-labelledby="admTitle">
     <div class="row" style="align-items:flex-start"><div><h3 id="admTitle">Survey upload portal</h3><span class="badge">Mock-up · needs a backend</span></div><button class="btn" id="closeAdmin">Close</button></div>
@@ -549,7 +654,7 @@ const BASEMAPS = {
 const DEFAULTS = {v:2, ramp:'dive', stops:BASES.dive.stops.map(s=>s.slice()), dmin:0, dmax:34, banded:true, band:1,
   opacity:1, bathy:true, land:false, hs:true, hsK:.6, contours:true, interval:1, labels:true, t3d:false, exag:4, sea:true, seaA:.35,
   base:'bathy', theme:'auto', ocean:true, refLabels:true, roads:true, bounds:true, outlines:true, parks:false,
-  stars:{1:true,2:true,3:true,4:true,5:true}, mini:innerWidth >= 700, miniPos:null, plan:false, windMap:true, wxLayer:'wind', coords:false, area:null};
+  stars:{1:true,2:true,3:true,4:true,5:true}, mini:innerWidth >= 700, miniPos:null, plan:false, wxLayer:'wind', units:{wind:'kn', wave:'m', cur:'kn'}, coords:false, area:null};
 const KEEP = Object.keys(DEFAULTS).filter(k => k !== 't3d');
 const S = JSON.parse(JSON.stringify(DEFAULTS));
 // Settings saved before v2 (Reef ramp, 5 m contours) give way to the new Dive / 1 m defaults once.
@@ -940,7 +1045,7 @@ map.on('click', e => {
   const pt = [e.lngLat.lng, e.lngLat.lat];
   if (mode === 'profile') { profPts.push(pt); updateDraw(); return; }
   if (mode === 'measure') { measPts.push(pt); updateMeasure(); return; }
-  if (S.plan) setWxPin(pt);
+  if (S.plan) { setWxPin(pt); inspectAt(pt); return; }
   showCoords(e.lngLat);
   const h = depthAt(e.lngLat.lng, e.lngLat.lat);
   if (popup) popup.remove();
@@ -1363,181 +1468,352 @@ $('miniClose').onclick = () => setMini(false);
   $('miniBar').addEventListener('dblclick', () => { S.miniPos = null; placeMini(); save(); });
 }
 
-/* ---------- planning mode: tide, swell, wind and current for one point ---------- */
-// Point forecasts from Open-Meteo (marine + forecast APIs), cached per ~1 km cell. The tide curve is Open-Meteo's
-// modelled sea level (about 8 km grid) until precomputed FES2022 tides replace it.
-const WX_DAYS = 7, KMH_KN = 1/1.852;
+/* ---------- weather mode ---------- */
+// The mode switch at the top swaps the depth tools for weather tools: a Wind / Waves / Swell / Currents map with animated
+// particles, a bottom timeline that plays through the forecast, tap-to-inspect, units, and a tide and swell card for the
+// pinned spot whose chart opens a tide explorer reaching about 3 months ahead.
+const WX_DAYS = 7, MS_KN = 1.943844;
 const COMPASS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 const card = d => d == null ? '' : COMPASS[Math.round((((d % 360) + 360) % 360)/22.5) % 16];
 const WDAY = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const wxCache = new Map();
-let wx = null, wxPin = null, wxMarker = null, wxDay = 0, wxHour = 0, wxReq = 0, wxT, wxFirst = true;
+const UNITS = {
+  wind: {kn:{k:MS_KN, l:'kn'}, kmh:{k:3.6, l:'km/h'}, ms:{k:1, l:'m/s'}, mph:{k:2.236936, l:'mph'}},
+  wave: {m:{k:1, l:'m'}, ft:{k:3.28084, l:'ft'}},
+  cur:  {kn:{k:MS_KN, l:'kn'}, kmh:{k:3.6, l:'km/h'}, ms:{k:1, l:'m/s'}}
+};
+if (!S.units || typeof S.units !== 'object') S.units = {...DEFAULTS.units};
+const unitOf = kind => UNITS[kind][S.units[kind]] || Object.values(UNITS[kind])[0];
+// value in SI (m/s or m) -> "12 kn"; heights keep one decimal
+const fmtU = (v, kind, dp) => { const u = unitOf(kind), x = v*u.k; return (dp != null ? x.toFixed(dp) : kind === 'wave' || Math.abs(x) < 10 ? x.toFixed(1) : Math.round(x)) + ' ' + u.l; };
 const okJson = r => r.ok ? r.json() : r.json().catch(() => ({})).then(j => { throw new Error(j.reason || 'HTTP ' + r.status); });
-const wxPt = () => wxPin || map.getCenter().toArray();
 const num = v => v == null || Number.isNaN(v) ? null : v;
 
+const wxCache = new Map();
+let wx = null, wxPin = null, wxMarker = null, wxReq = 0, wxT, wxSel = Math.floor(Date.now()/3600000)*3600;
+const wxPt = () => wxPin || map.getCenter().toArray();
+const tzOff = () => wx ? wx.off : -new Date().getTimezoneOffset()*60;
+const pad2 = n => String(n).padStart(2, '0');
+const locDate = s => new Date((s + tzOff())*1000);   // read with getUTC*
+const hhmm = s => { const d = locDate(s); return pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes()); };
+const dayName = s => { const d = locDate(s); return `${WDAY[d.getUTCDay()]} ${d.getUTCDate()}`; };
+const dayStartOf = s => { const off = tzOff(); return Math.floor((s + off)/86400)*86400 - off; };
+
+/* ----- tide: harmonic fit to Open-Meteo's modelled sea level -----
+   The marine API gives hourly sea level for the last 92 days and the next week. A least-squares fit of 14 tidal
+   constituents to that record predicts the tide for months ahead. Constituents closer in speed than a 92-day record can
+   separate (K2 next to S2, P1 next to K1) are left to their neighbours. */
+const TIDE_CON = [['M2',28.9841042],['S2',30],['N2',28.4397295],['2N2',27.8953548],['L2',29.5284789],['K1',15.0410686],['O1',13.9430356],
+  ['Q1',13.3986609],['M4',57.9682084],['MS4',58.9841042],['MN4',57.4238337],['M6',86.9523127],['Mf',1.0980331],['Mm',0.5443747]];
+const TIDE_AHEAD = 92*86400;
+function solveLin(A, b){
+  const n = b.length;
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    if (Math.abs(A[p][c]) < 1e-12) return null;
+    [A[c], A[p]] = [A[p], A[c]]; [b[c], b[p]] = [b[p], b[c]];
+    for (let r = c + 1; r < n; r++) { const f = A[r][c]/A[c][c]; if (!f) continue; for (let k = c; k < n; k++) A[r][k] -= f*A[c][k]; b[r] -= f*b[c]; }
+  }
+  const x = new Float64Array(n);
+  for (let r = n - 1; r >= 0; r--) { let s = b[r]; for (let k = r + 1; k < n; k++) s -= A[r][k]*x[k]; x[r] = s/A[r][r]; }
+  return x;
+}
+function tideAt(F, s){ const hr = (s - F.t0)/3600; let v = F.x[0]; for (let k = 0; k < F.w.length; k++) v += F.x[1 + 2*k]*Math.cos(F.w[k]*hr) + F.x[2 + 2*k]*Math.sin(F.w[k]*hr); return v; }
+function fitTide(t, y){
+  const idx = []; t.forEach((s, i) => { if (y[i] != null) idx.push(i); });
+  if (idx.length < 24*15) return null;
+  const t0 = t[idx[0]], w = TIDE_CON.map(c => c[1]*Math.PI/180), n = 1 + 2*w.length;
+  const A = Array.from({length:n}, () => new Float64Array(n)), b = new Float64Array(n), row = new Float64Array(n);
+  for (const i of idx) {
+    const hr = (t[i] - t0)/3600; row[0] = 1;
+    for (let k = 0; k < w.length; k++) { row[1 + 2*k] = Math.cos(w[k]*hr); row[2 + 2*k] = Math.sin(w[k]*hr); }
+    for (let a = 0; a < n; a++) { b[a] += row[a]*y[i]; for (let c = a; c < n; c++) A[a][c] += row[a]*row[c]; }
+  }
+  for (let a = 0; a < n; a++) { for (let c = 0; c < a; c++) A[a][c] = A[c][a]; A[a][a] += 1e-6*idx.length; }
+  const x = solveLin(A, b); if (!x) return null;
+  const F = {t0, w, x}; let ss = 0;
+  for (const i of idx) { const d = tideAt(F, t[i]) - y[i]; ss += d*d; }
+  F.rms = Math.sqrt(ss/idx.length); F.days = Math.round((t[idx[idx.length - 1]] - t0)/86400);
+  return F;
+}
+// highs and lows of f between s0 and s1, refined with a parabola through three samples 6 minutes apart
+function tideTurns(f, s0, s1){
+  const out = [], dt = 360; let a = f(s0 - dt), b = f(s0);
+  for (let s = s0; s < s1; s += dt) {
+    const c = f(s + dt);
+    if (a != null && b != null && c != null && ((b > a && b >= c) || (b < a && b <= c))) {
+      const den = a - 2*b + c, k = den ? (a - c)/(2*den) : 0; out.push({hi:b > a, t:s + k*dt, v:b - (a - c)*k/4});
+    }
+    a = b; b = c;
+  }
+  return out;
+}
+
+/* ----- point forecast for the pinned spot (or the map centre) ----- */
+async function fetchMarinePoint(lon, lat){
+  const base = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&timezone=auto&timeformat=unixtime&past_days=92` +
+    '&hourly=sea_level_height_msl,wave_height,swell_wave_height,swell_wave_period,swell_wave_direction';
+  try { return await fetch(base + '&forecast_days=8').then(okJson); }
+  catch(e) { return fetch(base + '&forecast_days=7').then(okJson); }
+}
 function fetchWx(lon, lat){
   const key = lat.toFixed(2) + ',' + lon.toFixed(2);
   if (wxCache.has(key)) return wxCache.get(key);
-  const q = `latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&timezone=auto&timeformat=unixtime&forecast_days=${WX_DAYS}`;
-  const p = Promise.all([
-    fetch(`https://marine-api.open-meteo.com/v1/marine?${q}&hourly=wave_height,swell_wave_height,swell_wave_period,swell_wave_direction,sea_level_height_msl,ocean_current_velocity,ocean_current_direction`).then(okJson),
-    fetch(`https://api.open-meteo.com/v1/forecast?${q}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kn`).then(okJson)
-  ]).then(([m, f]) => shapeWx(m, f));
+  const p = fetchMarinePoint(lon, lat).then(shapeWx);
   wxCache.set(key, p); p.catch(() => wxCache.delete(key));
   return p;
 }
-function shapeWx(m, f){
-  const h = m.hourly || {}, t = h.time || [], fh = f.hourly || {}, fi = new Map((fh.time || []).map((v, i) => [v, i]));
-  const pick = (src, k, i) => num(src[k] ? src[k][i] : null);
-  const at = (k, i) => { const j = fi.get(t[i]); return j == null ? null : pick(fh, k, j); };
-  const W = {t, off:m.utc_offset_seconds || 0, tz:m.timezone_abbreviation || '', rows:t.map((_, i) => ({
-    tide:pick(h, 'sea_level_height_msl', i), swell:pick(h, 'swell_wave_height', i), wave:pick(h, 'wave_height', i),
-    per:pick(h, 'swell_wave_period', i), sdir:pick(h, 'swell_wave_direction', i),
-    cur:pick(h, 'ocean_current_velocity', i) == null ? null : pick(h, 'ocean_current_velocity', i)*KMH_KN, cdir:pick(h, 'ocean_current_direction', i),
-    wind:at('wind_speed_10m', i), wdir:at('wind_direction_10m', i), gust:at('wind_gusts_10m', i)}))};
+function shapeWx(m){
+  const h = m.hourly || {}, t = h.time || [], pick = (k, i) => num(h[k] ? h[k][i] : null);
+  const W = {t, lat:m.latitude, lon:m.longitude, off:m.utc_offset_seconds || 0, tz:m.timezone_abbreviation || '', rows:t.map((_, i) => ({
+    tide:pick('sea_level_height_msl', i), swell:pick('swell_wave_height', i), wave:pick('wave_height', i),
+    per:pick('swell_wave_period', i), sdir:pick('swell_wave_direction', i)}))};
   W.sea = W.rows.some(r => r.tide != null || r.swell != null || r.wave != null);
-  // local calendar days at the point
-  W.day = t.map(s => Math.floor((s + W.off)/86400));
-  W.days = [...new Set(W.day)];
-  // highs and lows, refined with a parabola through the three hourly values around each turn
-  W.turns = [];
   const y = W.rows.map(r => r.tide);
-  for (let i = 1; i < y.length - 1; i++) {
-    const a = y[i-1], b = y[i], c = y[i+1]; if (a == null || b == null || c == null) continue;
-    const hi = b > a && b >= c, lo = b < a && b <= c; if (!hi && !lo) continue;
-    const den = a - 2*b + c, k = den ? (a - c)/(2*den) : 0;
-    W.turns.push({hi, t:t[i] + k*3600, v:b - (a - c)*k/4});
+  W.fit = fitTide(t, y);
+  const last = t.length ? t[t.length - 1] : 0;
+  if (W.fit) { W.tide = s => tideAt(W.fit, s); W.tideEnd = Math.floor(Date.now()/1000) + TIDE_AHEAD; }
+  else {   // too little record for a fit: linear between the hourly values
+    W.tide = s => { const i = Math.floor((s - t[0])/3600); if (i < 0 || i + 1 >= t.length || y[i] == null || y[i + 1] == null) return null; const f = (s - t[i])/3600; return y[i] + (y[i + 1] - y[i])*f; };
+    W.tideEnd = last;
   }
-  const tv = y.filter(v => v != null), sv = W.rows.map(r => r.swell ?? r.wave).filter(v => v != null), wv = W.rows.map(r => r.wind).filter(v => v != null);
-  W.tMin = tv.length ? Math.min(...tv) : -1; W.tMax = tv.length ? Math.max(...tv) : 1;
-  W.sMax = Math.max(1, ...sv); W.wMax = Math.max(10, ...wv);
+  W.hasTide = y.some(v => v != null);
+  // scale for the card: the next week
+  const now = Date.now()/1000; let lo = Infinity, hi = -Infinity;
+  if (W.hasTide) for (let s = now - 86400; s < now + 8*86400; s += 1800) { const v = W.tide(s); if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
+  W.tMin = lo === Infinity ? -1 : lo; W.tMax = hi === -Infinity ? 1 : hi;
+  W.sMax = Math.max(1, ...W.rows.filter((r, i) => t[i] >= now - 86400).map(r => r.swell ?? r.wave).filter(v => v != null));
   return W;
 }
-const hhmm = (s, off) => { const d = new Date((s + off)*1000); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
-const dayLabel = (dn, i) => { const d = new Date(dn*86400000); return i === 0 && dn === Math.floor((Date.now()/1000 + wx.off)/86400) ? 'Today' : `${WDAY[d.getUTCDay()]} ${d.getUTCDate()}`; };
-const idxOf = () => { if (!wx) return -1; const target = (wx.days[wxDay]*86400 - wx.off) + wxHour*3600; let best = -1, bd = 1e9; wx.t.forEach((s, i) => { const d = Math.abs(s - target); if (d < bd) { bd = d; best = i; } }); return bd <= 5400 ? best : -1; };
+const rowAt = s => { if (!wx || !wx.t.length) return null; const i = Math.round((s - wx.t[0])/3600); return i >= 0 && i < wx.rows.length ? wx.rows[i] : null; };
 
 function wxMsg(text){ $('wxMsg').hidden = !text; $('wxMsg').textContent = text || ''; $('wxBody').hidden = !!text; }
 function renderWhere(){
   const [lon, lat] = wxPt();
-  $('wxWhere').textContent = (wxPin ? 'Pinned · ' : 'Map centre · ') + fmtLL(lon, lat);
+  $('wxWhere').textContent = (wxPin ? 'Pinned · ' : 'Map centre · ') + fmtLL(lon, lat).replace(/(\.\d{3})\d+/g, '$1');
   $('wxCentre').hidden = !wxPin;
 }
 function placeWxMarker(){
   if (!S.plan) { if (wxMarker) wxMarker.remove(); return; }
-  if (!wxMarker) { const el = document.createElement('div'); el.className = 'wx-pin'; el.title = 'Conditions shown for this spot'; wxMarker = new mapboxgl.Marker({element:el}); }
+  if (!wxMarker) { const el = document.createElement('div'); el.className = 'wx-pin'; el.title = 'Tide and swell shown for this spot'; wxMarker = new mapboxgl.Marker({element:el}); }
   wxMarker.setLngLat(wxPt()).addTo(map);
 }
 async function loadWx(){
   const id = ++wxReq, [lon, lat] = wxPt();
   renderWhere(); placeWxMarker();
-  if (!wx) wxMsg('Loading forecast…');
+  if (!wx) wxMsg('Loading tide and swell…');
   try {
     const W = await fetchWx(lon, lat); if (id !== wxReq) return;
+    const tzChanged = !wx || wx.off !== W.off;
     wx = W;
-    if (!W.sea) { wxMsg('No sea forecast here. Move the map or tap a spot on the water.'); renderDays(); return; }
-    if (wxFirst) { const now = Date.now()/1000 + W.off; wxDay = Math.max(0, W.days.indexOf(Math.floor(now/86400))); wxHour = Math.floor((now % 86400)/3600); wxFirst = false; }
-    wxDay = Math.min(wxDay, W.days.length - 1);
-    wxMsg(''); renderDays(); drawWx();
+    if (tzChanged) renderTimeline();
+    if (!W.sea) { wxMsg('No sea forecast here. Tap a spot on the water.'); return; }
+    wxMsg(''); drawWx();
+    if (!$('tideX').hidden) renderTideX();
   } catch(e) {
     if (id !== wxReq) return;
     console.warn('forecast', e); wxMsg('Forecast unavailable right now (' + e.message + '). Try again shortly.');
   }
 }
-function renderDays(){
-  $('wxDays').innerHTML = wx ? wx.days.map((d, i) => `<button class="chip" data-d="${i}" aria-pressed="${i === wxDay}">${dayLabel(d, i)}</button>`).join('') : '';
-  $('wxDays').querySelectorAll('button').forEach(b => b.onclick = () => { wxDay = +b.dataset.d; renderDays(); drawWx(); });
-}
+// card chart: the selected local day, tide curve with highs and lows above, swell bars below, cursor at the selected hour
 function drawWx(){
   if (!wx || !wx.sea || $('wx').hidden) return;
   const box = $('wxChart'), Wd = box.clientWidth, Ht = box.clientHeight; if (!Wd) return;
-  const d0 = wx.days[wxDay]*86400 - wx.off, d1 = d0 + 86400;
-  const X = s => (s - d0)/86400*Wd;
-  const yW = 22, tTop = yW + 6, sH = Math.round(Ht*.2), tBot = Ht - 16 - sH - 6, sBot = Ht - 16;
-  const span = (wx.tMax - wx.tMin) || 1, Yt = v => tBot - 15 - (v - wx.tMin)/span*(tBot - tTop - 30);
-  const ids = wx.t.map((s, i) => i).filter(i => wx.t[i] >= d0 - 3600 && wx.t[i] <= d1 + 3600);
+  const d0 = dayStartOf(wxSel), d1 = d0 + 86400, X = s => (s - d0)/86400*Wd;
+  const sH = Math.round(Ht*.22), tTop = 4, sBot = Ht - 16, tBot = sBot - sH - 4;
+  const span = (wx.tMax - wx.tMin) || 1, Yt = v => tBot - 4 - (v - wx.tMin)/span*(tBot - tTop - 30);
   let svg = '';
-  // hour grid and labels
-  for (let hr = 0; hr <= 24; hr += 6) { const x = hr/24*Wd; svg += `<line x1="${x}" x2="${x}" y1="${tTop}" y2="${sBot}" stroke="var(--line)" stroke-dasharray="${hr % 24 ? '2 3' : ''}"/>`; if (hr < 24) svg += `<text x="${x + 2}" y="${Ht - 3}">${String(hr).padStart(2, '0')}:00</text>`; }
-  // tide area and line
-  const tp = ids.filter(i => wx.rows[i].tide != null).map(i => [X(wx.t[i]), Yt(wx.rows[i].tide)]);
-  if (tp.length > 1) {
-    const line = tp.map((p, k) => (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
-    svg += `<path d="${line}L${tp[tp.length-1][0].toFixed(1)} ${tBot}L${tp[0][0].toFixed(1)} ${tBot}Z" fill="var(--sea)" opacity=".18"/><path d="${line}" fill="none" stroke="var(--sea)" stroke-width="2"/>`;
-    wx.turns.filter(r => r.t >= d0 && r.t < d1).forEach(r => { const x = X(r.t), yy = Yt(r.v), anchor = x < 30 ? 'start' : x > Wd - 30 ? 'end' : 'middle';
-      svg += `<circle cx="${x}" cy="${yy}" r="2.5" fill="var(--sea)"/><text class="hl" x="${x}" y="${r.hi ? yy - 5 : yy + 13}" text-anchor="${anchor}">${r.hi ? 'H' : 'L'} ${r.v.toFixed(1)} m ${hhmm(r.t, wx.off)}</text>`; });
+  for (let hr = 0; hr <= 24; hr += 6) { const x = hr/24*Wd; svg += `<line x1="${x}" x2="${x}" y1="${tTop}" y2="${sBot}" stroke="var(--line)" stroke-dasharray="${hr % 24 ? '2 3' : ''}"/>`; if (hr < 24) svg += `<text x="${x + 2}" y="${Ht - 3}">${pad2(hr)}:00</text>`; }
+  const pts = []; if (wx.hasTide) for (let s = d0; s <= d1; s += 900) { const v = wx.tide(s); if (v != null) pts.push([X(s), Yt(v)]); }
+  if (pts.length > 1) {
+    const line = pts.map((p, k) => (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+    svg += `<path d="${line}L${pts[pts.length - 1][0].toFixed(1)} ${tBot}L${pts[0][0].toFixed(1)} ${tBot}Z" fill="var(--sea)" opacity=".18"/><path d="${line}" fill="none" stroke="var(--sea)" stroke-width="2"/>`;
+    tideTurns(wx.tide, d0, d1).forEach(r => { const x = X(r.t), yy = Yt(r.v), anchor = x < 40 ? 'start' : x > Wd - 40 ? 'end' : 'middle';
+      svg += `<circle cx="${x}" cy="${yy}" r="2.5" fill="var(--sea)"/><text class="hl" x="${x}" y="${r.hi ? yy - 6 : yy + 14}" text-anchor="${anchor}">${r.hi ? 'H' : 'L'} ${fmtU(r.v, 'wave')} ${hhmm(r.t)}</text>`; });
   } else svg += `<text x="${Wd/2}" y="${(tTop + tBot)/2}" text-anchor="middle">No tide data here</text>`;
-  svg += `<text x="2" y="${tTop + 9}">Tide</text>`;
-  // swell bars
+  svg += `<text x="2" y="${tTop + 10}">Tide</text>`;
   const bw = Math.max(2, Wd/24 - 2);
-  ids.forEach(i => { const r = wx.rows[i], v = r.swell ?? r.wave; if (v == null || wx.t[i] < d0 || wx.t[i] >= d1) return; const bh = Math.max(1, v/wx.sMax*sH);
-    const bx = Math.max(0, X(wx.t[i]) - bw/2), bwi = Math.min(bw, Wd - bx);
-    svg += `<rect x="${bx.toFixed(1)}" y="${(sBot - bh).toFixed(1)}" width="${bwi.toFixed(1)}" height="${bh.toFixed(1)}" rx="1" fill="var(--mag)" opacity=".55"/>`; });
-  svg += `<text x="2" y="${sBot - sH + 2}">Swell</text>`;
-  // wind arrows every 3 hours, pointing where the wind blows to
-  ids.forEach(i => { const r = wx.rows[i], s = wx.t[i]; if (r.wind == null || s < d0 || s >= d1 || Math.round((s - d0)/3600) % 3) return;
-    const x = Math.max(6, Math.min(Wd - 6, X(s))), rot = (r.wdir + 180) % 360;
-    svg += `<g transform="translate(${x.toFixed(1)} 9) rotate(${rot})"><path d="M0 -6L4 4L0 2L-4 4Z" fill="var(--ink)"/></g><text x="${x.toFixed(1)}" y="${yW}" text-anchor="middle">${Math.round(r.wind)}</text>`; });
-  // selected hour
-  const k = idxOf(), cx = wxHour/24*Wd;
+  for (let s = d0; s < d1; s += 3600) { const r = rowAt(s), v = r && (r.swell ?? r.wave); if (v == null) continue; const bh = Math.max(1, v/wx.sMax*sH), bx = X(s) + 1;
+    svg += `<rect x="${bx.toFixed(1)}" y="${(sBot - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="1" fill="var(--mag)" opacity=".55"/>`; }
+  svg += `<text x="${Wd - 2}" y="${sBot - sH + 8}" text-anchor="end">Swell</text>`;
+  const cx = X(wxSel);
   svg += `<line x1="${cx}" x2="${cx}" y1="0" y2="${sBot}" stroke="var(--mag)" stroke-width="1.5"/>`;
-  if (k >= 0 && wx.rows[k].tide != null) svg += `<circle cx="${X(wx.t[k])}" cy="${Yt(wx.rows[k].tide)}" r="4" fill="var(--mag)" stroke="var(--paper)" stroke-width="2"/>`;
+  const tv = wx.hasTide ? wx.tide(wxSel) : null;
+  if (tv != null) svg += `<circle cx="${cx}" cy="${Yt(tv)}" r="4" fill="var(--mag)" stroke="var(--paper)" stroke-width="2"/>`;
   box.innerHTML = `<svg viewBox="0 0 ${Wd} ${Ht}">${svg}</svg>`;
-  $('wxHour').value = wxHour;
-  renderRead(k);
-  applyWind();
+  renderRead();
 }
-function renderRead(k){
-  const r = k >= 0 ? wx.rows[k] : {}, nx = k >= 0 ? wx.rows[k+1] : null, dash = '–', tz = wx.tz ? ' ' + wx.tz : '';
-  const trend = r.tide != null && nx && nx.tide != null ? (nx.tide > r.tide + .02 ? 'rising' : nx.tide < r.tide - .02 ? 'falling' : 'slack') : '';
-  const sw = r.swell ?? r.wave;
-  const when = k >= 0 ? `${dayLabel(wx.days[wxDay], wxDay)} ${String(wxHour).padStart(2, '0')}:00${tz}` : 'No data for this hour';
-  $('wxWhen').textContent = when;
+function renderRead(){
+  const dash = '–', r = rowAt(wxSel) || {}, tv = wx.hasTide ? wx.tide(wxSel) : null, nx = wx.hasTide ? wx.tide(wxSel + 1800) : null;
+  const trend = tv != null && nx != null ? (nx > tv + .005 ? 'rising' : nx < tv - .005 ? 'falling' : 'slack') : '';
+  const next = wx.hasTide ? tideTurns(wx.tide, wxSel, wxSel + 86400)[0] : null, sw = r.swell ?? r.wave;
   $('wxRead').innerHTML =
-    `<div><b>${r.tide != null ? r.tide.toFixed(1) + ' m' : dash}</b><span>Tide ${trend}</span></div>` +
-    `<div><b>${sw != null ? sw.toFixed(1) + ' m' : dash}</b><span>Swell ${r.per != null ? Math.round(r.per) + ' s ' : ''}${r.sdir != null ? 'from ' + card(r.sdir) : ''}</span></div>` +
-    `<div><b>${r.wind != null ? Math.round(r.wind) + ' kn' : dash}</b><span>Wind ${r.wdir != null ? 'from ' + card(r.wdir) : ''}${r.gust != null ? ', gusts ' + Math.round(r.gust) : ''}</span></div>` +
-    `<div><b>${r.cur != null ? r.cur.toFixed(1) + ' kn' : dash}</b><span>Current ${r.cdir != null ? 'to ' + card(r.cdir) : ''}</span></div>`;
+    `<div><b>${tv != null ? fmtU(tv, 'wave') : dash}</b><span>Tide ${trend}${next ? ` · ${next.hi ? 'high' : 'low'} ${hhmm(next.t)}` : ''}</span></div>` +
+    `<div><b>${sw != null ? fmtU(sw, 'wave') : dash}</b><span>Swell${r.per != null ? ' ' + Math.round(r.per) + ' s' : ''}${r.sdir != null ? ' from ' + card(r.sdir) : ''}</span></div>`;
 }
-function setWxHour(h){ wxHour = Math.max(0, Math.min(23, h)); drawWx(); }
-$('wxHour').oninput = e => setWxHour(+e.target.value);
-{
-  let dragging = false;
-  const hourAt = e => { const r = $('wxChart').getBoundingClientRect(); return Math.round((e.clientX - r.left)/r.width*24); };
-  $('wxChart').addEventListener('pointerdown', e => { dragging = true; $('wxChart').setPointerCapture(e.pointerId); setWxHour(hourAt(e)); });
-  $('wxChart').addEventListener('pointermove', e => { if (dragging) setWxHour(hourAt(e)); });
-  $('wxChart').addEventListener('pointerup', () => dragging = false);
-  $('wxChart').addEventListener('pointercancel', () => dragging = false);
-}
-function setWxPin(pt){ wxPin = pt; loadWx(); }
+function setWxPin(pt){ wxPin = pt; $('wx').hidden = !S.plan; loadWx(); }
 $('wxCentre').onclick = () => { wxPin = null; loadWx(); };
+$('wxClose').onclick = () => { $('wx').hidden = true; };
+$('wxChart').onclick = () => openTideX();
+$('wxChart').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTideX(); } };
 map.on('move', () => { if (S.plan && !wxPin) { placeWxMarker(); renderWhere(); } });
 map.on('moveend', () => { if (!S.plan || wxPin) return; clearTimeout(wxT); wxT = setTimeout(loadWx, 400); });
-function setPlan(on){
-  S.plan = on; save();
-  $('tPlan').setAttribute('aria-pressed', on); $('wx').hidden = !on; $('wxBar').hidden = !on;
-  setMini(S.mini);
-  if (on) loadWx(); else { wxReq++; placeWxMarker(); }
-  applyWind();
-}
-$('tPlan').onclick = () => setPlan(!S.plan);
-$('wxClose').onclick = () => setPlan(false);
 
-/* ---------- planning mode: weather map (wind, waves, swell) ---------- */
-// Gridded forecast fetched straight from Open-Meteo for the visible area and drawn in the browser, the way Windy does it:
-// a colour field (an image source under the labels) plus animated particles on a canvas over the map.
-// Points sit on a fixed lattice whose spacing follows the zoom, so panning only fetches the new cells, and each point
-// carries the whole 7-day hourly forecast, so moving the day and hour pickers needs no new requests.
-const MS_KN = 1.943844;
+/* ----- tide explorer: about 3 months ahead, like a tide-times site ----- */
+let txStart = 0, txDays = innerWidth < 700 ? 1 : 3, txHover = null;
+// sunrise and sunset (UTC seconds) for the local day starting at s0, from the usual solar-position approximation
+function sunTimes(s0, lat, lon){
+  const rad = Math.PI/180, n = Math.round((s0 + tzOff())/86400) - 10957, Js = n - lon/360;
+  const M = ((357.5291 + 0.98560028*Js) % 360 + 360) % 360, C = 1.9148*Math.sin(M*rad) + .02*Math.sin(2*M*rad) + .0003*Math.sin(3*M*rad);
+  const L = (M + C + 282.9372) % 360, Jt = 2451545 + Js + .0053*Math.sin(M*rad) - .0069*Math.sin(2*L*rad);
+  const sd = Math.sin(L*rad)*Math.sin(23.44*rad), cd = Math.cos(Math.asin(sd));
+  const cw = (Math.sin(-.833*rad) - Math.sin(lat*rad)*sd)/(Math.cos(lat*rad)*cd);
+  if (cw > 1) return [s0 + 43200, s0 + 43200]; if (cw < -1) return [s0, s0 + 86400];
+  const w = Math.acos(cw)/rad/360, toS = j => (j - 2440587.5)*86400;
+  return [toS(Jt - w), toS(Jt + w)];
+}
+function openTideX(){
+  if (!wx || !wx.hasTide) return;
+  txStart = dayStartOf(Date.now()/1000);
+  $('tideX').hidden = false; renderTideX(); $('txClose').focus();
+}
+function txBounds(){ const s0 = dayStartOf(Date.now()/1000); return [s0, Math.max(s0 + 86400, dayStartOf(wx.tideEnd) - (txDays - 1)*86400)]; }
+function setTxStart(s){ const [a, b] = txBounds(); txStart = Math.max(a, Math.min(b, dayStartOf(s + 3600))); txHover = null; renderTideX(); }
+function renderTideX(){
+  if (!wx || !wx.hasTide) return;
+  const now = Date.now()/1000, f = wx.tide, [bA, bB] = txBounds();
+  txStart = Math.max(bA, Math.min(bB, txStart));
+  $('txWhere').textContent = (wxPin ? '' : 'Map centre · ') + fmtLL(...wxPt()).replace(/(\.\d{3})\d+/g, '$1') + (wx.tz ? ' · times ' + wx.tz : '');
+  // now
+  const v = f(now), up = f(now + 900) > v, turns = tideTurns(f, now, now + 36*3600), nh = turns.find(r => r.hi), nl = turns.find(r => !r.hi);
+  const inT = s => { const m = Math.max(0, Math.round((s - now)/60)); return `in ${m >= 60 ? Math.floor(m/60) + ' h ' : ''}${m % 60} min`; };
+  $('txNow').innerHTML = `<div><b>${fmtU(v, 'wave')}</b><span>Now, ${up ? 'rising ▲' : 'falling ▼'}</span></div>` +
+    (nh ? `<div><b>${hhmm(nh.t)}</b><span>Next high ${fmtU(nh.v, 'wave')}, ${inT(nh.t)}</span></div>` : '') +
+    (nl ? `<div><b>${hhmm(nl.t)}</b><span>Next low ${fmtU(nl.v, 'wave')}, ${inT(nl.t)}</span></div>` : '');
+  $('txSpan').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.d === txDays));
+  const dIso = s => { const d = locDate(s); return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`; };
+  $('txDate').value = dIso(txStart); $('txDate').min = dIso(bA); $('txDate').max = dIso(bB);
+  $('txPrev').disabled = txStart <= bA; $('txNext').disabled = txStart >= bB;
+  drawTideX();
+  // highs and lows per day
+  const days = [];
+  for (let d = 0; d < txDays; d++) { const s0 = txStart + d*86400, dt = locDate(s0);
+    days.push(`<div class="tx-day"><b>${WDAY[dt.getUTCDay()]} ${dt.getUTCDate()} ${MON[dt.getUTCMonth()]}</b>` +
+      tideTurns(f, s0, s0 + 86400).map(r => `<div><span class="${r.hi ? 'hi' : 'lo'}">${r.hi ? '▲' : '▼'}</span><span>${hhmm(r.t)}</span><span class="val">${fmtU(r.v, 'wave')}</span></div>`).join('') + '</div>'); }
+  $('txList').innerHTML = days.join('');
+  $('txNote').textContent = (wx.fit ? `Predicted from a fit of ${TIDE_CON.length} tidal constituents to ${wx.fit.days} days of Open-Meteo modelled sea level (fit error ±${fmtU(wx.fit.rms, 'wave', 2)}). ` : 'Open-Meteo modelled sea level. ') +
+    'Heights are above mean sea level, not chart datum. The model is about 8 km across, so ranges in harbours and bays can be well short of official port predictions. Not for navigation.';
+}
+function drawTideX(){
+  const box = $('txChart'), Wd = box.clientWidth, Ht = box.clientHeight; if (!Wd) return;
+  const f = wx.tide, s0 = txStart, s1 = s0 + txDays*86400, X = s => (s - s0)/(s1 - s0)*Wd, now = Date.now()/1000;
+  const step = Math.max(300, (s1 - s0)/Math.max(200, Wd)), pts = [];
+  let lo = Infinity, hi = -Infinity;
+  for (let s = s0; s <= s1; s += step) { const v = f(s); pts.push([s, v]); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  // fixed scale across pages: the range over the whole prediction window
+  if (!wx.txRange) { let a = Infinity, b = -Infinity; for (let s = now - 86400; s < wx.tideEnd; s += 1800) { const v = f(s); a = Math.min(a, v); b = Math.max(b, v); } wx.txRange = [a, b]; }
+  [lo, hi] = wx.txRange;
+  const top = 26, bot = Ht - 20, Y = v => bot - (v - lo)/((hi - lo) || 1)*(bot - top - 22) - 8;
+  let svg = '';
+  // night shading and day columns
+  for (let d = 0; d < txDays; d++) {
+    const ds = s0 + d*86400, [rise, set] = sunTimes(ds, wx.lat, wx.lon), x0 = X(ds), x1 = X(ds + 86400), dt = locDate(ds);
+    svg += `<rect x="${x0}" y="${top - 6}" width="${Math.max(0, X(rise) - x0)}" height="${bot - top + 6}" fill="var(--seaT)"/><rect x="${X(set)}" y="${top - 6}" width="${Math.max(0, x1 - X(set))}" height="${bot - top + 6}" fill="var(--seaT)"/>`;
+    svg += `<line x1="${x0}" x2="${x0}" y1="0" y2="${bot}" stroke="var(--line)"/><text class="hl" x="${x0 + 6}" y="15">${WDAY[dt.getUTCDay()]} ${dt.getUTCDate()} ${MON[dt.getUTCMonth()]}</text>`;
+    if (txDays <= 3) for (let h = 6; h < 24; h += 6) svg += `<line x1="${X(ds + h*3600)}" x2="${X(ds + h*3600)}" y1="${top}" y2="${bot}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${X(ds + h*3600) + 3}" y="${Ht - 5}">${pad2(h)}:00</text>`;
+  }
+  // mean sea level and the curve
+  svg += `<line x1="0" x2="${Wd}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--muted)" stroke-dasharray="4 4" opacity=".6"/><text x="${Wd - 4}" y="${Y(0) - 4}" text-anchor="end">MSL</text>`;
+  const line = pts.map(([s, v], k) => (k ? 'L' : 'M') + X(s).toFixed(1) + ' ' + Y(v).toFixed(1)).join('');
+  svg += `<path d="${line}L${Wd} ${bot}L0 ${bot}Z" fill="var(--sea)" opacity=".22"/><path d="${line}" fill="none" stroke="var(--sea)" stroke-width="2.2"/>`;
+  tideTurns(f, s0, s1).forEach(r => { const x = X(r.t), yy = Y(r.v), anchor = x < 36 ? 'start' : x > Wd - 36 ? 'end' : 'middle';
+    svg += `<circle cx="${x}" cy="${yy}" r="3" fill="var(--sea)"/>`;
+    svg += txDays <= 3 ? `<text class="hl" x="${x}" y="${r.hi ? yy - 16 : yy + 16}" text-anchor="${anchor}">${hhmm(r.t)}</text><text class="hl" x="${x}" y="${r.hi ? yy - 4 : yy + 28}" text-anchor="${anchor}">${fmtU(r.v, 'wave')}</text>`
+      : `<text class="hl" x="${x}" y="${r.hi ? yy - 6 : yy + 15}" text-anchor="${anchor}">${(r.v*unitOf('wave').k).toFixed(1)}</text>`; });
+  if (now >= s0 && now <= s1) svg += `<line x1="${X(now)}" x2="${X(now)}" y1="${top - 6}" y2="${bot}" stroke="var(--mag)" stroke-width="2"/>`;
+  if (txHover != null) { const x = X(txHover), v = f(txHover), yy = Y(v), lbl = `${dayName(txHover)} ${hhmm(txHover)} · ${fmtU(v, 'wave', 2)}`, anchor = x < 90 ? 'start' : x > Wd - 90 ? 'end' : 'middle';
+    svg += `<line x1="${x}" x2="${x}" y1="${top - 6}" y2="${bot}" stroke="var(--ink)" stroke-width="1"/><circle cx="${x}" cy="${yy}" r="5" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/><text class="hl" x="${x}" y="${top + 8}" text-anchor="${anchor}">${lbl}</text>`; }
+  box.innerHTML = `<svg viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="Tide heights">${svg}</svg>`;
+}
+{
+  const at = e => { const r = $('txChart').getBoundingClientRect(); return txStart + Math.max(0, Math.min(1, (e.clientX - r.left)/r.width))*txDays*86400; };
+  let sx = null;
+  $('txChart').addEventListener('pointerdown', e => { sx = e.clientX; txHover = at(e); drawTideX(); });
+  $('txChart').addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || sx != null) { txHover = at(e); drawTideX(); } });
+  $('txChart').addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { txHover = null; drawTideX(); } });
+  // swipe left or right to page
+  $('txChart').addEventListener('pointerup', e => { if (sx != null && Math.abs(e.clientX - sx) > 60) setTxStart(txStart + (e.clientX < sx ? 1 : -1)*txDays*86400); sx = null; });
+  $('txChart').addEventListener('pointercancel', () => sx = null);
+  $('txPrev').onclick = () => setTxStart(txStart - txDays*86400);
+  $('txNext').onclick = () => setTxStart(txStart + txDays*86400);
+  $('txToday').onclick = () => setTxStart(Date.now()/1000);
+  $('txDate').onchange = e => { if (!e.target.value) return; const [y, m, d] = e.target.value.split('-').map(Number); setTxStart(Date.UTC(y, m - 1, d)/1000 - tzOff()); };
+  $('txSpan').querySelectorAll('button').forEach(b => b.onclick = () => { txDays = +b.dataset.d; txHover = null; renderTideX(); });
+  const close = () => { $('tideX').hidden = true; };
+  $('txClose').onclick = close;
+  $('tideX').addEventListener('click', e => { if (e.target === $('tideX')) close(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('tideX').hidden) close(); });
+  $('wxTideBtn').onclick = () => { if (!wx || !wx.hasTide) { $('wx').hidden = false; loadWx(); return; } openTideX(); };
+}
+
+/* ----- timeline: 7 days along the bottom, plays through the hours ----- */
+let playT = null;
+function tlRange(){ const s0 = dayStartOf(Date.now()/1000); return [s0, s0 + WX_DAYS*86400]; }
+function renderTimeline(){
+  const [s0] = tlRange(), narrow = innerWidth < 700;
+  let h = '';
+  for (let d = 0; d < WX_DAYS; d++) { const dt = locDate(s0 + d*86400);
+    h += `<span class="tl-day" style="left:${(d/WX_DAYS*100).toFixed(3)}%;width:${(100/WX_DAYS).toFixed(3)}%">${narrow ? WDAY[dt.getUTCDay()].slice(0, 2) : WDAY[dt.getUTCDay()]} ${dt.getUTCDate()}</span>`; }
+  $('wxDaysRow').innerHTML = h;
+  placeThumb();
+}
+function placeThumb(){
+  const [s0, s1] = tlRange(), f = Math.max(0, Math.min(1, (wxSel - s0)/(s1 - s0))), nf = (Date.now()/1000 - s0)/(s1 - s0);
+  $('wxThumb').style.left = (f*100) + '%';
+  $('wxBubble').textContent = `${dayName(wxSel)} ${hhmm(wxSel)}`;
+  $('wxBubble').style.transform = `translateX(${f < .07 ? -10 : f > .93 ? -90 : -50}%)`;
+  $('wxNowMark').style.left = (nf*100) + '%';
+  const tr = $('wxTrack'); tr.setAttribute('aria-valuenow', wxSel); tr.setAttribute('aria-valuetext', `${dayName(wxSel)} ${hhmm(wxSel)}`);
+}
+function setWxTime(s){
+  const [s0, s1] = tlRange(); s = Math.max(s0, Math.min(s1 - 3600, Math.round(s/3600)*3600));
+  if (s === wxSel) return;
+  wxSel = s; placeThumb(); drawWx(); applyWind();
+}
+function setPlay(on){
+  clearInterval(playT); playT = null;
+  $('wxPlay').setAttribute('aria-pressed', on); $('wxPlay').setAttribute('aria-label', on ? 'Pause' : 'Play forecast');
+  $('wxPlay').innerHTML = on ? '<svg class="i" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>' : '<svg class="i" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>';
+  if (!on) return;
+  playT = setInterval(() => {
+    const [s0, s1] = tlRange(); let n = wxSel + 3600;
+    if (n > s1 - 3600 || n < s0) n = Math.max(s0, Math.floor(Date.now()/3600000)*3600);
+    setWxTime(n);
+  }, 650);
+}
+$('wxPlay').onclick = () => setPlay(!playT);
+{
+  const tr = $('wxTrack'); let drag = false;
+  const at = e => { const r = tr.getBoundingClientRect(), [s0, s1] = tlRange(); return s0 + Math.max(0, Math.min(1, (e.clientX - r.left)/r.width))*(s1 - s0); };
+  tr.addEventListener('pointerdown', e => { drag = true; tr.setPointerCapture(e.pointerId); setPlay(false); setWxTime(at(e)); });
+  tr.addEventListener('pointermove', e => { if (drag) setWxTime(at(e)); });
+  tr.addEventListener('pointerup', () => drag = false);
+  tr.addEventListener('pointercancel', () => drag = false);
+  tr.addEventListener('keydown', e => {
+    const k = {ArrowRight:3600, ArrowLeft:-3600, ArrowUp:3600, ArrowDown:-3600, PageUp:86400, PageDown:-86400}[e.key];
+    if (k) { e.preventDefault(); setPlay(false); setWxTime(wxSel + k); }
+  });
+}
+
+/* ----- weather map: colour field + particles from an Open-Meteo lattice over the view ----- */
+// Points sit on a fixed lattice whose spacing follows the zoom, so panning only fetches new cells, and each point carries
+// the whole forecast, so the timeline needs no new requests. Sea layers are clipped to the water polygons of the base map.
 const WXL = {
-  wind:  {label:'Wind', api:'wind', unit:'kn', max:33, k:MS_KN, ticks:[0, 15, 30, 45],
+  wind:  {label:'Wind', api:'wind', unit:'wind', max:33,
           ramp:[[0,'#6271b7'],[2,'#39a1c3'],[4,'#4ba8a0'],[6,'#4f9d50'],[8,'#86b93c'],[10,'#d8b52c'],[12,'#e5902a'],[15,'#d5523b'],[18,'#b03a6e'],[22,'#8b3fa0'],[27,'#5c3c9c'],[33,'#2e2c6c']]},
-  waves: {label:'Waves', api:'marine', unit:'m', max:7, k:1, ticks:[0, 2, 4, 6],
+  waves: {label:'Waves', api:'marine', unit:'wave', max:7,
           ramp:[[0,'#5b6cb4'],[.5,'#3d8fc4'],[1,'#3fae9f'],[1.5,'#5cb85c'],[2,'#a7c83c'],[2.5,'#e0c22e'],[3,'#e8962b'],[4,'#d5523b'],[5,'#ad3870'],[7,'#5c3c9c']]},
-  swell: {label:'Swell', api:'marine', unit:'m', max:7, k:1, ticks:[0, 2, 4, 6]},
-  // ocean currents come in km/h; stored as m/s like wind
-  current: {label:'Currents', api:'marine', unit:'kn', max:1.6, k:MS_KN, ticks:[0, 1, 2],
+  swell: {label:'Swell', api:'marine', unit:'wave', max:7},
+  current: {label:'Currents', api:'marine', unit:'cur', max:1.6,   // m/s (the API gives km/h)
           ramp:[[0,'#3b4a8c'],[.1,'#3466a8'],[.2,'#2f8fb8'],[.35,'#36ab9c'],[.5,'#6cbf5c'],[.7,'#c6c93a'],[.9,'#e89a2c'],[1.2,'#d5523b'],[1.6,'#a8336e']]}
 };
 WXL.swell.ramp = WXL.waves.ramp;
@@ -1549,7 +1825,6 @@ let wxField = null, wxMapReq = 0, wxFetchT, lastWxT = null;
 const layerKey = () => WXL[S.wxLayer] ? S.wxLayer : 'wind';
 OWN.add('wxfill');
 
-// lattice covering the view (plus one cell of margin), spacing picked so the view spans about WX_CELLS cells
 function wxLattice(){
   // getBounds leaves out the map padding (side panels), so take in the whole container's edges as well
   const b = map.getBounds(), c = map.getContainer(), cw = c.clientWidth, ch = c.clientHeight;
@@ -1562,20 +1837,20 @@ function wxLattice(){
   return {step, i0, i1, j0, j1, nx:i1 - i0 + 1, ny:j1 - j0 + 1};
 }
 const gkey = (L, i, j) => `${L.step}|${i}|${j}`;
-
-// Open-Meteo takes many points per request as comma-separated latitude/longitude lists (each point counts as one call)
+// many points per request as comma-separated lists (each point counts as one call); yesterday included so the timeline's
+// first local day is covered in every time zone
 async function fetchGridPoints(api, pts, step){
   const url = api === 'wind' ? 'https://api.open-meteo.com/v1/forecast' : 'https://marine-api.open-meteo.com/v1/marine';
   const lat = pts.map(p => (p[1]*step).toFixed(3)).join(','), lon = pts.map(p => (p[0]*step).toFixed(3)).join(',');
   const extra = api === 'wind' ? '&wind_speed_unit=ms' : '&cell_selection=sea';
-  const j = await fetch(`${url}?latitude=${lat}&longitude=${lon}&hourly=${WX_VARS[api]}&forecast_days=${WX_DAYS}&timeformat=unixtime&timezone=GMT${extra}`).then(okJson);
+  const j = await fetch(`${url}?latitude=${lat}&longitude=${lon}&hourly=${WX_VARS[api]}&past_days=1&forecast_days=${WX_DAYS}&timeformat=unixtime&timezone=GMT${extra}`).then(okJson);
   return Array.isArray(j) ? j : [j];
 }
 function loadGrid(api, L){
   const cache = wxGrid[api], todo = [], jobs = new Set();
   for (let j = L.j0; j <= L.j1; j++) for (let i = L.i0; i <= L.i1; i++) {
     const v = cache.get(gkey(L, i, j));
-    if (!v) todo.push([i, j]); else if (v instanceof Promise) jobs.add(v);   // also wait for points another view asked for
+    if (!v) todo.push([i, j]); else if (v instanceof Promise) jobs.add(v);
   }
   for (let s = 0; s < todo.length; s += WX_BATCH) {
     const pts = todo.slice(s, s + WX_BATCH);
@@ -1588,8 +1863,7 @@ function loadGrid(api, L){
   }
   return Promise.all(jobs);
 }
-
-// The field at one time per lattice node: magnitude M (m/s or m), unit direction of travel (E, N) and wave period P.
+// The field at one time per lattice node: magnitude M (m/s or m), direction of travel (E, N) and wave period P.
 function buildField(key, L, t){
   const api = WXL[key].api, cache = wxGrid[api], cnt = L.nx*L.ny;
   const M = new Float32Array(cnt).fill(NaN), E = new Float32Array(cnt), N = new Float32Array(cnt), P = new Float32Array(cnt);
@@ -1602,13 +1876,12 @@ function buildField(key, L, t){
     tMin = Math.min(tMin, g.t0); tMax = Math.max(tMax, g.t0 + (g.n - 1)*3600);
     const h = Math.round((t - g.t0)/3600); if (h < 0 || h >= g.n) continue;
     const m = g.a[mi][h], d = g.a[di][h]; if (Number.isNaN(m) || Number.isNaN(d)) continue;
-    const k = j*L.nx + i, r = d*Math.PI/180;   // Open-Meteo directions say where it comes from; particles move the other way
+    const k = j*L.nx + i, r = d*Math.PI/180;
     M[k] = m*scale; E[k] = to*Math.sin(r); N[k] = to*Math.cos(r); P[k] = pi >= 0 && !Number.isNaN(g.a[pi][h]) ? g.a[pi][h] : 8; any = true;
   }
   return {key, L, t, M, E, N, P, any, tMin, tMax};
 }
-// Smooth sample at lattice coordinates (x, y): bicubic (Catmull-Rom) away from the coast, so the field has no creases
-// at lattice lines when zoomed in; bilinear near missing data (land, for the sea layers), which is left out.
+// Smooth sample at lattice coordinates (x, y): bicubic (Catmull-Rom) where all 16 neighbours have data, bilinear otherwise.
 const CR = (t, w) => { const t2 = t*t, t3 = t2*t; w[0] = (-t3 + 2*t2 - t)/2; w[1] = (3*t3 - 5*t2 + 2)/2; w[2] = (-3*t3 + 4*t2 + t)/2; w[3] = (t3 - t2)/2; };
 const cwx = [0, 0, 0, 0], cwy = [0, 0, 0, 0];
 function sampleField(F, x, y, out){
@@ -1636,11 +1909,11 @@ function sampleLinear(F, x, y, out){
   if (w < 0.3) return false;
   out[0] = m/w; out[1] = e/w; out[2] = n/w; out[3] = p/w; return true;
 }
+const sampleLL = (F, lng, lat, out) => sampleField(F, (lng - F.L.i0*F.L.step)/F.L.step, (lat - F.L.j0*F.L.step)/F.L.step, out);
 const merY = lat => Math.log(Math.tan(Math.PI/4 + lat*Math.PI/360));
 const latOfY = y => (2*Math.atan(Math.exp(y)) - Math.PI/2)*180/Math.PI;
 const LUTS = {};
 function rampLut(ramp){
-  // 256-entry RGB lookup from the stop list
   const max = ramp[ramp.length - 1][0], lut = new Uint8Array(256*3), hex = c => [1, 3, 5].map(o => parseInt(c.slice(o, o + 2), 16));
   for (let q = 0; q < 256; q++) {
     const v = q/255*max; let a = 0; while (a < ramp.length - 2 && ramp[a + 1][0] < v) a++;
@@ -1649,13 +1922,34 @@ function rampLut(ramp){
   }
   return lut;
 }
-// colour field as an image laid out in Web Mercator rows, so the image source places every pixel where it belongs
+
+/* water mask: the base map's own water polygons (Mapbox Streets "water" layer, already loaded for the view) */
+function waterFeatures(){
+  if (!styleReady || !map.getSource('composite')) return null;
+  try { const f = map.querySourceFeatures('composite', {sourceLayer:'water'}); return f.length ? f : null; } catch(e) { return null; }
+}
+// fill the union of the water polygons on ctx, with toPx(lng, lat) -> [x, y]
+function paintWater(ctx, feats, toPx){
+  ctx.fillStyle = '#fff';
+  for (const f of feats) {
+    const g = f.geometry; if (!g) continue;
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+    for (const poly of polys) {
+      ctx.beginPath();
+      for (const ring of poly) ring.forEach((c, k) => { const [x, y] = toPx(c[0], c[1]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.fill('evenodd');
+    }
+  }
+}
+let maskFeats = null;   // water polygons used for the current drawing (null: no mask)
+
+// colour field as an image in Web Mercator rows, so the image source places every pixel where it belongs
 function fieldImage(F){
   const {L} = F, cfg = WXL[F.key], lut = LUTS[F.key] || (LUTS[F.key] = rampLut(cfg.ramp));
   const PX = Math.max(8, Math.min(64, Math.ceil(640/(L.nx - 1)))), w = (L.nx - 1)*PX, h = Math.min(2048, (L.ny - 1)*PX);
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const ctx = cv.getContext('2d'), img = ctx.createImageData(w, h), out = [0, 0, 0, 0];
-  const lat0 = L.j0*L.step, lat1 = L.j1*L.step, y0 = merY(lat1), y1 = merY(lat0);
+  const lat0 = L.j0*L.step, lat1 = L.j1*L.step, y0 = merY(lat1), y1 = merY(lat0), W0 = L.i0*L.step, E0 = L.i1*L.step;
   for (let py = 0; py < h; py++) {
     const gy = (latOfY(y0 + (py + .5)/h*(y1 - y0)) - lat0)/L.step;
     for (let px = 0; px < w; px++) {
@@ -1665,7 +1959,11 @@ function fieldImage(F){
     }
   }
   ctx.putImageData(img, 0, 0);
-  const W0 = L.i0*L.step, E0 = L.i1*L.step;
+  if (cfg.api === 'marine' && maskFeats) {
+    const mk = document.createElement('canvas'); mk.width = w; mk.height = h;
+    paintWater(mk.getContext('2d'), maskFeats, (lng, lat) => [(lng - W0)/(E0 - W0)*w, (y0 - merY(Math.max(-85, Math.min(85, lat))))/(y0 - y1)*h]);
+    ctx.globalCompositeOperation = 'destination-in'; ctx.drawImage(mk, 0, 0);
+  }
   return {url:cv.toDataURL(), coordinates:[[W0, lat1], [E0, lat1], [E0, lat0], [W0, lat0]]};
 }
 function showFill(F){
@@ -1675,14 +1973,15 @@ function showFill(F){
   if (src) src.updateImage(im);
   else {
     map.addSource('wxfill', {type:'image', ...im});
-    map.addLayer({id:'wx-fill', type:'raster', source:'wxfill', paint:{'raster-opacity':.6, 'raster-resampling':'linear', 'raster-fade-duration':0}}, firstSymbol());
+    map.addLayer({id:'wx-fill', type:'raster', source:'wxfill', paint:{'raster-opacity':.62, 'raster-resampling':'linear', 'raster-fade-duration':0}}, firstSymbol());
   }
   map.setLayoutProperty('wx-fill', 'visibility', 'visible');
 }
 
 /* Particles: a 2D canvas over the map. Each frame the old trails fade a little and every particle draws a short segment
-   along the screen-space flow, which is rebuilt from the lattice whenever the map stops moving. */
-const flow = {cv:null, ctx:null, vel:null, cols:0, rows:0, cell:8, parts:[], raf:0, on:false, dpr:1, still:true, wave:false};
+   along the screen-space flow, rebuilt from the lattice when the map stops moving or the time changes. Streaks keep the
+   same size on screen at every zoom. */
+const flow = {cv:null, ctx:null, vel:null, cols:0, rows:0, cell:8, parts:[], raf:0, on:false, dpr:1, still:true, wave:false, water:null};
 function flowCanvas(){
   if (flow.cv) return;
   const cv = flow.cv = document.createElement('canvas');
@@ -1690,28 +1989,41 @@ function flowCanvas(){
   map.getCanvasContainer().appendChild(cv); flow.ctx = cv.getContext('2d');
 }
 const clearFlow = () => flow.ctx && flow.ctx.clearRect(0, 0, flow.cv.width, flow.cv.height);
-function buildFlow(){
+// screen-space water mask at the flow grid's resolution
+function flowWater(cols, rows){
+  if (!maskFeats) return null;
+  const cv = document.createElement('canvas'); cv.width = cols; cv.height = rows;
+  const ctx = cv.getContext('2d'), c = flow.cell;
+  paintWater(ctx, maskFeats, (lng, lat) => { const p = map.project([lng, lat]); return [p.x/c + .5, p.y/c + .5]; });
+  const d = ctx.getImageData(0, 0, cols, rows).data, m = new Uint8Array(cols*rows);
+  for (let k = 0; k < m.length; k++) m[k] = d[k*4 + 3] > 100 ? 1 : 0;
+  return m;
+}
+function buildFlow(keep){
   const F = wxField; flow.vel = null;
   if (!F || !F.any) return;
   flowCanvas();
-  const c = map.getContainer(), Wd = c.clientWidth, Ht = c.clientHeight, dpr = flow.dpr = Math.min(2, devicePixelRatio || 1);
-  flow.cv.width = Wd*dpr; flow.cv.height = Ht*dpr;
-  const cell = flow.cell, cols = flow.cols = Math.ceil(Wd/cell) + 1, rows = flow.rows = Math.ceil(Ht/cell) + 1;
-  const vel = flow.vel = new Float32Array(cols*rows*2).fill(NaN), out = [0, 0, 0, 0], L = F.L, wave = flow.wave = F.key === 'waves' || F.key === 'swell';
+  const c = map.getContainer(), Wd = c.clientWidth, Ht = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  const cell = flow.cell, cols = Math.ceil(Wd/cell) + 1, rows = Math.ceil(Ht/cell) + 1, marine = WXL[F.key].api === 'marine';
+  const sized = flow.cv.width === Wd*dpr && flow.cv.height === Ht*dpr && flow.cols === cols && flow.rows === rows;
+  if (!sized) { flow.dpr = dpr; flow.cv.width = Wd*dpr; flow.cv.height = Ht*dpr; keep = false; }
+  flow.cols = cols; flow.rows = rows;
+  if (!keep || !flow.water) flow.water = marine ? flowWater(cols, rows) : null;
+  if (!marine) flow.water = null;
+  const vel = flow.vel = new Float32Array(cols*rows*2).fill(NaN), out = [0, 0, 0, 0], wave = flow.wave = F.key === 'waves' || F.key === 'swell';
   for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
+    if (flow.water && !flow.water[r*cols + q]) continue;
     const ll = map.unproject([q*cell, r*cell]);
-    if (!sampleField(F, (ll.lng - L.i0*L.step)/L.step, (ll.lat - L.j0*L.step)/L.step, out)) continue;
-    // screen direction of a small step east and north from this spot, so bearing and pitch come out right
+    if (!sampleLL(F, ll.lng, ll.lat, out)) continue;
     const p0 = map.project(ll), d = 1e-3, pe = map.project([ll.lng + d/Math.cos(ll.lat*Math.PI/180), ll.lat]), pn = map.project([ll.lng, ll.lat + d]);
     const sx = (pe.x - p0.x)*out[1] + (pn.x - p0.x)*out[2], sy = (pe.y - p0.y)*out[1] + (pn.y - p0.y)*out[2], sl = Math.hypot(sx, sy);
     if (!sl) continue;
-    // pixels per frame: wind by its speed, waves by their period (longer swell runs faster)
+    // pixels per frame: wind by its speed, waves by their period (longer swell runs faster), currents by speed
     const sp = wave ? Math.min(2.6, .13*out[3]) : F.key === 'current' ? Math.max(.3, Math.min(4, out[0]*4)) : Math.max(.3, Math.min(5, out[0]*.25));
     const k = (r*cols + q)*2; vel[k] = sx/sl*sp; vel[k + 1] = sy/sl*sp;
   }
   const n = Math.round(Math.min(innerWidth < 700 ? 1800 : 4500, Wd*Ht/(wave ? 450 : 280)));
-  flow.parts = Array.from({length:n}, () => spawn({}, Wd, Ht));
-  clearFlow();
+  if (!keep || flow.parts.length !== n) { flow.parts = Array.from({length:n}, () => spawn({}, Wd, Ht)); clearFlow(); }
 }
 function spawn(p, Wd, Ht){ p.x = Math.random()*Wd; p.y = Math.random()*Ht; p.age = 40 + Math.floor(Math.random()*80); return p; }
 function flowFrame(){
@@ -1737,58 +2049,117 @@ function runFlow(on){
 }
 map.on('movestart', () => { flow.still = false; clearFlow(); });
 map.on('moveend', () => {
-  flow.still = true; if (!S.plan || !S.windMap) return;
+  flow.still = true; if (!S.plan) return;
   clearTimeout(wxFetchT); wxFetchT = setTimeout(refreshWxMap, 200);
 });
-map.on('resize', () => { if (S.plan && S.windMap && wxField) { buildFlow(); runFlow(wxField.any); } });
+map.on('resize', () => { if (S.plan && wxField) { buildFlow(); runFlow(wxField.any); } });
 
-// The selected planning time in seconds (UTC): the point forecast's day and hour, or now before it has loaded.
-const wxTime = () => wx && wx.days && wx.days[wxDay] != null ? wx.days[wxDay]*86400 - wx.off + wxHour*3600 : Math.floor(Date.now()/3600000)*3600;
-// fetch whatever the view is missing, then draw
+// The selected time in seconds (UTC), set by the timeline.
+const wxTime = () => wxSel;
 async function refreshWxMap(){
   const id = ++wxMapReq; renderWxLayerUi();
-  if (!S.plan || !S.windMap) { wxField = null; showFill(null); runFlow(false); setWxNote(''); return; }
+  if (!S.plan) { wxField = null; showFill(null); runFlow(false); setWxNote(''); renderInspect(); return; }
   const L = wxLattice(), cfg = WXL[layerKey()], cache = wxGrid[cfg.api];
   let ready = true;
   for (let j = L.j0; j <= L.j1 && ready; j++) for (let i = L.i0; i <= L.i1; i++) { const g = cache.get(gkey(L, i, j)); if (!g || g instanceof Promise) { ready = false; break; } }
   if (!ready) {
-    setWxNote(`Loading ${cfg.label.toLowerCase()} map…`);
+    setWxNote(`Loading ${cfg.label.toLowerCase()}…`);
     try { await loadGrid(cfg.api, L); }
     catch(e) { if (id !== wxMapReq) return; console.warn('weather map', e); setWxNote('Weather map unavailable right now (' + e.message + ')'); return; }
     if (id !== wxMapReq) return;
   }
-  drawWxMap(L);
+  maskFeats = cfg.api === 'marine' ? waterFeatures() : null;
+  // water polygons arrive with the base map's tiles; draw again once they are in
+  if (cfg.api === 'marine' && !maskFeats) map.once('idle', () => { if (S.plan && WXL[layerKey()].api === 'marine' && !maskFeats && waterFeatures()) refreshWxMap(); });
+  drawWxMap(L, false);
 }
-// redraw from cached data for the selected time
-function drawWxMap(L){
-  if (!S.plan || !S.windMap || !L) return;
+// redraw from cached data for the selected time; keep the particles when only the time moved
+function drawWxMap(L, keep){
+  if (!S.plan || !L) return;
   const key = layerKey(), t = lastWxT = wxTime(), F = buildField(key, L, t);
-  if (!F.any && F.tMax > -Infinity && (t < F.tMin || t > F.tMax)) setWxNote((t > F.tMax ? 'Weather map ends ' : 'Weather map starts ') + fmtDay(t > F.tMax ? F.tMax : F.tMin));
+  if (!F.any && F.tMax > -Infinity && (t < F.tMin || t > F.tMax)) setWxNote('No forecast for this time');
   else setWxNote(F.any ? '' : key === 'wind' ? 'No wind data here' : 'No sea forecast in view');
-  $('wxBar').hidden = !S.plan;
-  wxField = F; showFill(F); buildFlow(); runFlow(F.any && flow.still);
+  wxField = F; showFill(F); buildFlow(keep); runFlow(F.any && flow.still); renderInspect();
 }
-// called by the point panel whenever the day or hour changes, and when planning mode opens or closes
+// called when the selected time changes, and when weather mode opens or closes
 function applyWind(){
-  if (!S.plan || !S.windMap) { if (wxField || flow.on) refreshWxMap(); else renderWxLayerUi(); return; }
-  if (wxField && wxField.key === layerKey()) { if (wxTime() !== lastWxT) drawWxMap(wxField.L); }
+  if (!S.plan) { if (wxField || flow.on) refreshWxMap(); else renderWxLayerUi(); return; }
+  if (wxField && wxField.key === layerKey()) { if (wxTime() !== lastWxT) drawWxMap(wxField.L, true); }
   else refreshWxMap();
 }
-const setWxNote = s => $('windNote').textContent = s;
-const fmtDay = s => { const off = wx ? wx.off : -new Date().getTimezoneOffset()*60, d = new Date((s + off)*1000); return `${WDAY[d.getUTCDay()]} ${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, '0')}:00`; };
-function renderWxLayerUi(){
-  const key = layerKey(), cfg = WXL[key];
-  $('windOn').checked = S.windMap;
-  $('wxBar').hidden = !S.plan;
-  $('wxBar').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === 'off' ? !S.windMap : S.windMap && b.dataset.v === key));
-  $('windRamp').style.background = `linear-gradient(90deg,${cfg.ramp.map(([v, c]) => `${c} ${(v/cfg.max*100).toFixed(1)}%`).join(',')})`;
-  $('windTicks').innerHTML = cfg.ticks.map(k => `<span style="left:${(k/cfg.k/cfg.max*100).toFixed(1)}%">${k}</span>`).join('') + `<span style="left:100%">${cfg.unit}</span>`;
+const setWxNote = s => { $('windNote').textContent = s; $('windNote').hidden = !s; };
+function niceTicks(maxDisp){
+  const step = [.5, 1, 2, 5, 10, 20, 50].find(s => maxDisp/s <= 4.5) || 100, out = [];
+  for (let v = 0; v <= maxDisp*.88; v += step) out.push(+v.toFixed(1));
+  return out;
 }
-$('windOn').onchange = e => { S.windMap = e.target.checked; save(); refreshWxMap(); };
-$('wxBar').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.v === 'off') S.windMap = false; else { S.wxLayer = b.dataset.v; S.windMap = true; } save(); refreshWxMap(); });
-// a new base map style drops the image source; put it back
-map.on('style.load', () => { if (wxField && S.plan && S.windMap) showFill(wxField); });
-renderWxLayerUi();
+function renderWxLayerUi(){
+  const key = layerKey(), cfg = WXL[key], u = unitOf(cfg.unit);
+  document.querySelectorAll('#wxTools [data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === key));
+  $('windRamp').style.background = `linear-gradient(90deg,${cfg.ramp.map(([v, c]) => `${c} ${(v/cfg.max*100).toFixed(1)}%`).join(',')})`;
+  $('windTicks').innerHTML = niceTicks(cfg.max*u.k).map(k => `<span style="left:${(k/u.k/cfg.max*100).toFixed(1)}%">${k}</span>`).join('') + `<span style="left:100%">${u.l}</span>`;
+  $('wxLegName').textContent = cfg.label;
+  $('wxUnitTxt').textContent = unitOf('wind').l;
+}
+document.querySelectorAll('#wxTools [data-v]').forEach(b => b.onclick = () => { S.wxLayer = b.dataset.v; save(); refreshWxMap(); });
+map.on('style.load', () => { if (wxField && S.plan) { maskFeats = null; showFill(wxField); map.once('idle', () => S.plan && refreshWxMap()); } });
+
+/* ----- tap to inspect: value and direction of the shown layer at a spot ----- */
+let insp = null, inspPop = null;
+function renderInspect(){
+  if (!insp || !S.plan) { if (inspPop) inspPop.remove(); inspPop = null; return; }
+  const key = layerKey(), cfg = WXL[key], F = wxField, out = [0, 0, 0, 0];
+  let ok = F && F.any && sampleLL(F, insp[0], insp[1], out);
+  if (ok && cfg.api === 'marine' && flow.water) {   // land check against the water mask
+    const p = map.project(insp), q = Math.round(p.x/flow.cell), r = Math.round(p.y/flow.cell);
+    if (q >= 0 && r >= 0 && q < flow.cols && r < flow.rows && !flow.water[r*flow.cols + q]) ok = false;
+  }
+  let html;
+  if (!ok) html = `<div class="insp"><div><b>${cfg.label}</b><span>No ${cfg.api === 'marine' ? 'sea ' : ''}forecast here</span></div></div>`;
+  else {
+    const to = (Math.atan2(out[1], out[2])*180/Math.PI + 360) % 360, from = (to + 180) % 360, cur = key === 'current';
+    const dtxt = cur ? `to ${card(to)} (${Math.round(to)}°)` : `from ${card(from)} (${Math.round(from)}°)`;
+    html = `<div class="insp"><svg viewBox="-12 -12 24 24" style="transform:rotate(${to.toFixed(0)}deg)" aria-hidden="true"><path d="M0 -10L6 7L0 3L-6 7Z" fill="currentColor"/></svg>` +
+      `<div><b>${fmtU(out[0], cfg.unit)}</b><span>${cfg.label} ${dtxt}${key === 'waves' || key === 'swell' ? ' · ' + Math.round(out[3]) + ' s' : ''}</span><span>${dayName(wxSel)} ${hhmm(wxSel)}</span></div></div>`;
+  }
+  if (!inspPop) { inspPop = new mapboxgl.Popup({closeButton:true, closeOnClick:false, offset:14, maxWidth:'260px', className:'insp-pop'}); inspPop.on('close', () => { insp = null; inspPop = null; }); }
+  inspPop.setLngLat(insp).setHTML(html);
+  if (!inspPop.isOpen()) inspPop.addTo(map);
+}
+function inspectAt(pt){ insp = pt; renderInspect(); }
+
+/* ----- units ----- */
+{
+  const pop = $('unitPop');
+  pop.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.onclick = () => {
+    S.units = {...S.units, [seg.dataset.kind]:b.dataset.u}; save(); renderUnits(); renderWxLayerUi(); renderInspect(); drawWx(); if (!$('tideX').hidden) renderTideX();
+  }));
+  $('wxUnitsBtn').onclick = e => { e.stopPropagation(); const open = pop.hidden; pop.hidden = !open; $('wxUnitsBtn').setAttribute('aria-expanded', open);
+    if (open) { const r = $('wxUnitsBtn').getBoundingClientRect(); pop.style.top = Math.min(innerHeight - pop.offsetHeight - 12, r.top) + 'px'; pop.style.right = (innerWidth - r.left + 8) + 'px'; } };
+  addEventListener('pointerdown', e => { if (!pop.hidden && !pop.contains(e.target) && e.target !== $('wxUnitsBtn') && !$('wxUnitsBtn').contains(e.target)) { pop.hidden = true; $('wxUnitsBtn').setAttribute('aria-expanded', false); } });
+}
+function renderUnits(){ document.querySelectorAll('#unitPop .seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', unitOf(seg.dataset.kind) === UNITS[seg.dataset.kind][b.dataset.u]))); }
+renderUnits();
+
+/* ----- the mode switch: Bathymetry (depth tools) or Weather (weather tools) ----- */
+function setPlan(on){
+  S.plan = on; save();
+  document.body.classList.toggle('wxmode', on);
+  $('modeBar').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.m === 'wx') === on));
+  $('wx').hidden = !on; $('wxTime').hidden = !on; $('wxTools').hidden = !on;
+  if (on) {
+    if (mode !== 'pan') setMode('pan');
+    if (!$('drawer').hidden) closeDrawer();
+    $('qualPop').hidden = true; $('profPanel').hidden = true; if (popup) popup.remove();
+    renderTimeline(); loadWx();
+  } else {
+    wxReq++; placeWxMarker(); setPlay(false); insp = null; $('unitPop').hidden = true; $('tideX').hidden = true;
+  }
+  setMini(S.mini);
+  applyWind(); renderInspect();
+}
+$('modeBar').querySelectorAll('button').forEach(b => b.onclick = () => setPlan(b.dataset.m === 'wx'));
+renderWxLayerUi(); setPlay(false);
 
 /* ---------- admin mock ---------- */
 const DS = Object.values(SURVEYS).map(s => ({n:s.name, r:s.res + ' m', q:starsOf(s.res), d:s.depths, s:'Published'}));
@@ -1827,8 +2198,10 @@ function pad(){
 }
 setMini(S.mini); setPlan(S.plan); setCoords(S.coords); applyTerrain(); renderQualBtn(); renderArea();
 if (S.area) { if (AREAS[S.area].surveys.includes('pg2016')) loadPG(); }
-else openDrawer('area');
+else if (!S.plan) openDrawer('area');
 pad();
-addEventListener('resize', () => { pad(); if (!$('mini').hidden) placeMini(); if (S.plan) drawWx(); });
+addEventListener('resize', () => { pad(); if (!$('mini').hidden) placeMini(); if (S.plan) { drawWx(); renderTimeline(); } if (!$('tideX').hidden) drawTideX(); });
+// the tide card and the map attribution sit above the timeline, whose height changes with the layout
+new ResizeObserver(() => document.documentElement.style.setProperty('--tlH', $('wxTime').offsetHeight + 'px')).observe($('wxTime'));
 }
 </script>
