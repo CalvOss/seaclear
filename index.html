@@ -1542,7 +1542,7 @@ const WXL = {
           ramp:[[0,'#5b6cb4'],[.5,'#3d8fc4'],[1,'#3fae9f'],[1.5,'#5cb85c'],[2,'#a7c83c'],[2.5,'#e0c22e'],[3,'#e8962b'],[4,'#d5523b'],[5,'#ad3870'],[7,'#5c3c9c']]},
   swell: {label:'Swell', api:'marine', unit:'m', max:7, k:1, ticks:[0, 2, 4, 6]},
   // ocean currents come in km/h; stored as m/s like wind
-  current: {label:'Currents', api:'marine', unit:'kn', max:1.6, k:MS_KN, ticks:[0, 1, 2, 3],
+  current: {label:'Currents', api:'marine', unit:'kn', max:1.6, k:MS_KN, ticks:[0, 1, 2],
           ramp:[[0,'#3b4a8c'],[.1,'#3466a8'],[.2,'#2f8fb8'],[.35,'#36ab9c'],[.5,'#6cbf5c'],[.7,'#c6c93a'],[.9,'#e89a2c'],[1.2,'#d5523b'],[1.6,'#a8336e']]}
 };
 WXL.swell.ramp = WXL.waves.ramp;
