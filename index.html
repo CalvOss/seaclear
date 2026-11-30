@@ -202,8 +202,12 @@ dd a{color:var(--sea)}
 .wx-map{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
 .wx-tog{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
 .wx-leg{flex:1;min-width:0;padding-right:10px}
-.wx-seg{flex:none}
-.wx-seg button{padding:4px 9px;font-size:12.5px}
+#wxBar{position:fixed;z-index:4;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:4px;border-radius:12px}
+#wxBar[hidden]{display:none}
+#wxBar button{border:0;background:none;padding:8px 14px;border-radius:9px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap}
+#wxBar button[aria-pressed=true]{background:var(--sea);color:#fff}
+#wxBar button[data-v=off]{color:var(--muted);font-weight:600}
+@media (max-width:699px){#wxBar{top:70px;left:12px;right:72px;transform:none;overflow-x:auto;scrollbar-width:none}#wxBar button{padding:7px 10px;font-size:13px}}
 #windRamp{display:block;height:8px;border-radius:4px}
 #windTicks{position:relative;height:14px;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 #windTicks span{position:absolute;transform:translateX(-50%)}
@@ -443,6 +447,7 @@ th{color:var(--muted);font-weight:600}
   <div id="miniMap"></div>
 </div>
 
+<div id="wxBar" class="card" role="group" aria-label="Weather map layer" hidden><button data-v="wind">Wind</button><button data-v="waves">Waves</button><button data-v="swell">Swell</button><button data-v="current">Currents</button><button data-v="off" aria-label="Hide weather map">Off</button></div>
 <section id="wx" class="card" hidden aria-label="Planning conditions">
   <div class="wx-head"><b>Conditions</b><span class="val" id="wxWhere"></span><button class="btn sm" id="wxCentre" hidden>Use map centre</button><button class="ib" id="wxClose" aria-label="Leave planning mode" title="Leave planning mode"><svg class="i" style="width:16px;height:16px"><use href="#i-x"/></svg></button></div>
   <div id="wxDays" role="group" aria-label="Day"></div>
@@ -452,7 +457,7 @@ th{color:var(--muted);font-weight:600}
     <div class="wx-read" id="wxRead" aria-live="polite"></div>
   </div>
   <div class="empty" id="wxMsg" hidden></div>
-  <div class="wx-map"><label class="wx-tog"><input class="sw" type="checkbox" id="windOn">Map</label><div class="seg wx-seg" id="wxLayer" role="group" aria-label="Weather map layer"><button data-v="wind">Wind</button><button data-v="waves">Waves</button><button data-v="swell">Swell</button></div><div class="wx-leg"><i id="windRamp"></i><div id="windTicks"></div></div></div>
+  <div class="wx-map"><label class="wx-tog"><input class="sw" type="checkbox" id="windOn">Map</label><div class="wx-leg"><i id="windRamp"></i><div id="windTicks"></div></div></div>
   <div class="wx-note" id="windNote" aria-live="polite"></div>
   <div class="wx-foot">Tap the map to check another spot. Forecast by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Tide is approximate model sea level above mean sea level, not for navigation.</div>
 </section>
@@ -1516,7 +1521,7 @@ map.on('move', () => { if (S.plan && !wxPin) { placeWxMarker(); renderWhere(); }
 map.on('moveend', () => { if (!S.plan || wxPin) return; clearTimeout(wxT); wxT = setTimeout(loadWx, 400); });
 function setPlan(on){
   S.plan = on; save();
-  $('tPlan').setAttribute('aria-pressed', on); $('wx').hidden = !on;
+  $('tPlan').setAttribute('aria-pressed', on); $('wx').hidden = !on; $('wxBar').hidden = !on;
   setMini(S.mini);
   if (on) loadWx(); else { wxReq++; placeWxMarker(); }
   applyWind();
@@ -1535,11 +1540,14 @@ const WXL = {
           ramp:[[0,'#6271b7'],[2,'#39a1c3'],[4,'#4ba8a0'],[6,'#4f9d50'],[8,'#86b93c'],[10,'#d8b52c'],[12,'#e5902a'],[15,'#d5523b'],[18,'#b03a6e'],[22,'#8b3fa0'],[27,'#5c3c9c'],[33,'#2e2c6c']]},
   waves: {label:'Waves', api:'marine', unit:'m', max:7, k:1, ticks:[0, 2, 4, 6],
           ramp:[[0,'#5b6cb4'],[.5,'#3d8fc4'],[1,'#3fae9f'],[1.5,'#5cb85c'],[2,'#a7c83c'],[2.5,'#e0c22e'],[3,'#e8962b'],[4,'#d5523b'],[5,'#ad3870'],[7,'#5c3c9c']]},
-  swell: {label:'Swell', api:'marine', unit:'m', max:7, k:1, ticks:[0, 2, 4, 6]}
+  swell: {label:'Swell', api:'marine', unit:'m', max:7, k:1, ticks:[0, 2, 4, 6]},
+  // ocean currents come in km/h; stored as m/s like wind
+  current: {label:'Currents', api:'marine', unit:'kn', max:1.6, k:MS_KN, ticks:[0, 1, 2],
+          ramp:[[0,'#3b4a8c'],[.1,'#3466a8'],[.2,'#2f8fb8'],[.35,'#36ab9c'],[.5,'#6cbf5c'],[.7,'#c6c93a'],[.9,'#e89a2c'],[1.2,'#d5523b'],[1.6,'#a8336e']]}
 };
 WXL.swell.ramp = WXL.waves.ramp;
 const WX_VARS = {wind:'wind_speed_10m,wind_direction_10m',
-  marine:'wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period'};
+  marine:'wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,ocean_current_velocity,ocean_current_direction'};
 const WX_STEPS = [0.1, 0.2, 0.25, 0.5, 1, 2, 4], WX_CELLS = 14, WX_BATCH = 100;
 const wxGrid = {wind:new Map(), marine:new Map()};      // 'step|i|j' -> {t0, n, a:Float32Array[]} or a pending Promise
 let wxField = null, wxMapReq = 0, wxFetchT, lastWxT = null;
@@ -1591,19 +1599,37 @@ function buildField(key, L, t){
   const api = WXL[key].api, cache = wxGrid[api], cnt = L.nx*L.ny;
   const M = new Float32Array(cnt).fill(NaN), E = new Float32Array(cnt), N = new Float32Array(cnt), P = new Float32Array(cnt);
   let any = false, tMin = Infinity, tMax = -Infinity;
-  const [mi, di, pi] = api === 'wind' ? [0, 1, -1] : key === 'waves' ? [0, 1, 2] : [3, 4, 5];
+  const [mi, di, pi] = api === 'wind' ? [0, 1, -1] : key === 'waves' ? [0, 1, 2] : key === 'swell' ? [3, 4, 5] : [6, 7, -1];
+  // wind and wave directions say where they come from; a current's direction is where it flows to
+  const to = key === 'current' ? 1 : -1, scale = key === 'current' ? 1/3.6 : 1;
   for (let j = 0; j < L.ny; j++) for (let i = 0; i < L.nx; i++) {
     const g = cache.get(gkey(L, L.i0 + i, L.j0 + j)); if (!g || g instanceof Promise || !g.n) continue;
     tMin = Math.min(tMin, g.t0); tMax = Math.max(tMax, g.t0 + (g.n - 1)*3600);
     const h = Math.round((t - g.t0)/3600); if (h < 0 || h >= g.n) continue;
     const m = g.a[mi][h], d = g.a[di][h]; if (Number.isNaN(m) || Number.isNaN(d)) continue;
     const k = j*L.nx + i, r = d*Math.PI/180;   // Open-Meteo directions say where it comes from; particles move the other way
-    M[k] = m; E[k] = -Math.sin(r); N[k] = -Math.cos(r); P[k] = pi >= 0 && !Number.isNaN(g.a[pi][h]) ? g.a[pi][h] : 8; any = true;
+    M[k] = m*scale; E[k] = to*Math.sin(r); N[k] = to*Math.cos(r); P[k] = pi >= 0 && !Number.isNaN(g.a[pi][h]) ? g.a[pi][h] : 8; any = true;
   }
   return {key, L, t, M, E, N, P, any, tMin, tMax};
 }
-// bilinear sample at lattice coordinates (x, y); corners with no data (land, for the sea layers) are left out
+// Smooth sample at lattice coordinates (x, y): bicubic (Catmull-Rom) away from the coast, so the field has no creases
+// at lattice lines when zoomed in; bilinear near missing data (land, for the sea layers), which is left out.
+const CR = (t, w) => { const t2 = t*t, t3 = t2*t; w[0] = (-t3 + 2*t2 - t)/2; w[1] = (3*t3 - 5*t2 + 2)/2; w[2] = (-3*t3 + 4*t2 + t)/2; w[3] = (t3 - t2)/2; };
+const cwx = [0, 0, 0, 0], cwy = [0, 0, 0, 0];
 function sampleField(F, x, y, out){
+  const {nx, ny} = F.L, i = Math.floor(x), j = Math.floor(y);
+  if (i >= 1 && j >= 1 && i + 2 < nx && j + 2 < ny) {
+    let ok = true;
+    for (let b = -1; b <= 2 && ok; b++) for (let a = -1; a <= 2; a++) if (Number.isNaN(F.M[(j + b)*nx + i + a])) { ok = false; break; }
+    if (ok) {
+      CR(x - i, cwx); CR(y - j, cwy); let m = 0, e = 0, n = 0, p = 0;
+      for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) { const k = (j + b - 1)*nx + i + a - 1, w = cwx[a]*cwy[b]; m += w*F.M[k]; e += w*F.E[k]; n += w*F.N[k]; p += w*F.P[k]; }
+      out[0] = Math.max(0, m); out[1] = e; out[2] = n; out[3] = p; return true;
+    }
+  }
+  return sampleLinear(F, x, y, out);
+}
+function sampleLinear(F, x, y, out){
   const {nx, ny} = F.L, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
   let w = 0, m = 0, e = 0, n = 0, p = 0;
   for (let c = 0; c < 4; c++) {
@@ -1631,7 +1657,7 @@ function rampLut(ramp){
 // colour field as an image laid out in Web Mercator rows, so the image source places every pixel where it belongs
 function fieldImage(F){
   const {L} = F, cfg = WXL[F.key], lut = LUTS[F.key] || (LUTS[F.key] = rampLut(cfg.ramp));
-  const PX = 12, w = (L.nx - 1)*PX, h = (L.ny - 1)*PX;
+  const PX = Math.max(8, Math.min(64, Math.ceil(640/(L.nx - 1)))), w = (L.nx - 1)*PX, h = Math.min(2048, (L.ny - 1)*PX);
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const ctx = cv.getContext('2d'), img = ctx.createImageData(w, h), out = [0, 0, 0, 0];
   const lat0 = L.j0*L.step, lat1 = L.j1*L.step, y0 = merY(lat1), y1 = merY(lat0);
@@ -1676,7 +1702,7 @@ function buildFlow(){
   const c = map.getContainer(), Wd = c.clientWidth, Ht = c.clientHeight, dpr = flow.dpr = Math.min(2, devicePixelRatio || 1);
   flow.cv.width = Wd*dpr; flow.cv.height = Ht*dpr;
   const cell = flow.cell, cols = flow.cols = Math.ceil(Wd/cell) + 1, rows = flow.rows = Math.ceil(Ht/cell) + 1;
-  const vel = flow.vel = new Float32Array(cols*rows*2).fill(NaN), out = [0, 0, 0, 0], L = F.L, wave = flow.wave = F.key !== 'wind';
+  const vel = flow.vel = new Float32Array(cols*rows*2).fill(NaN), out = [0, 0, 0, 0], L = F.L, wave = flow.wave = F.key === 'waves' || F.key === 'swell';
   for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
     const ll = map.unproject([q*cell, r*cell]);
     if (!sampleField(F, (ll.lng - L.i0*L.step)/L.step, (ll.lat - L.j0*L.step)/L.step, out)) continue;
@@ -1685,7 +1711,7 @@ function buildFlow(){
     const sx = (pe.x - p0.x)*out[1] + (pn.x - p0.x)*out[2], sy = (pe.y - p0.y)*out[1] + (pn.y - p0.y)*out[2], sl = Math.hypot(sx, sy);
     if (!sl) continue;
     // pixels per frame: wind by its speed, waves by their period (longer swell runs faster)
-    const sp = wave ? Math.min(2.6, .13*out[3]) : Math.max(.3, Math.min(5, out[0]*.25));
+    const sp = wave ? Math.min(2.6, .13*out[3]) : F.key === 'current' ? Math.max(.3, Math.min(4, out[0]*4)) : Math.max(.3, Math.min(5, out[0]*.25));
     const k = (r*cols + q)*2; vel[k] = sx/sl*sp; vel[k + 1] = sy/sl*sp;
   }
   const n = Math.round(Math.min(innerWidth < 700 ? 1800 : 4500, Wd*Ht/(wave ? 450 : 280)));
@@ -1698,8 +1724,8 @@ function flowFrame(){
   if (!flow.on || !flow.vel || !flow.still) return;
   const ctx = flow.ctx, dpr = flow.dpr, Wd = flow.cv.width/dpr, Ht = flow.cv.height/dpr, vel = flow.vel, cell = flow.cell, cols = flow.cols, rows = flow.rows;
   ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = flow.wave ? 'rgba(0,0,0,0.86)' : 'rgba(0,0,0,0.92)'; ctx.fillRect(0, 0, flow.cv.width, flow.cv.height);
-  ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'round'; ctx.lineWidth = (flow.wave ? 1.8 : 1.2)*dpr;
-  ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath();
+  ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'round'; ctx.lineWidth = (flow.wave ? 1.6 : 1)*dpr;
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath();
   for (const p of flow.parts) {
     const q = Math.round(p.x/cell), r = Math.round(p.y/cell), k = (r*cols + q)*2;
     if (q < 0 || r < 0 || q >= cols || r >= rows || Number.isNaN(vel[k]) || p.age-- <= 0) { spawn(p, Wd, Ht); continue; }
@@ -1744,6 +1770,7 @@ function drawWxMap(L){
   const key = layerKey(), t = lastWxT = wxTime(), F = buildField(key, L, t);
   if (!F.any && F.tMax > -Infinity && (t < F.tMin || t > F.tMax)) setWxNote((t > F.tMax ? 'Weather map ends ' : 'Weather map starts ') + fmtDay(t > F.tMax ? F.tMax : F.tMin));
   else setWxNote(F.any ? '' : key === 'wind' ? 'No wind data here' : 'No sea forecast in view');
+  $('wxBar').hidden = !S.plan;
   wxField = F; showFill(F); buildFlow(); runFlow(F.any && flow.still);
 }
 // called by the point panel whenever the day or hour changes, and when planning mode opens or closes
@@ -1757,12 +1784,13 @@ const fmtDay = s => { const off = wx ? wx.off : -new Date().getTimezoneOffset()*
 function renderWxLayerUi(){
   const key = layerKey(), cfg = WXL[key];
   $('windOn').checked = S.windMap;
-  $('wxLayer').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', S.windMap && b.dataset.v === key));
+  $('wxBar').hidden = !S.plan;
+  $('wxBar').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === 'off' ? !S.windMap : S.windMap && b.dataset.v === key));
   $('windRamp').style.background = `linear-gradient(90deg,${cfg.ramp.map(([v, c]) => `${c} ${(v/cfg.max*100).toFixed(1)}%`).join(',')})`;
   $('windTicks').innerHTML = cfg.ticks.map(k => `<span style="left:${(k/cfg.k/cfg.max*100).toFixed(1)}%">${k}</span>`).join('') + `<span style="left:100%">${cfg.unit}</span>`;
 }
 $('windOn').onchange = e => { S.windMap = e.target.checked; save(); refreshWxMap(); };
-$('wxLayer').querySelectorAll('button').forEach(b => b.onclick = () => { S.wxLayer = b.dataset.v; S.windMap = true; save(); refreshWxMap(); });
+$('wxBar').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.v === 'off') S.windMap = false; else { S.wxLayer = b.dataset.v; S.windMap = true; } save(); refreshWxMap(); });
 // a new base map style drops the image source; put it back
 map.on('style.load', () => { if (wxField && S.plan && S.windMap) showFill(wxField); });
 renderWxLayerUi();
