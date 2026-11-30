@@ -3,8 +3,8 @@ usage (from scripts/): python3 build.py"""
 import os, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CSS_URL = 'https://unpkg.com/mapbox-gl@3.9.0/dist/mapbox-gl.css'
-CSS_CACHE = os.path.join(HERE, 'vendor', 'mapbox-gl-3.9.0.css')
+CSS_URL = 'https://unpkg.com/mapbox-gl@3.17.0/dist/mapbox-gl.css'
+CSS_CACHE = os.path.join(HERE, 'vendor', 'mapbox-gl-3.17.0.css')
 HOSTED = ("[{id:'nt-darwin-harbour-bathy', maxzoom:18, bounds:[130.6941,-12.661,131.0135,-12.2929]}, "
           "{id:'nt-howard-channel-bathy', maxzoom:13, bounds:[130.8462,-12.1874,131.2577,-11.9805]}]")
 
