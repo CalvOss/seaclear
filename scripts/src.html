@@ -215,7 +215,16 @@ body.wxmode .mapboxgl-ctrl-bottom-left,body.wxmode .mapboxgl-ctrl-bottom-right{b
 .wl[aria-pressed=true],.wl[aria-expanded=true]{background:var(--sea);color:#fff}
 .wl .u{font-size:14px;height:20px;line-height:20px}
 #unitPop{position:fixed;z-index:8;width:280px;padding:10px 14px 12px}
-#unitPop h3{font-size:13px;margin:0 0 6px;font-weight:800}
+#unitPop h3,#basePop h3{font-size:13px;margin:0 0 6px;font-weight:800}
+#basePop{position:fixed;z-index:8;width:250px;padding:10px 12px 12px}
+#basePop .bm{grid-template-columns:1fr 1fr;gap:6px}
+#basePop .bm button{font-size:12.5px;padding:4px}
+#basePop .bm i{height:40px}
+#basePop .bm small{display:none}
+#wxModels{display:flex;gap:3px;margin:3px 0 2px}
+#wxModels button{flex:1;border:1px solid var(--line);background:var(--paper);border-radius:7px;padding:2px 0;font-size:11px;font-weight:700;cursor:pointer;color:var(--ink);white-space:nowrap}
+#wxModels button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#fff}
+#wxModels button small{font-weight:500;font-size:9.5px;opacity:.8;margin-left:2px}
 .ug{margin:8px 0}.ug>span{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px}
 .ug .seg button{padding:6px 4px;font-size:13px}
 /* timeline */
@@ -534,6 +543,7 @@ th{color:var(--muted);font-weight:600}
     <hr>
     <button class="wl" id="wxTideBtn"><svg class="i" viewBox="0 0 24 24"><path d="M3 16c2.5-3 5-3 7.5 0s5 3 7.5 0 3-1.5 3-1.5"/><path d="M12 3v8M9 8l3 3 3-3"/></svg><span>Tides</span></button>
     <button class="wl" id="wxUnitsBtn" aria-haspopup="dialog" aria-expanded="false"><b class="u" id="wxUnitTxt">kn</b><span>Units</span></button>
+    <button class="wl" id="wxBaseBtn" aria-haspopup="dialog" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Map</span></button>
   </div>
 </div>
 
@@ -568,6 +578,7 @@ th{color:var(--muted);font-weight:600}
 
 <div id="modeBar" class="card" role="group" aria-label="Mode"><button data-m="depth"><svg class="i" viewBox="0 0 24 24"><path d="M2 6c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/><path d="M4 11l4 3 4-2 4 4 4-2v8H4z"/></svg><span>Bathymetry</span></button><button data-m="wx"><svg class="i" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></svg><span>Weather</span></button></div>
 
+<div id="basePop" class="card" hidden role="dialog" aria-label="Weather base map"><h3>Base map</h3><div class="bm" id="wxBasemaps"></div></div>
 <div id="unitPop" class="card" hidden role="dialog" aria-label="Units">
   <h3>Units</h3>
   <div class="ug"><span>Wind</span><div class="seg" data-kind="wind"><button data-u="kn">kn</button><button data-u="kmh">km/h</button><button data-u="ms">m/s</button><button data-u="mph">mph</button></div></div>
@@ -578,7 +589,7 @@ th{color:var(--muted);font-weight:600}
 <div id="wxTime" class="card" hidden>
   <button class="ib" id="wxPlay" aria-pressed="false" aria-label="Play forecast"></button>
   <div id="wxTrack" role="slider" tabindex="0" aria-label="Forecast time"><div id="wxDaysRow"></div><i id="wxNowMark"></i><div id="wxThumb"><span id="wxBubble"></span></div></div>
-  <div id="wxLeg"><div class="lg-head"><b id="wxLegName">Wind</b><span class="wx-note" id="windNote" aria-live="polite" hidden></span></div><i id="windRamp"></i><div id="windTicks"></div></div>
+  <div id="wxLeg"><div class="lg-head"><b id="wxLegName">Wind</b><span class="wx-note" id="windNote" aria-live="polite" hidden></span></div><div id="wxModels" role="group" aria-label="Forecast model"></div><i id="windRamp"></i><div id="windTicks"></div></div>
 </div>
 
 <section id="wx" class="card" hidden aria-label="Tide and swell">
@@ -700,6 +711,7 @@ const SHIPWRECKS = {
 };
 const LAND = [[0,'#efe6bf'],[3,'#d3dca0'],[15,'#9cbf73'],[50,'#6f9152'],[125,'#8b6b48']];
 const BASEMAPS = {
+  coast:    {name:'Coastline', note:'Dark outline with a soft shadow (weather default)', sw:'linear-gradient(160deg,#3a4148 45%,#11181d 47%,#5d7484 50%)'},
   bathy:    {name:'Bathymetry', note:'Ocean depth bands', sw:'linear-gradient(180deg,#eceff0 38%,#a9d6f0 38%,#4b97d1 70%,#163f7a)'},
   nautical: {name:'Nautical chart', note:'Chart-style land and sea', sw:'linear-gradient(180deg,#f3e38f 38%,#bfe2f7 38%,#bfe2f7 62%,#fff 62%)'},
   satellite:{name:'Satellite', note:'Imagery with place names', sw:'linear-gradient(135deg,#5b6b3a,#2f4a2a 40%,#1f4f6b 60%,#123850)'},
@@ -708,7 +720,7 @@ const BASEMAPS = {
 const DEFAULTS = {v:2, ramp:'dive', stops:BASES.dive.stops.map(s=>s.slice()), dmin:0, dmax:34, banded:true, band:1,
   opacity:1, bathy:true, land:false, hs:true, hsK:.6, contours:true, interval:1, labels:true, t3d:false, exag:4, sea:true, seaA:.35,
   base:'bathy', theme:'auto', ocean:true, refLabels:true, roads:true, bounds:true, outlines:true, parks:false, wrecks:true, seamarks:false, auto:{area:true, bathy:true, contours:true},
-  stars:{1:true,2:true,3:true,4:true,5:true}, mini:innerWidth >= 700, miniPos:null, plan:false, wxLayer:'wind', units:{wind:'kn', wave:'m', cur:'kn'}, coords:false, area:null};
+  stars:{1:true,2:true,3:true,4:true,5:true}, mini:innerWidth >= 700, miniPos:null, plan:false, wxLayer:'wind', wxBase:'coast', wxModel:'best', units:{wind:'kn', wave:'m', cur:'kn'}, coords:false, area:null};
 const KEEP = Object.keys(DEFAULTS).filter(k => k !== 't3d');
 const S = JSON.parse(JSON.stringify(DEFAULTS));
 // Settings saved before v2 (Reef ramp, 5 m contours) give way to the new Dive / 1 m defaults once.
@@ -716,6 +728,7 @@ const V2 = ['v','ramp','stops','dmin','dmax','banded','band','opacity','interval
 try { const saved = JSON.parse(store.get('seaclear.settings') || '{}'); KEEP.forEach(k => { if (saved[k] !== undefined && (saved.v === 2 || !V2.includes(k))) S[k] = saved[k]; }); } catch(e) {}
 if (S.ramp !== 'custom' && !PRESETS[S.ramp]) S.ramp = 'dive';
 if (!BASEMAPS[S.base]) S.base = 'bathy';
+if (!BASEMAPS[S.wxBase]) S.wxBase = 'coast';
 if (S.area && !AREAS[S.area]) S.area = null;
 S.auto = Object.assign({area:true, bathy:true, contours:true}, S.auto);
 let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => store.set('seaclear.settings', JSON.stringify(Object.fromEntries(KEEP.map(k => [k, S[k]])))), 300); };
@@ -745,9 +758,41 @@ const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 const isDark = () => S.theme === 'dark' || (S.theme === 'auto' && darkMQ.matches);
 function applyThemeAttr(){ if (S.theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = S.theme; }
 applyThemeAttr();
+// Weather mode has its own base map (Coastline by default); bathymetry mode keeps the one picked in the left rail.
+const BASE = () => S.plan ? S.wxBase : S.base;
+// Coastline: a Windy-like base for the weather colours. Land and sea are plain dark tones that the colour field covers;
+// the coast is a dark line with a blurred shadow cast onto the land, drawn above the field, then rivers, borders and labels.
+function coastStyle(){
+  const z = (...a) => ['interpolate', ['linear'], ['zoom'], ...a], name = ['coalesce', ['get','name_en'], ['get','name']];
+  const font = ['DIN Pro Medium','Arial Unicode MS Regular'], src = {source:'composite'};
+  return {version:8, name:'SeaClear Coastline', glyphs:'mapbox://fonts/mapbox/{fontstack}/{range}.pbf',
+    sources:{composite:{type:'vector', url:'mapbox://mapbox.mapbox-streets-v8'}},
+    layers:[
+      {id:'land', type:'background', paint:{'background-color':'#3b4249'}},
+      {id:'water', type:'fill', ...src, 'source-layer':'water', paint:{'fill-color':'#5a7182', 'fill-antialias':false}},
+      {id:'coast-shadow', type:'line', ...src, 'source-layer':'water', layout:{'line-join':'round'},
+        paint:{'line-color':'#000', 'line-opacity':.42, 'line-width':z(2,3,6,7,10,12,14,18), 'line-blur':z(2,3,6,7,10,12,14,18), 'line-offset':z(2,-1.5,6,-3.5,10,-6,14,-9)}},
+      {id:'coast-line', type:'line', ...src, 'source-layer':'water', layout:{'line-join':'round'},
+        paint:{'line-color':'#10171c', 'line-opacity':.9, 'line-width':z(2,.5,8,1,14,1.6)}},
+      {id:'waterway', type:'line', ...src, 'source-layer':'waterway', minzoom:6, paint:{'line-color':'#10171c', 'line-opacity':.35, 'line-width':z(6,.4,12,1)}},
+      {id:'admin-boundaries', type:'line', ...src, 'source-layer':'admin', filter:['all', ['<=', ['get','admin_level'], 1], ['!=', ['to-string', ['get','maritime']], 'true']],
+        paint:{'line-color':'#10171c', 'line-opacity':z(2,.25,8,.4), 'line-width':z(2,.5,8,1), 'line-dasharray':[3,2]}},
+      {id:'natural-label', type:'symbol', ...src, 'source-layer':'natural_label', filter:['match', ['get','class'], ['sea','ocean','bay','water'], true, false],
+        layout:{'text-field':name, 'text-font':['DIN Pro Italic','Arial Unicode MS Regular'], 'text-size':z(2,11,8,13), 'text-letter-spacing':.25, 'text-transform':'uppercase', 'text-max-width':8},
+        paint:{'text-color':'rgba(255,255,255,0.75)', 'text-halo-color':'rgba(0,0,0,0.35)', 'text-halo-width':1}},
+      {id:'country-label', type:'symbol', ...src, 'source-layer':'place_label', maxzoom:7, filter:['==', ['get','class'], 'country'],
+        layout:{'text-field':name, 'text-font':font, 'text-size':z(2,11,6,14), 'text-letter-spacing':.2, 'text-transform':'uppercase', 'text-max-width':7},
+        paint:{'text-color':'rgba(255,255,255,0.85)', 'text-halo-color':'rgba(0,0,0,0.45)', 'text-halo-width':1.2}},
+      {id:'settlement-label', type:'symbol', ...src, 'source-layer':'place_label', minzoom:4,
+        filter:['all', ['==', ['get','class'], 'settlement'], ['<=', ['get','symbolrank'], ['step', ['zoom'], 9, 6, 11, 8, 13, 10, 16]]],
+        layout:{'text-field':name, 'text-font':font, 'text-size':['interpolate', ['linear'], ['zoom'], 4, ['step', ['get','symbolrank'], 13, 9, 11], 12, ['step', ['get','symbolrank'], 16, 11, 14, 14, 12]], 'text-max-width':8},
+        paint:{'text-color':'#ffffff', 'text-halo-color':'rgba(0,0,0,0.6)', 'text-halo-width':1.3, 'text-halo-blur':.5}}
+    ]};
+}
 function styleUrl(){
-  if (S.base === 'satellite') return 'mapbox://styles/mapbox/satellite-streets-v12';
-  if (S.base === 'outdoors') return 'mapbox://styles/mapbox/outdoors-v12';
+  if (BASE() === 'coast') return coastStyle();
+  if (BASE() === 'satellite') return 'mapbox://styles/mapbox/satellite-streets-v12';
+  if (BASE() === 'outdoors') return 'mapbox://styles/mapbox/outdoors-v12';
   return isDark() ? 'mapbox://styles/mapbox/dark-v11' : 'mapbox://styles/mapbox/light-v11';
 }
 
@@ -884,19 +929,20 @@ function setBase(){
 // deeper bands sit on top of it so they never spill onto land.
 function palette(){
   const d = isDark();
-  if (S.base === 'nautical') return d
+  if (BASE() === 'coast') return {water:null, ocean:['interpolate',['linear'],['get','min_depth'],200,'#526878',1000,'#4a6070',3000,'#43586a',6000,'#3d5263']};
+  if (BASE() === 'nautical') return d
     ? {land:'#2e2c1c', water:'#0f2f44', text:'#e6ddb0', halo:'#2e2c1c', ocean:['step',['get','min_depth'],'#0f2f44',200,'#0c2332',1000,'#081925'], line:'#4f7486'}
     : {land:'#f3e38f', water:'#bfe2f7', text:'#1d1d1b', halo:'#f3e38f', ocean:['step',['get','min_depth'],'#bfe2f7',200,'#e6f3fb',1000,'#ffffff'], line:'#56646b'};
-  if (d && S.base === 'bathy') return {water:'#123a52', ocean:['interpolate',['linear'],['get','min_depth'],200,'#0f3048',1000,'#0b263b',3000,'#081c2d',6000,'#05111d']};
-  return {water:S.base === 'satellite' ? null : '#a9d6f0', ocean:['interpolate',['linear'],['get','min_depth'],200,'#7fbde6',1000,'#4b97d1',3000,'#2a6fb3',6000,'#163f7a']};
+  if (d && BASE() === 'bathy') return {water:'#123a52', ocean:['interpolate',['linear'],['get','min_depth'],200,'#0f3048',1000,'#0b263b',3000,'#081c2d',6000,'#05111d']};
+  return {water:BASE() === 'satellite' ? null : '#a9d6f0', ocean:['interpolate',['linear'],['get','min_depth'],200,'#7fbde6',1000,'#4b97d1',3000,'#2a6fb3',6000,'#163f7a']};
 }
 const tryP = (id, k, v) => { try { map.setPaintProperty(id, k, v); } catch(e) {} };
 function restyleBase(){
   baseVis = {};
-  const P = palette(), naut = S.base === 'nautical';
+  const P = palette(), naut = BASE() === 'nautical';
   map.getStyle().layers.forEach(l => {
     baseVis[l.id] = (l.layout && l.layout.visibility) || 'visible';
-    if (S.base === 'satellite' || offline) return;
+    if (BASE() === 'satellite' || BASE() === 'coast' || offline) return;
     if (naut && l.type === 'background') tryP(l.id, 'background-color', P.land);
     else if (l.id === 'water' && P.water) tryP(l.id, 'fill-color', P.water);
     else if (/^waterway/.test(l.id) && l.type === 'line' && P.water) tryP(l.id, 'line-color', P.water);
@@ -924,10 +970,10 @@ function addOcean(){
   const L = map.getStyle().layers;
   let i = L.findIndex(l => l.id === 'water'); if (i < 0) i = L.findIndex(l => l.id === 'satellite');
   const before = i >= 0 && L[i+1] ? L[i+1].id : firstSymbol();
-  const P = palette(), naut = S.base === 'nautical', vis = S.ocean ? 'visible' : 'none';
+  const P = palette(), naut = BASE() === 'nautical', vis = S.ocean ? 'visible' : 'none';
   map.addSource('ocean', {type:'vector', url:'mapbox://mapbox.mapbox-bathymetry-v2'});
   map.addLayer({id:'ocean', type:'fill', source:'ocean', 'source-layer':'depth', filter:['>=',['get','min_depth'],200], layout:{visibility:vis},
-    paint:{'fill-color':P.ocean, 'fill-opacity':S.base === 'satellite' ? .55 : 1, 'fill-antialias':false}}, before);
+    paint:{'fill-color':P.ocean, 'fill-opacity':BASE() === 'satellite' ? .55 : 1, 'fill-antialias':false}}, before);
   if (naut) {
     map.addLayer({id:'ocean-lines', type:'line', source:'ocean', 'source-layer':'depth', filter:['>',['get','min_depth'],0], layout:{visibility:vis},
       paint:{'line-color':P.line, 'line-width':.7}}, firstSymbol());
@@ -1544,7 +1590,7 @@ if (MARINE_PARKS) { $('parksOn').disabled = false; $('parksNote').textContent = 
 function renderBasemaps(){
   $('basemaps').innerHTML = Object.entries(BASEMAPS).map(([k,b]) => `<button data-k="${k}" aria-pressed="${S.base===k}"><i style="background:${b.sw}"></i>${b.name}<small>${b.note}</small></button>`).join('');
 }
-$('basemaps').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.k === S.base) return; S.base = b.dataset.k; renderBasemaps(); save(); setBase(); };
+$('basemaps').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.k === S.base) return; S.base = b.dataset.k; renderBasemaps(); save(); if (!S.plan) setBase(); };
 renderBasemaps();
 
 function renderQuality(){
@@ -1574,7 +1620,7 @@ renderQuality();
 /* ---------- configuration ---------- */
 function renderTheme(){ $('theme').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.theme)); }
 $('theme').onclick = e => { const b = e.target.closest('button'); if (!b) return; const was = isDark(); S.theme = b.dataset.v; renderTheme(); applyThemeAttr(); save(); themeChanged(was); };
-function themeChanged(was){ if (was === isDark()) return; if (S.base !== 'satellite' && S.base !== 'outdoors') setBase(); if (mini) mini.setStyle(miniStyle(), {diff:false}); paint(); }
+function themeChanged(was){ if (was === isDark()) return; if (!['satellite','outdoors','coast'].includes(BASE())) setBase(); if (mini) mini.setStyle(miniStyle(), {diff:false}); paint(); }
 darkMQ.addEventListener('change', () => { if (S.theme === 'auto') themeChanged(!isDark()); });
 renderTheme();
 
@@ -2046,7 +2092,11 @@ $('wxPlay').onclick = () => setPlay(!playT);
 
 /* ----- weather map: colour field + particles from an Open-Meteo lattice over the view ----- */
 // Points sit on a fixed lattice whose spacing follows the zoom, so panning only fetches new cells, and each point carries
-// the whole forecast, so the timeline needs no new requests. Sea layers are clipped to the water polygons of the base map.
+// the whole forecast, so the timeline needs no new requests. Two lattices are drawn, as Windy does with its data tiles:
+// a fine one over the view and a coarse one reaching a full screen beyond it on every side. Both are georeferenced
+// images on the map, so the colours move with every pan and zoom without redrawing, and the coarse one fills the edges
+// until the fine one catches up. Particles stop while the map moves and restart from the cached field when it settles.
+// Sea layers are clipped to the water polygons of the base map.
 const WXL = {
   wind:  {label:'Wind', api:'wind', unit:'wind', max:33,
           ramp:[[0,'#6271b7'],[2,'#39a1c3'],[4,'#4ba8a0'],[6,'#4f9d50'],[8,'#86b93c'],[10,'#d8b52c'],[12,'#e5902a'],[15,'#d5523b'],[18,'#b03a6e'],[22,'#8b3fa0'],[27,'#5c3c9c'],[33,'#2e2c6c']]},
@@ -2057,46 +2107,72 @@ const WXL = {
           ramp:[[0,'#3b4a8c'],[.1,'#3466a8'],[.2,'#2f8fb8'],[.35,'#36ab9c'],[.5,'#6cbf5c'],[.7,'#c6c93a'],[.9,'#e89a2c'],[1.2,'#d5523b'],[1.6,'#a8336e']]}
 };
 WXL.swell.ramp = WXL.waves.ramp;
+// Forecast models, all free through Open-Meteo. null means Open-Meteo's best match for the spot. Currents come from one
+// model only (Mercator/Meteo-France SMOC), and DWD's wave model is not offered globally, so those use best match.
+const WX_MODELS = {
+  best:  {name:'Best', wind:[null, 'Best match'], marine:[null, 'Best match']},
+  ecmwf: {name:'ECMWF', wind:['ecmwf_ifs', 'ECMWF IFS 9 km'], marine:['ecmwf_wam025', 'ECMWF WAM']},
+  gfs:   {name:'GFS', wind:['ncep_gfs_seamless', 'NOAA GFS'], marine:['ncep_gfswave025', 'NOAA GFS Wave']},
+  icon:  {name:'ICON', wind:['dwd_icon_seamless', 'DWD ICON'], marine:[null, 'Best match (no ICON waves)']}
+};
+const modelOf = key => { const m = WX_MODELS[S.wxModel] || WX_MODELS.best; return key === 'current' ? [null, 'Best match'] : m[WXL[key].api]; };
 const WX_VARS = {wind:'wind_speed_10m,wind_direction_10m',
   marine:'wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,ocean_current_velocity,ocean_current_direction'};
-const WX_STEPS = [0.1, 0.2, 0.25, 0.5, 1, 2, 4], WX_CELLS = 14, WX_BATCH = 100;
-const wxGrid = {wind:new Map(), marine:new Map()};      // 'step|i|j' -> {t0, n, a:Float32Array[]} or a pending Promise
-let wxField = null, wxMapReq = 0, wxFetchT, lastWxT = null;
+const WX_STEPS = [0.1, 0.2, 0.25, 0.5, 1, 2, 4], WX_LO_STEPS = [...WX_STEPS, 8], WX_CELLS = 12, WX_BATCH = 100;
+const wxGrids = new Map();      // 'api|model' -> Map('step|i|j' -> {t0, n, a:Float32Array[]} or a pending Promise)
+const gridOf = (api, model) => { const k = api + '|' + (model || 'best'); if (!wxGrids.has(k)) wxGrids.set(k, new Map()); return wxGrids.get(k); };
+let wxField = null, wxLo = null, wxFineL = null, wxLoL = null, wxMapReq = 0, wxFetchT, lastWxT = null;
 const layerKey = () => WXL[S.wxLayer] ? S.wxLayer : 'wind';
-OWN.add('wxfill');
+OWN.add('wxfill'); OWN.add('wxfill-lo');
 
-function wxLattice(){
-  // getBounds leaves out the map padding (side panels), so take in the whole container's edges as well
+// the view's bounds, taking in the whole container (getBounds leaves out the map padding behind the side panels)
+function viewBox(){
   const b = map.getBounds(), c = map.getContainer(), cw = c.clientWidth, ch = c.clientHeight;
   let w = b.getWest(), e = b.getEast(), s = b.getSouth(), n = b.getNorth();
   if (map.getPitch() < 50) [[0, 0], [cw/2, 0], [cw, 0], [0, ch/2], [cw, ch/2], [0, ch], [cw/2, ch], [cw, ch]].forEach(p => {
     const ll = map.unproject(p); w = Math.min(w, ll.lng); e = Math.max(e, ll.lng); s = Math.min(s, ll.lat); n = Math.max(n, ll.lat); });
-  w = Math.max(-180, w); e = Math.min(180, e); s = Math.max(-80, s); n = Math.min(80, n);
-  const step = WX_STEPS.find(v => Math.max(e - w, n - s)/v <= WX_CELLS) || WX_STEPS[WX_STEPS.length - 1];
+  return {w, e, s, n};
+}
+function lattice(B, step, pad){
+  const dx = (B.e - B.w)*pad, dy = (B.n - B.s)*pad;
+  const w = Math.max(-180, B.w - dx), e = Math.min(180, B.e + dx), s = Math.max(-80, B.s - dy), n = Math.min(80, B.n + dy);
   const i0 = Math.floor(w/step) - 1, i1 = Math.ceil(e/step) + 1, j0 = Math.floor(s/step) - 1, j1 = Math.ceil(n/step) + 1;
   return {step, i0, i1, j0, j1, nx:i1 - i0 + 1, ny:j1 - j0 + 1};
 }
+function wxLattices(){
+  const B = viewBox(), span = Math.max(B.e - B.w, B.n - B.s);
+  const fine = WX_STEPS.find(v => span/v <= WX_CELLS) || WX_STEPS[WX_STEPS.length - 1];
+  const lo = WX_LO_STEPS.find(v => v >= fine*3 && span*3/v <= WX_CELLS*1.5) || WX_LO_STEPS.find(v => v >= fine*3);
+  return {fine:lattice(B, fine, .08), lo:lo ? lattice(B, lo, 1) : null};
+}
 const gkey = (L, i, j) => `${L.step}|${i}|${j}`;
+function gridReady(api, model, L){
+  const cache = gridOf(api, model);
+  for (let j = L.j0; j <= L.j1; j++) for (let i = L.i0; i <= L.i1; i++) { const g = cache.get(gkey(L, i, j)); if (!g || g instanceof Promise) return false; }
+  return true;
+}
 // many points per request as comma-separated lists (each point counts as one call); yesterday included so the timeline's
 // first local day is covered in every time zone
-async function fetchGridPoints(api, pts, step){
+async function fetchGridPoints(api, model, pts, step){
   const url = api === 'wind' ? 'https://api.open-meteo.com/v1/forecast' : 'https://marine-api.open-meteo.com/v1/marine';
   const lat = pts.map(p => (p[1]*step).toFixed(3)).join(','), lon = pts.map(p => (p[0]*step).toFixed(3)).join(',');
-  const extra = api === 'wind' ? '&wind_speed_unit=ms' : '&cell_selection=sea';
+  const extra = (api === 'wind' ? '&wind_speed_unit=ms' : '&cell_selection=sea') + (model ? '&models=' + model : '');
   const j = await fetch(`${url}?latitude=${lat}&longitude=${lon}&hourly=${WX_VARS[api]}&past_days=1&forecast_days=${WX_DAYS}&timeformat=unixtime&timezone=GMT${extra}`).then(okJson);
   return Array.isArray(j) ? j : [j];
 }
-function loadGrid(api, L){
-  const cache = wxGrid[api], todo = [], jobs = new Set();
+// a variable's hourly values, with or without a model suffix on its name
+const hourly = (h, v) => h[v] || h[Object.keys(h).find(k => k.startsWith(v + '_') && !WX_VARS.marine.split(',').includes(k))] || [];
+function loadGrid(api, model, L){
+  const cache = gridOf(api, model), todo = [], jobs = new Set();
   for (let j = L.j0; j <= L.j1; j++) for (let i = L.i0; i <= L.i1; i++) {
     const v = cache.get(gkey(L, i, j));
     if (!v) todo.push([i, j]); else if (v instanceof Promise) jobs.add(v);
   }
   for (let s = 0; s < todo.length; s += WX_BATCH) {
     const pts = todo.slice(s, s + WX_BATCH);
-    const p = fetchGridPoints(api, pts, L.step).then(res => pts.forEach(([i, j], n) => {
-      const h = (res[n] || {}).hourly || {}, t = h.time || [], vars = WX_VARS[api].split(',');
-      cache.set(gkey(L, i, j), {t0:t[0] || 0, n:t.length, a:vars.map(v => Float32Array.from(h[v] || [], x => x == null ? NaN : x))});
+    const p = fetchGridPoints(api, model, pts, L.step).then(res => pts.forEach(([i, j], n) => {
+      const h = (res[n] || {}).hourly || {}, t = h.time || [];
+      cache.set(gkey(L, i, j), {t0:t[0] || 0, n:t.length, a:WX_VARS[api].split(',').map(v => Float32Array.from(hourly(h, v), x => x == null ? NaN : x))});
     })).catch(e => { pts.forEach(([i, j]) => cache.delete(gkey(L, i, j))); throw e; });
     pts.forEach(([i, j]) => cache.set(gkey(L, i, j), p));
     jobs.add(p);
@@ -2104,8 +2180,9 @@ function loadGrid(api, L){
   return Promise.all(jobs);
 }
 // The field at one time per lattice node: magnitude M (m/s or m), direction of travel (E, N) and wave period P.
+// Models that store 3- or 6-hourly steps far out leave gaps; the nearest hour within 3 fills them.
 function buildField(key, L, t){
-  const api = WXL[key].api, cache = wxGrid[api], cnt = L.nx*L.ny;
+  const api = WXL[key].api, model = modelOf(key)[0], cache = gridOf(api, model), cnt = L.nx*L.ny;
   const M = new Float32Array(cnt).fill(NaN), E = new Float32Array(cnt), N = new Float32Array(cnt), P = new Float32Array(cnt);
   let any = false, tMin = Infinity, tMax = -Infinity;
   const [mi, di, pi] = api === 'wind' ? [0, 1, -1] : key === 'waves' ? [0, 1, 2] : key === 'swell' ? [3, 4, 5] : [6, 7, -1];
@@ -2114,12 +2191,13 @@ function buildField(key, L, t){
   for (let j = 0; j < L.ny; j++) for (let i = 0; i < L.nx; i++) {
     const g = cache.get(gkey(L, L.i0 + i, L.j0 + j)); if (!g || g instanceof Promise || !g.n) continue;
     tMin = Math.min(tMin, g.t0); tMax = Math.max(tMax, g.t0 + (g.n - 1)*3600);
-    const h = Math.round((t - g.t0)/3600); if (h < 0 || h >= g.n) continue;
-    const m = g.a[mi][h], d = g.a[di][h]; if (Number.isNaN(m) || Number.isNaN(d)) continue;
-    const k = j*L.nx + i, r = d*Math.PI/180;
+    const h0 = Math.round((t - g.t0)/3600); let h = -1;
+    for (const o of [0, -1, 1, -2, 2, -3, 3]) { const hh = h0 + o; if (hh >= 0 && hh < g.n && !Number.isNaN(g.a[mi][hh]) && !Number.isNaN(g.a[di][hh])) { h = hh; break; } }
+    if (h < 0) continue;
+    const m = g.a[mi][h], d = g.a[di][h], k = j*L.nx + i, r = d*Math.PI/180;
     M[k] = m*scale; E[k] = to*Math.sin(r); N[k] = to*Math.cos(r); P[k] = pi >= 0 && !Number.isNaN(g.a[pi][h]) ? g.a[pi][h] : 8; any = true;
   }
-  return {key, L, t, M, E, N, P, any, tMin, tMax};
+  return {key, model, L, t, M, E, N, P, any, tMin, tMax};
 }
 // Smooth sample at lattice coordinates (x, y): bicubic (Catmull-Rom) where all 16 neighbours have data, bilinear otherwise.
 const CR = (t, w) => { const t2 = t*t, t3 = t2*t; w[0] = (-t3 + 2*t2 - t)/2; w[1] = (3*t3 - 5*t2 + 2)/2; w[2] = (-3*t3 + 4*t2 + t)/2; w[3] = (t3 - t2)/2; };
@@ -2150,6 +2228,8 @@ function sampleLinear(F, x, y, out){
   out[0] = m/w; out[1] = e/w; out[2] = n/w; out[3] = p/w; return true;
 }
 const sampleLL = (F, lng, lat, out) => sampleField(F, (lng - F.L.i0*F.L.step)/F.L.step, (lat - F.L.j0*F.L.step)/F.L.step, out);
+// the fine field where it has data, else the coarse one
+const sampleAny = (lng, lat, out) => !!(wxField && wxField.any && sampleLL(wxField, lng, lat, out)) || !!(wxLo && wxLo.any && sampleLL(wxLo, lng, lat, out));
 const merY = lat => Math.log(Math.tan(Math.PI/4 + lat*Math.PI/360));
 const latOfY = y => (2*Math.atan(Math.exp(y)) - Math.PI/2)*180/Math.PI;
 const LUTS = {};
@@ -2183,10 +2263,12 @@ function paintWater(ctx, feats, toPx){
 }
 let maskFeats = null;   // water polygons used for the current drawing (null: no mask)
 
-// colour field as an image in Web Mercator rows, so the image source places every pixel where it belongs
-function fieldImage(F){
+// Colour field as an image in Web Mercator rows, so the image source places every pixel where it belongs. It is sampled
+// at about 8 to 24 px per lattice cell and the GPU smooths between them, which keeps a redraw to a few milliseconds.
+// The fine field fades out over its outer cell (off screen once settled), so it blends into the coarse one while zooming.
+function fieldImage(F, feather){
   const {L} = F, cfg = WXL[F.key], lut = LUTS[F.key] || (LUTS[F.key] = rampLut(cfg.ramp));
-  const PX = Math.max(8, Math.min(64, Math.ceil(640/(L.nx - 1)))), w = (L.nx - 1)*PX, h = Math.min(2048, (L.ny - 1)*PX);
+  const PX = Math.max(8, Math.min(24, Math.ceil(400/(L.nx - 1)))), w = (L.nx - 1)*PX, h = Math.min(1536, (L.ny - 1)*PX);
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const ctx = cv.getContext('2d'), img = ctx.createImageData(w, h), out = [0, 0, 0, 0];
   const lat0 = L.j0*L.step, lat1 = L.j1*L.step, y0 = merY(lat1), y1 = merY(lat0), W0 = L.i0*L.step, E0 = L.i1*L.step;
@@ -2195,7 +2277,8 @@ function fieldImage(F){
     for (let px = 0; px < w; px++) {
       if (!sampleField(F, (px + .5)/PX, gy, out)) continue;
       const o = (py*w + px)*4, q = Math.max(0, Math.min(255, Math.round(out[0]/cfg.max*255)))*3;
-      img.data[o] = lut[q]; img.data[o + 1] = lut[q + 1]; img.data[o + 2] = lut[q + 2]; img.data[o + 3] = 255;
+      const fa = feather ? Math.min(px, w - 1 - px, py, h - 1 - py)/PX : 1;
+      img.data[o] = lut[q]; img.data[o + 1] = lut[q + 1]; img.data[o + 2] = lut[q + 2]; img.data[o + 3] = fa >= 1 ? 255 : Math.round(255*fa);
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -2204,24 +2287,39 @@ function fieldImage(F){
     paintWater(mk.getContext('2d'), maskFeats, (lng, lat) => [(lng - W0)/(E0 - W0)*w, (y0 - merY(Math.max(-85, Math.min(85, lat))))/(y0 - y1)*h]);
     ctx.globalCompositeOperation = 'destination-in'; ctx.drawImage(mk, 0, 0);
   }
-  return {url:cv.toDataURL(), coordinates:[[W0, lat1], [E0, lat1], [E0, lat0], [W0, lat0]]};
+  return {canvas:cv, coordinates:[[W0, lat1], [E0, lat1], [E0, lat0], [W0, lat0]]};
 }
-function showFill(F){
+// The two fill layers sit under the coastline (Coastline base map) or under the first label (other base maps).
+const FILLS = {wxfill:{layer:'wx-fill', seq:0, sig:'', urls:[]}, 'wxfill-lo':{layer:'wx-fill-lo', seq:0, sig:'', urls:[]}};
+const fillOpacity = () => BASE() === 'coast' ? .86 : .62;
+function showFill(srcId, F){
+  const st = FILLS[srcId];
   if (!styleReady) return;
-  if (!F || !F.any) { if (map.getLayer('wx-fill')) map.setLayoutProperty('wx-fill', 'visibility', 'none'); return; }
-  const im = fieldImage(F), src = map.getSource('wxfill');
-  if (src) src.updateImage(im);
-  else {
-    map.addSource('wxfill', {type:'image', ...im});
-    map.addLayer({id:'wx-fill', type:'raster', source:'wxfill', paint:{'raster-opacity':.62, 'raster-resampling':'linear', 'raster-fade-duration':0}}, firstSymbol());
-  }
-  map.setLayoutProperty('wx-fill', 'visibility', 'visible');
+  if (!F || !F.any) { st.sig = ''; st.seq++; vis(st.layer, false); return; }
+  const L = F.L, sig = [F.key, F.model, F.t, L.step, L.i0, L.i1, L.j0, L.j1, WXL[F.key].api === 'marine' && maskFeats ? maskFeats.length : 0].join('|');
+  if (sig === st.sig && map.getLayer(st.layer)) { vis(st.layer, true); return; }
+  st.sig = sig;
+  const im = fieldImage(F, srcId === 'wxfill'), seq = ++st.seq;
+  // a blob URL is encoded off the main thread, unlike toDataURL
+  im.canvas.toBlob(b => {
+    if (!b || seq !== st.seq || !styleReady || !S.plan) return;
+    const url = URL.createObjectURL(b); st.urls.push(url); while (st.urls.length > 3) URL.revokeObjectURL(st.urls.shift());
+    const src = map.getSource(srcId), opt = {url, coordinates:im.coordinates};
+    if (src) src.updateImage(opt);
+    else {
+      map.addSource(srcId, {type:'image', ...opt});
+      const before = srcId === 'wxfill-lo' && map.getLayer('wx-fill') ? 'wx-fill' : map.getLayer('coast-shadow') ? 'coast-shadow' : firstSymbol();
+      map.addLayer({id:st.layer, type:'raster', source:srcId, paint:{'raster-opacity':fillOpacity(), 'raster-resampling':'linear', 'raster-fade-duration':0}}, before);
+      if (srcId === 'wxfill' && map.getLayer('wx-fill-lo')) map.moveLayer('wx-fill-lo', 'wx-fill');
+    }
+    vis(st.layer, true);
+  });
 }
 
-/* Particles: a 2D canvas over the map. Each frame the old trails fade a little and every particle draws a short segment
-   along the screen-space flow, rebuilt from the lattice when the map stops moving or the time changes. Streaks keep the
-   same size on screen at every zoom. */
-const flow = {cv:null, ctx:null, vel:null, cols:0, rows:0, cell:8, parts:[], raf:0, on:false, dpr:1, still:true, wave:false, water:null};
+/* Particles: a 2D canvas over the map. Each frame the old trails fade a little and every particle draws a short, thick
+   streak along the screen-space flow, rebuilt from the field when the map stops moving or the time changes. Streaks keep
+   the same size on screen at every zoom; there are fewer and bolder of them than before, as on Windy. */
+const flow = {cv:null, ctx:null, vel:null, cols:0, rows:0, cell:10, parts:[], raf:0, on:false, dpr:1, still:true, wave:false, water:null, wsig:''};
 function flowCanvas(){
   if (flow.cv) return;
   const cv = flow.cv = document.createElement('canvas');
@@ -2240,39 +2338,54 @@ function flowWater(cols, rows){
   return m;
 }
 function buildFlow(keep){
-  const F = wxField; flow.vel = null;
-  if (!F || !F.any) return;
+  const F = wxField || wxLo; flow.vel = null;
+  if (!F || !(F.any || (wxLo && wxLo.any))) return;
   flowCanvas();
   const c = map.getContainer(), Wd = c.clientWidth, Ht = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
   const cell = flow.cell, cols = Math.ceil(Wd/cell) + 1, rows = Math.ceil(Ht/cell) + 1, marine = WXL[F.key].api === 'marine';
   const sized = flow.cv.width === Wd*dpr && flow.cv.height === Ht*dpr && flow.cols === cols && flow.rows === rows;
   if (!sized) { flow.dpr = dpr; flow.cv.width = Wd*dpr; flow.cv.height = Ht*dpr; keep = false; }
   flow.cols = cols; flow.rows = rows;
-  if (!keep || !flow.water) flow.water = marine ? flowWater(cols, rows) : null;
-  if (!marine) flow.water = null;
+  // the water mask depends on the view and the polygons, not the time
+  const cen = map.getCenter(), wsig = marine && maskFeats ? [cen.lng, cen.lat, map.getZoom(), map.getBearing(), map.getPitch(), cols, rows, maskFeats.length].join('|') : '';
+  if (wsig !== flow.wsig || !flow.water !== !wsig) { flow.water = wsig ? flowWater(cols, rows) : null; flow.wsig = wsig; }
   const vel = flow.vel = new Float32Array(cols*rows*2).fill(NaN), out = [0, 0, 0, 0], wave = flow.wave = F.key === 'waves' || F.key === 'swell';
-  for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
-    if (flow.water && !flow.water[r*cols + q]) continue;
-    const ll = map.unproject([q*cell, r*cell]);
-    if (!sampleLL(F, ll.lng, ll.lat, out)) continue;
-    const p0 = map.project(ll), d = 1e-3, pe = map.project([ll.lng + d/Math.cos(ll.lat*Math.PI/180), ll.lat]), pn = map.project([ll.lng, ll.lat + d]);
-    const sx = (pe.x - p0.x)*out[1] + (pn.x - p0.x)*out[2], sy = (pe.y - p0.y)*out[1] + (pn.y - p0.y)*out[2], sl = Math.hypot(sx, sy);
-    if (!sl) continue;
-    // pixels per frame: wind by its speed, waves by their period (longer swell runs faster), currents by speed
-    const sp = wave ? Math.min(2.6, .13*out[3]) : F.key === 'current' ? Math.max(.3, Math.min(4, out[0]*4)) : Math.max(.3, Math.min(5, out[0]*.25));
-    const k = (r*cols + q)*2; vel[k] = sx/sl*sp; vel[k + 1] = sy/sl*sp;
+  // A flat, north-up map is plain Web Mercator on screen: longitude runs with x, Mercator y with y, and a direction
+  // (east, north) is (x, -y). Tilted or rotated views project every grid point instead.
+  const flat = map.getPitch() < .01 && Math.abs(map.getBearing()) < .01;
+  let lngA, lngK, yA, yK;
+  if (flat) { const a = map.unproject([0, 0]), b = map.unproject([Wd, Ht]); lngA = a.lng; lngK = (b.lng - a.lng)/Wd; yA = merY(a.lat); yK = (merY(b.lat) - yA)/Ht; }
+  for (let r = 0; r < rows; r++) {
+    const latF = flat ? latOfY(yA + yK*r*cell) : 0;
+    for (let q = 0; q < cols; q++) {
+      if (flow.water && !flow.water[r*cols + q]) continue;
+      let lng, lat, sx, sy;
+      if (flat) { lng = lngA + lngK*q*cell; lat = latF; }
+      else { const ll = map.unproject([q*cell, r*cell]); lng = ll.lng; lat = ll.lat; }
+      if (!sampleAny(lng, lat, out)) continue;
+      if (flat) { sx = out[1]; sy = -out[2]; }
+      else {
+        const p0 = map.project([lng, lat]), d = 1e-3, pe = map.project([lng + d/Math.cos(lat*Math.PI/180), lat]), pn = map.project([lng, lat + d]);
+        sx = (pe.x - p0.x)*out[1] + (pn.x - p0.x)*out[2]; sy = (pe.y - p0.y)*out[1] + (pn.y - p0.y)*out[2];
+      }
+      const sl = Math.hypot(sx, sy); if (!sl) continue;
+      // pixels per frame: wind by its speed, waves by their period (longer swell runs faster), currents by speed
+      const sp = wave ? Math.min(2.6, .13*out[3]) : F.key === 'current' ? Math.max(.35, Math.min(4, out[0]*4)) : Math.max(.35, Math.min(5, out[0]*.25));
+      const k = (r*cols + q)*2; vel[k] = sx/sl*sp; vel[k + 1] = sy/sl*sp;
+    }
   }
-  const n = Math.round(Math.min(innerWidth < 700 ? 1800 : 4500, Wd*Ht/(wave ? 450 : 280)));
-  if (!keep || flow.parts.length !== n) { flow.parts = Array.from({length:n}, () => spawn({}, Wd, Ht)); clearFlow(); }
+  // about one particle per 1100 px² for wind (one per 1800 px² for waves), capped for phones
+  const n = Math.round(Math.min(innerWidth < 700 ? 900 : 2400, Wd*Ht/(wave ? 1800 : 1100)));
+  if (!keep || flow.parts.length !== n) { flow.parts = Array.from({length:n}, () => spawn({}, Wd, Ht, true)); clearFlow(); }
 }
-function spawn(p, Wd, Ht){ p.x = Math.random()*Wd; p.y = Math.random()*Ht; p.age = 40 + Math.floor(Math.random()*80); return p; }
+function spawn(p, Wd, Ht, first){ p.x = Math.random()*Wd; p.y = Math.random()*Ht; p.age = (first ? 1 : 50) + Math.floor(Math.random()*80); return p; }
 function flowFrame(){
   flow.raf = 0;
   if (!flow.on || !flow.vel || !flow.still) return;
   const ctx = flow.ctx, dpr = flow.dpr, Wd = flow.cv.width/dpr, Ht = flow.cv.height/dpr, vel = flow.vel, cell = flow.cell, cols = flow.cols, rows = flow.rows;
-  ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = flow.wave ? 'rgba(0,0,0,0.86)' : 'rgba(0,0,0,0.92)'; ctx.fillRect(0, 0, flow.cv.width, flow.cv.height);
-  ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'round'; ctx.lineWidth = (flow.wave ? 1.6 : 1)*dpr;
-  ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath();
+  ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = flow.wave ? 'rgba(0,0,0,0.88)' : 'rgba(0,0,0,0.9)'; ctx.fillRect(0, 0, flow.cv.width, flow.cv.height);
+  ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'round'; ctx.lineWidth = (flow.wave ? 2.6 : 2.1)*dpr;
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath();
   for (const p of flow.parts) {
     const q = Math.round(p.x/cell), r = Math.round(p.y/cell), k = (r*cols + q)*2;
     if (q < 0 || r < 0 || q >= cols || r >= rows || Number.isNaN(vel[k]) || p.age-- <= 0) { spawn(p, Wd, Ht); continue; }
@@ -2287,44 +2400,59 @@ function runFlow(on){
   if (!on) { if (flow.raf) cancelAnimationFrame(flow.raf); flow.raf = 0; clearFlow(); return; }
   if (!flow.raf) flow.raf = requestAnimationFrame(flowFrame);
 }
+// While the map moves the colours move with it (they are map layers) and the particles pause. When it settles the
+// particles restart at once from the cached field, and any missing lattice cells load behind them.
 map.on('movestart', () => { flow.still = false; clearFlow(); });
 map.on('moveend', () => {
   flow.still = true; if (!S.plan) return;
-  clearTimeout(wxFetchT); wxFetchT = setTimeout(refreshWxMap, 200);
+  if (wxField || wxLo) { buildFlow(); runFlow(!!flow.vel); }
+  clearTimeout(wxFetchT); wxFetchT = setTimeout(refreshWxMap, 120);
 });
-map.on('resize', () => { if (S.plan && wxField) { buildFlow(); runFlow(wxField.any); } });
+map.on('resize', () => { if (S.plan && (wxField || wxLo)) { buildFlow(); runFlow(!!flow.vel); } });
 
 // The selected time in seconds (UTC), set by the timeline.
 const wxTime = () => wxSel;
+const sameData = F => F && F.key === layerKey() && F.model === modelOf(layerKey())[0];
 async function refreshWxMap(){
   const id = ++wxMapReq; renderWxLayerUi();
-  if (!S.plan) { wxField = null; showFill(null); runFlow(false); setWxNote(''); renderInspect(); return; }
-  const L = wxLattice(), cfg = WXL[layerKey()], cache = wxGrid[cfg.api];
-  let ready = true;
-  for (let j = L.j0; j <= L.j1 && ready; j++) for (let i = L.i0; i <= L.i1; i++) { const g = cache.get(gkey(L, i, j)); if (!g || g instanceof Promise) { ready = false; break; } }
-  if (!ready) {
-    setWxNote(`Loading ${cfg.label.toLowerCase()}…`);
-    try { await loadGrid(cfg.api, L); }
-    catch(e) { if (id !== wxMapReq) return; console.warn('weather map', e); setWxNote('Weather map unavailable right now (' + e.message + ')'); return; }
-    if (id !== wxMapReq) return;
-  }
+  if (!S.plan) { wxField = wxLo = wxFineL = wxLoL = null; showFill('wxfill', null); showFill('wxfill-lo', null); runFlow(false); setWxNote(''); renderInspect(); return; }
+  const key = layerKey(), cfg = WXL[key], [model, mname] = modelOf(key), {fine, lo} = wxLattices();
+  // a different layer or model: drop the old colours rather than show them under the new legend
+  if (!sameData(wxField) && !sameData(wxLo)) { wxField = wxLo = wxFineL = wxLoL = null; }
   maskFeats = cfg.api === 'marine' ? waterFeatures() : null;
   // water polygons arrive with the base map's tiles; draw again once they are in
   if (cfg.api === 'marine' && !maskFeats) map.once('idle', () => { if (S.plan && WXL[layerKey()].api === 'marine' && !maskFeats && waterFeatures()) refreshWxMap(); });
-  drawWxMap(L, false);
+  if (lo && gridReady(cfg.api, model, lo)) wxLoL = lo;
+  if (!gridReady(cfg.api, model, fine)) {
+    if (wxFineL || wxLoL) drawWxMap(true);     // redraw what is cached (new mask, coarse layer) while the rest loads
+    setWxNote(`Loading ${cfg.label.toLowerCase()}…`);
+    try { await loadGrid(cfg.api, model, fine); }
+    catch(e) { if (id !== wxMapReq) return; console.warn('weather map', e); setWxNote(`${mname} unavailable right now (${e.message})`); return; }
+    if (id !== wxMapReq) return;
+  }
+  wxFineL = fine; drawWxMap(true);
+  // then the coarse lattice around the view, quietly: it only fills the edges during the next pan or zoom out
+  if (lo && wxLoL !== lo) loadGrid(cfg.api, model, lo).then(() => {
+    if (id !== wxMapReq || !S.plan) return;
+    wxLoL = lo; wxLo = buildField(key, lo, wxTime()); showFill('wxfill-lo', wxLo);
+  }).catch(e => console.warn('weather map (outer)', e));
 }
 // redraw from cached data for the selected time; keep the particles when only the time moved
-function drawWxMap(L, keep){
-  if (!S.plan || !L) return;
-  const key = layerKey(), t = lastWxT = wxTime(), F = buildField(key, L, t);
-  if (!F.any && F.tMax > -Infinity && (t < F.tMin || t > F.tMax)) setWxNote('No forecast for this time');
-  else setWxNote(F.any ? '' : key === 'wind' ? 'No wind data here' : 'No sea forecast in view');
-  wxField = F; showFill(F); buildFlow(keep); runFlow(F.any && flow.still); renderInspect();
+function drawWxMap(keep){
+  if (!S.plan) return;
+  const key = layerKey(), t = lastWxT = wxTime();
+  wxField = wxFineL ? buildField(key, wxFineL, t) : null;
+  wxLo = wxLoL ? buildField(key, wxLoL, t) : null;
+  const F = wxField || wxLo;
+  if (F && !F.any && F.tMax > -Infinity && (t < F.tMin || t > F.tMax)) setWxNote('No forecast for this time');
+  else setWxNote(F && F.any ? '' : key === 'wind' ? 'No wind data here' : 'No sea forecast in view');
+  showFill('wxfill-lo', wxLo); showFill('wxfill', wxField);
+  buildFlow(keep); runFlow(!!flow.vel && flow.still); renderInspect();
 }
 // called when the selected time changes, and when weather mode opens or closes
 function applyWind(){
-  if (!S.plan) { if (wxField || flow.on) refreshWxMap(); else renderWxLayerUi(); return; }
-  if (wxField && wxField.key === layerKey()) { if (wxTime() !== lastWxT) drawWxMap(wxField.L, true); }
+  if (!S.plan) { if (wxField || wxLo || flow.on) refreshWxMap(); else renderWxLayerUi(); return; }
+  if (sameData(wxField) && wxFineL) { if (wxTime() !== lastWxT) drawWxMap(true); }
   else refreshWxMap();
 }
 const setWxNote = s => { $('windNote').textContent = s; $('windNote').hidden = !s; };
@@ -2334,22 +2462,43 @@ function niceTicks(maxDisp){
   return out;
 }
 function renderWxLayerUi(){
-  const key = layerKey(), cfg = WXL[key], u = unitOf(cfg.unit);
+  const key = layerKey(), cfg = WXL[key], u = unitOf(cfg.unit), mname = modelOf(key)[1];
   document.querySelectorAll('#wxTools [data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === key));
   $('windRamp').style.background = `linear-gradient(90deg,${cfg.ramp.map(([v, c]) => `${c} ${(v/cfg.max*100).toFixed(1)}%`).join(',')})`;
   $('windTicks').innerHTML = niceTicks(cfg.max*u.k).map(k => `<span style="left:${(k/u.k/cfg.max*100).toFixed(1)}%">${k}</span>`).join('') + `<span style="left:100%">${u.l}</span>`;
   $('wxLegName').textContent = cfg.label;
+  $('wxLegName').title = 'Forecast model: ' + mname;
   $('wxUnitTxt').textContent = unitOf('wind').l;
+  $('wxModels').innerHTML = Object.entries(WX_MODELS).map(([k, m]) => {
+    const used = key === 'current' ? k === 'best' : S.wxModel === k;
+    const tip = key === 'current' ? 'Currents come from one model (Mercator / Meteo-France SMOC)' : (cfg.api === 'wind' ? m.wind : m.marine)[1];
+    return `<button data-m="${k}" aria-pressed="${used}" title="${esc(tip)}" ${key === 'current' && k !== 'best' ? 'disabled' : ''}>${m.name}</button>`; }).join('');
 }
 document.querySelectorAll('#wxTools [data-v]').forEach(b => b.onclick = () => { S.wxLayer = b.dataset.v; save(); refreshWxMap(); });
-map.on('style.load', () => { if (wxField && S.plan) { maskFeats = null; showFill(wxField); map.once('idle', () => S.plan && refreshWxMap()); } });
+$('wxModels').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled || b.dataset.m === S.wxModel) return; S.wxModel = b.dataset.m; save(); refreshWxMap(); };
+// a new style drops the fill sources; put them back from the cached fields
+map.on('style.load', () => {
+  Object.values(FILLS).forEach(st => { st.sig = ''; st.seq++; });
+  if (S.plan && (wxField || wxLo)) { maskFeats = null; drawWxMap(true); map.once('idle', () => S.plan && refreshWxMap()); }
+});
+
+/* ----- weather base map: Coastline by default, or any of the others ----- */
+{
+  const pop = $('basePop'), btn = $('wxBaseBtn');
+  const render = () => $('wxBasemaps').innerHTML = Object.entries(BASEMAPS).map(([k, b]) => `<button data-k="${k}" aria-pressed="${S.wxBase === k}"><i style="background:${b.sw}"></i>${b.name}</button>`).join('');
+  render();
+  $('wxBasemaps').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.k === S.wxBase) return; S.wxBase = b.dataset.k; render(); save(); if (S.plan) setBase(); };
+  btn.onclick = e => { e.stopPropagation(); const open = pop.hidden; pop.hidden = !open; btn.setAttribute('aria-expanded', open); $('unitPop').hidden = true;
+    if (open) { const r = btn.getBoundingClientRect(); pop.style.top = Math.max(12, Math.min(innerHeight - pop.offsetHeight - 12, r.top)) + 'px'; pop.style.right = (innerWidth - r.left + 8) + 'px'; } };
+  addEventListener('pointerdown', e => { if (!pop.hidden && !pop.contains(e.target) && !btn.contains(e.target)) { pop.hidden = true; btn.setAttribute('aria-expanded', false); } });
+}
 
 /* ----- tap to inspect: value and direction of the shown layer at a spot ----- */
 let insp = null, inspPop = null;
 function renderInspect(){
   if (!insp || !S.plan) { if (inspPop) inspPop.remove(); inspPop = null; return; }
-  const key = layerKey(), cfg = WXL[key], F = wxField, out = [0, 0, 0, 0];
-  let ok = F && F.any && sampleLL(F, insp[0], insp[1], out);
+  const key = layerKey(), cfg = WXL[key], out = [0, 0, 0, 0];
+  let ok = sampleAny(insp[0], insp[1], out);
   if (ok && cfg.api === 'marine' && flow.water) {   // land check against the water mask
     const p = map.project(insp), q = Math.round(p.x/flow.cell), r = Math.round(p.y/flow.cell);
     if (q >= 0 && r >= 0 && q < flow.cols && r < flow.rows && !flow.water[r*flow.cols + q]) ok = false;
@@ -2374,7 +2523,7 @@ function inspectAt(pt){ insp = pt; renderInspect(); }
   pop.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.onclick = () => {
     S.units = {...S.units, [seg.dataset.kind]:b.dataset.u}; save(); renderUnits(); renderWxLayerUi(); renderInspect(); drawWx(); if (!$('tideX').hidden) renderTideX();
   }));
-  $('wxUnitsBtn').onclick = e => { e.stopPropagation(); const open = pop.hidden; pop.hidden = !open; $('wxUnitsBtn').setAttribute('aria-expanded', open);
+  $('wxUnitsBtn').onclick = e => { e.stopPropagation(); $('basePop').hidden = true; const open = pop.hidden; pop.hidden = !open; $('wxUnitsBtn').setAttribute('aria-expanded', open);
     if (open) { const r = $('wxUnitsBtn').getBoundingClientRect(); pop.style.top = Math.min(innerHeight - pop.offsetHeight - 12, r.top) + 'px'; pop.style.right = (innerWidth - r.left + 8) + 'px'; } };
   addEventListener('pointerdown', e => { if (!pop.hidden && !pop.contains(e.target) && e.target !== $('wxUnitsBtn') && !$('wxUnitsBtn').contains(e.target)) { pop.hidden = true; $('wxUnitsBtn').setAttribute('aria-expanded', false); } });
 }
@@ -2382,8 +2531,10 @@ function renderUnits(){ document.querySelectorAll('#unitPop .seg').forEach(seg =
 renderUnits();
 
 /* ----- the mode switch: Bathymetry (depth tools) or Weather (weather tools) ----- */
-function setPlan(on){
+function setPlan(on, boot){
+  const was = BASE();
   S.plan = on; save();
+  if (!boot && BASE() !== was) setBase();     // weather mode has its own base map (Coastline by default)
   document.body.classList.toggle('wxmode', on);
   $('modeBar').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.m === 'wx') === on));
   $('wx').hidden = !on; $('wxTime').hidden = !on; $('wxTools').hidden = !on;
@@ -2394,7 +2545,7 @@ function setPlan(on){
     $('qualPop').hidden = true; $('profPanel').hidden = true; if (popup) popup.remove();
     renderTimeline(); loadWx();
   } else {
-    wxReq++; placeWxMarker(); setPlay(false); insp = null; $('unitPop').hidden = true; $('tideX').hidden = true;
+    wxReq++; placeWxMarker(); setPlay(false); insp = null; $('unitPop').hidden = true; $('basePop').hidden = true; $('tideX').hidden = true;
   }
   setMini(S.mini); applyWrecks();
   applyWind(); renderInspect();
@@ -2437,7 +2588,7 @@ function pad(){
   const cur = map.getPadding();
   if (cur.left !== left || cur.right !== (wide ? 70 : 0)) map.setPadding({top:0, bottom:0, left, right: wide ? 70 : 0});
 }
-setMini(S.mini); setPlan(S.plan); setCoords(S.coords); applyTerrain(); renderQualBtn(); renderArea();
+setMini(S.mini); setPlan(S.plan, true); setCoords(S.coords); applyTerrain(); renderQualBtn(); renderArea();
 if (S.area) { if (AREAS[S.area].surveys.includes('pg2016')) loadPG(); }
 else if (!S.plan) openArea();
 pad();
