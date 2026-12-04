@@ -35,6 +35,16 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #qualBtn{width:52px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px 5px;cursor:pointer;font-size:10.5px;font-weight:800;line-height:1.1;white-space:nowrap;color:var(--ink)}
 #qualBtn .q{font-size:17px;color:var(--gold);line-height:1}
 #qualBtn[aria-expanded=true]{border-color:var(--sea);box-shadow:0 0 0 2px var(--sea)}
+#quick{width:52px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0}
+#quick .wl{width:46px;position:relative}
+#quick .wl i.a{position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 1.5px var(--paper)}
+#quick .wl[aria-pressed=true] i.a{box-shadow:0 0 0 1.5px var(--sea)}
+#quick .wl:not(.auto) i.a{display:none}
+#quick hr{width:30px;border:0;border-top:1px solid var(--line);margin:2px 0}
+#qAuto{border:0;background:none;border-radius:999px;padding:3px 7px;font-size:10px;font-weight:800;letter-spacing:.04em;cursor:pointer;color:var(--muted);display:flex;align-items:center;gap:4px}
+#qAuto::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--gold)}
+#qAuto[aria-pressed=false]{color:var(--ink);background:var(--paper2)}
+#qAuto[aria-pressed=false]::before{background:var(--line)}
 #qualPop{position:fixed;z-index:7;width:260px;padding:6px 0}
 #qualPop h3{font-size:13px;margin:4px 14px 6px;font-weight:800}
 #cfgBtn{position:fixed;z-index:5;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:50px;height:50px;padding:4px;display:grid;place-items:center}
@@ -355,6 +365,13 @@ th{color:var(--muted);font-weight:600}
     <button class="ib" data-view="base" aria-label="Base map" title="Base map"><svg class="i"><use href="#i-map"/></svg></button>
   </nav>
   <button id="qualBtn" class="card" aria-haspopup="true" aria-expanded="false" aria-label="Survey quality filter"><span id="qualTxt" style="display:contents"></span></button>
+  <div id="quick" class="card" role="group" aria-label="Bathymetry layers">
+    <button class="wl" data-q="area" aria-pressed="false"><i class="a"></i><svg class="i" viewBox="0 0 24 24"><path d="M4 5l7-2 9 4-2 13-12-2z" stroke-dasharray="3 2.2"/><path d="M8 15l5-8M11 17l5-8" opacity=".7"/></svg><span>Survey</span></button>
+    <button class="wl" data-q="bathy" aria-pressed="false"><i class="a"></i><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9c3 0 4 3 9 3s6-3 9-3M3 15c3 0 4 3 9 3s6-3 9-3" opacity=".7"/></svg><span>Depth</span></button>
+    <button class="wl" data-q="contours" aria-pressed="false"><i class="a"></i><svg class="i" viewBox="0 0 24 24"><path d="M3 18c4-1 5-5 9-5s5 4 9 3"/><path d="M5 12c3-1 4-5 7-5s4 3 7 2" opacity=".75"/><path d="M8 6c1.5-1 2.5-2 4-2s2.5 1 3.5 1.5" opacity=".5"/></svg><span>Contours</span></button>
+    <hr>
+    <button id="qAuto" aria-pressed="true" title="Layers switch on and off as you zoom. Tap a layer to override it.">AUTO</button>
+  </div>
 </div>
 <div id="qualPop" class="card" hidden role="dialog" aria-label="Survey quality">
   <h3>Show surveys by quality</h3>
@@ -388,11 +405,13 @@ th{color:var(--muted);font-weight:600}
 
     <section class="view" data-view="layers" hidden>
       <h3>Map layers</h3>
-      <div class="lrow"><label for="bathyOn">Bathymetry<small>Survey depth colours for the chosen area</small></label><input class="sw" type="checkbox" id="bathyOn"></div>
+      <div class="lrow"><label for="bathyOn">Bathymetry<small id="bathyNote">Survey depth colours for the chosen area</small></label><input class="sw" type="checkbox" id="bathyOn"></div>
       <div class="lrow"><label for="hsOn">Seabed hillshade</label><input class="sw" type="checkbox" id="hsOn"></div>
-      <div class="lrow"><label for="ctOn">Depth contours</label><input class="sw" type="checkbox" id="ctOn"></div>
-      <div class="lrow"><label for="outlineOn">Survey outlines<small>Coloured by survey quality</small></label><input class="sw" type="checkbox" id="outlineOn"></div>
+      <div class="lrow"><label for="ctOn">Depth contours<small id="ctNote"></small></label><input class="sw" type="checkbox" id="ctOn"></div>
+      <div class="lrow"><label for="outlineOn">Survey areas<small id="outlineNote">Shaded and coloured by survey quality</small></label><input class="sw" type="checkbox" id="outlineOn"></div>
+      <p class="hint" id="autoHint"></p>
       <h3>Reference layers</h3>
+      <div class="lrow"><label for="seamarksOn">Sea marks<small>Buoys, beacons, lights and wrecks from OpenSeaMap</small></label><input class="sw" type="checkbox" id="seamarksOn"></div>
       <div class="lrow"><label for="oceanOn">Ocean depth<small>Mapbox bathymetry, worldwide</small></label><input class="sw" type="checkbox" id="oceanOn"></div>
       <div class="lrow"><label for="labelsOn">Labels</label><input class="sw" type="checkbox" id="labelsOn"></div>
       <div class="lrow"><label for="roadsOn">Roads</label><input class="sw" type="checkbox" id="roadsOn"></div>
@@ -653,7 +672,7 @@ const BASEMAPS = {
 };
 const DEFAULTS = {v:2, ramp:'dive', stops:BASES.dive.stops.map(s=>s.slice()), dmin:0, dmax:34, banded:true, band:1,
   opacity:1, bathy:true, land:false, hs:true, hsK:.6, contours:true, interval:1, labels:true, t3d:false, exag:4, sea:true, seaA:.35,
-  base:'bathy', theme:'auto', ocean:true, refLabels:true, roads:true, bounds:true, outlines:true, parks:false,
+  base:'bathy', theme:'auto', ocean:true, refLabels:true, roads:true, bounds:true, outlines:true, parks:false, seamarks:false, auto:{area:true, bathy:true, contours:true},
   stars:{1:true,2:true,3:true,4:true,5:true}, mini:innerWidth >= 700, miniPos:null, plan:false, wxLayer:'wind', units:{wind:'kn', wave:'m', cur:'kn'}, coords:false, area:null};
 const KEEP = Object.keys(DEFAULTS).filter(k => k !== 't3d');
 const S = JSON.parse(JSON.stringify(DEFAULTS));
@@ -663,12 +682,21 @@ try { const saved = JSON.parse(store.get('seaclear.settings') || '{}'); KEEP.for
 if (S.ramp !== 'custom' && !PRESETS[S.ramp]) S.ramp = 'dive';
 if (!BASEMAPS[S.base]) S.base = 'bathy';
 if (S.area && !AREAS[S.area]) S.area = null;
+S.auto = Object.assign({area:true, bathy:true, contours:true}, S.auto);
 let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => store.set('seaclear.settings', JSON.stringify(Object.fromEntries(KEEP.map(k => [k, S[k]])))), 300); };
 
 let meta, W, H, Z, valid, M0, M1, offline = false, shadeV, pgLoading = null, chunks = null;
 let profPts = [], prof = null, measPts = [], mode = 'pan', styleReady = false, baseVis = {};
-const OWN = new Set(['bathy','dem3d','shade','contours','prof','measure','ocean','parks']);
+const OWN = new Set(['bathy','dem3d','shade','contours','prof','measure','ocean','parks','seamarks']);
 HOSTED.forEach(r => OWN.add(r.id));
+
+/* ---------- zoom-aware layers ---------- */
+// Survey area, depth colours and contours switch on and off with zoom ([from, to) below) until the user
+// overrides one, from the quick toggles or the Map layers drawer. AUTO hands them all back to zoom.
+const AUTO_Z = {area:[0, 13], bathy:[8, 99], contours:[13, 99]};
+const QKEY = {area:'outlines', bathy:'bathy', contours:'contours'};
+const autoOn = (k, z) => z >= AUTO_Z[k][0] && z < AUTO_Z[k][1];
+const layerOn = k => S.auto[k] ? autoOn(k, map.getZoom()) : !!S[QKEY[k]];
 
 /* ---------- survey visibility ---------- */
 const surveyOn = id => !!S.stars[starsOf(SURVEYS[id].res)];
@@ -704,15 +732,19 @@ function depthColor(d, st){
   if (S.banded) d = (Math.floor(d/S.band)+.5)*S.band;
   return interp(st, (d - S.dmin)/Math.max(.1, S.dmax - S.dmin));
 }
-function paint(){
-  const st = sorted();
-  drawLegend(st);
-  const P = PRESETS[S.ramp];
+// Contour ink follows what is under it: dark lines on pale depth colours or a pale base map, white otherwise.
+function contourInk(){
+  const st = sorted(), P = PRESETS[S.ramp], on = layerOn('bathy');
   const lum = st.reduce((a, [, c]) => { const [r,g,b] = hex(c); return a + (0.299*r + 0.587*g + 0.114*b)/255; }, 0)/st.length;
-  const pale = (P ? P.ink === 'dark' : lum > .72) && S.bathy || (!S.bathy && !isDark() && S.base !== 'satellite');
+  const pale = (P ? P.ink === 'dark' : lum > .72) && on || (!on && !isDark() && S.base !== 'satellite');
   const ink = pale ? ['rgba(0,0,0,0.6)', 'rgba(0,0,0,0.9)', '#ffffff', '#0b2433'] : ['rgba(240,252,255,0.75)', 'rgba(255,255,255,0.95)', '#0b2433', '#ffffff'];
   if (map.getLayer('contours')) { map.setPaintProperty('contours', 'line-color', ink[0]); map.setPaintProperty('contours-major', 'line-color', ink[1]); }
   if (map.getLayer('contour-labels')) { map.setPaintProperty('contour-labels', 'text-halo-color', ink[2]); map.setPaintProperty('contour-labels', 'text-color', ink[3]); }
+}
+function paint(){
+  const st = sorted();
+  drawLegend(st); contourInk();
+  const P = PRESETS[S.ramp];
   if (!chunks) return;
   // Colour lookup: 0.05 m steps to 200 m. Hillshade is mixed in here (below sea level only) so each chunk is one layer.
   const N = 4001, span = 200, lut = new Uint32Array(N), toI = (N-1)/span;
@@ -881,15 +913,25 @@ const QMATCH = ['match', starExpr, 5,QCOL[5], 4,QCOL[4], 3,QCOL[3], 2,QCOL[2], Q
 function addOverlays(){
   const sym = firstSymbol();
   const SL = offline ? {} : {'source-layer':'contours'};
+  map.addSource('contours', offline ? {type:'geojson', data:DATA + 'contours.geojson'} : {type:'vector', url:'mapbox://' + STATE_VECTORS.join(',')});
+  // Survey areas read as shaded, hatched patches from afar. The shading sits under the depth colours and the
+  // dashed edge and name sit over them, so zooming in hands over from area to depths without tinting them.
+  if (!offline) {
+    addHatches();
+    map.addLayer({id:'outlines-fill', type:'fill', source:'contours', 'source-layer':'coverage', paint:{'fill-color':QMATCH, 'fill-opacity':['interpolate',['linear'],['zoom'],4,.45,9,.3,12,.12]}}, sym);
+    map.addLayer({id:'outlines-hatch', type:'fill', source:'contours', 'source-layer':'coverage',
+      paint:{'fill-pattern':['concat','sc-hatch-',['to-string',starExpr]], 'fill-opacity':['interpolate',['linear'],['zoom'],9,.9,12.5,.35]}}, sym);
+  }
   if (!offline) HOSTED.forEach(r => {
     map.addSource(r.id, {type:'raster', tileSize:256, maxzoom:r.maxzoom, bounds:r.bounds,
       tiles:[`https://api.mapbox.com/v4/calvoss.${r.id}/{z}/{x}/{y}.png?access_token=${mapboxgl.accessToken}`]});
     map.addLayer({id:r.id, type:'raster', source:r.id, layout:{visibility:'none'}, paint:{'raster-opacity':S.opacity, 'raster-resampling':'nearest'}}, sym);
   });
-  map.addSource('contours', offline ? {type:'geojson', data:DATA + 'contours.geojson'} : {type:'vector', url:'mapbox://' + STATE_VECTORS.join(',')});
   if (!offline) {
-    map.addLayer({id:'outlines-fill', type:'fill', source:'contours', 'source-layer':'coverage', paint:{'fill-color':QMATCH, 'fill-opacity':['interpolate',['linear'],['zoom'],5,.25,10,.04]}}, sym);
-    map.addLayer({id:'outlines', type:'line', source:'contours', 'source-layer':'coverage', paint:{'line-color':QMATCH, 'line-width':['interpolate',['linear'],['zoom'],5,1.2,12,2], 'line-dasharray':[2,1.5]}}, sym);
+    map.addLayer({id:'outlines', type:'line', source:'contours', 'source-layer':'coverage', paint:{'line-color':QMATCH, 'line-width':['interpolate',['linear'],['zoom'],4,1.6,12,2], 'line-dasharray':[2,1.5]}}, sym);
+    map.addLayer({id:'outlines-label', type:'symbol', source:'contours', 'source-layer':'coverage', minzoom:5, maxzoom:9.5,
+      layout:{'text-field':['get','title'], 'text-size':12, 'text-font':['DIN Pro Medium','Arial Unicode MS Regular'], 'text-max-width':9},
+      paint:{'text-color':isDark() ? '#ffffff' : '#0b2433', 'text-halo-color':isDark() ? '#0b2433' : '#ffffff', 'text-halo-width':1.5}});
   }
   map.addLayer({id:'contours', type:'line', source:'contours', ...SL, paint:{'line-color':'rgba(240,252,255,0.75)', 'line-width':['interpolate',['linear'],['zoom'],11,.3,15,.7,18,1.2]}}, sym);
   map.addLayer({id:'contours-major', type:'line', source:'contours', ...SL, paint:{'line-color':'rgba(255,255,255,0.95)', 'line-width':['interpolate',['linear'],['zoom'],11,.7,15,1.4,18,2.2]}}, sym);
@@ -897,6 +939,7 @@ function addOverlays(){
     'symbol-placement':'line', 'text-field':['concat',['to-string',['get','d']],' m'], 'text-size':12,
     'text-font':['DIN Pro Medium','Arial Unicode MS Regular'], 'symbol-spacing':260, 'text-max-angle':30},
     paint:{'text-color':'#ffffff', 'text-halo-color':'#0b2433', 'text-halo-width':1.4}});
+  addSeamarks();
   map.addSource('prof', {type:'geojson', data:profGeo()});
   map.addLayer({id:'prof-line', type:'line', source:'prof', filter:['==',['geometry-type'],'LineString'], paint:{'line-color':'#d6127e', 'line-width':3, 'line-dasharray':[2,1]}});
   map.addLayer({id:'prof-pts', type:'circle', source:'prof', filter:['==',['geometry-type'],'Point'],
@@ -913,9 +956,27 @@ function addOverlays(){
 // PG2016 is shipped beside the page and coloured in the browser; it loads the first time its area is picked.
 // The 5 m grid is split into 1024 px canvases (phones cap textures at 4096 px and canvases at ~16 Mpx);
 // empty chunks are skipped. 'nearest' resampling shows each survey cell as a square, as QGIS does.
+// Diagonal hatch per quality colour (sc-hatch-1 .. sc-hatch-5) for the survey area fill.
+function addHatches(){
+  const n = 12, r = devicePixelRatio > 1 ? 2 : 1;
+  Object.entries(QCOL).forEach(([q, col]) => {
+    const id = 'sc-hatch-' + q; if (map.hasImage(id)) return;
+    const c = document.createElement('canvas'); c.width = c.height = n*r; const g = c.getContext('2d');
+    g.scale(r, r); g.strokeStyle = col; g.lineWidth = 1.6; g.lineCap = 'square';
+    g.beginPath(); g.moveTo(0, n); g.lineTo(n, 0); g.moveTo(-n/2, n/2); g.lineTo(n/2, -n/2); g.moveTo(n/2, n*1.5); g.lineTo(n*1.5, n/2); g.stroke();
+    map.addImage(id, g.getImageData(0, 0, n*r, n*r), {pixelRatio:r});
+  });
+}
+// OpenSeaMap sea marks (buoys, beacons, lights, wrecks): transparent raster tiles over any base map.
+function addSeamarks(){
+  if (offline || map.getSource('seamarks')) return;
+  map.addSource('seamarks', {type:'raster', tileSize:256, minzoom:9, maxzoom:18, tiles:['https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png'],
+    attribution:'Sea marks © <a href="https://www.openseamap.org/" target="_blank" rel="noopener">OpenSeaMap</a> contributors (CC BY-SA)'});
+  map.addLayer({id:'seamarks', type:'raster', source:'seamarks', minzoom:9, layout:{visibility:S.seamarks ? 'visible' : 'none'}, paint:{'raster-fade-duration':0}});
+}
 function addPG(){
   if (!chunks || !styleReady || map.getSource('dem3d')) return;
-  const anchor = map.getLayer('outlines-fill') ? 'outlines-fill' : 'contours';
+  const anchor = map.getLayer('outlines') ? 'outlines' : 'contours';
   for (const c of chunks){
     map.addSource(c.id, {type:'canvas', canvas:c.c, animate:false, coordinates:c.coords});
     map.addLayer({id:c.id, type:'raster', source:c.id, paint:{'raster-opacity':S.opacity, 'raster-resampling':'nearest', 'raster-fade-duration':0}}, anchor);
@@ -927,26 +988,27 @@ map.on('style.load', () => { clearTimeout(styleTimer); styleReady = true; restyl
 
 const vis = (layer, on) => map.getLayer(layer) && map.setLayoutProperty(layer, 'visibility', on ? 'visible' : 'none');
 function applySurveys(){
-  (chunks || []).forEach(c => vis(c.id, S.bathy && shows('pg2016')));
+  const bOn = layerOn('bathy'), aOn = layerOn('area');
+  (chunks || []).forEach(c => vis(c.id, bOn && shows('pg2016')));
   applySea();
-  HOSTED.forEach(r => { const id = Object.keys(SURVEYS).find(k => r.id.startsWith(k)); vis(r.id, S.bathy && !!id && shows(id)); });
+  HOSTED.forEach(r => { const id = Object.keys(SURVEYS).find(k => r.id.startsWith(k)); vis(r.id, bOn && !!id && shows(id)); });
   const allowed = Object.keys(S.stars).filter(k => S.stars[k]).map(Number);
-  if (map.getLayer('outlines')) ['outlines','outlines-fill'].forEach(id => { map.setFilter(id, ['in', starExpr, ['literal', allowed]]); vis(id, S.outlines); });
-  applyContours(); renderQualBtn();
+  ['outlines','outlines-fill','outlines-hatch','outlines-label'].forEach(id => { if (!map.getLayer(id)) return; map.setFilter(id, ['in', starExpr, ['literal', allowed]]); vis(id, aOn); });
+  applyContours(); renderQualBtn(); renderQuick();
 }
 function applyContours(){
   if (!map.getLayer('contours')) return;
   const I = S.interval, major = I === 1 ? 5 : 10;
   const titles = Object.keys(SURVEYS).filter(shows).map(k => SURVEYS[k].title);
   const q = offline ? shows('pg2016') : ['in', ['get','survey'], ['literal', titles]];
-  const v = S.contours ? 'visible' : 'none';
+  const ctOn = layerOn('contours'), v = ctOn ? 'visible' : 'none';
   map.setFilter('contours', ['all', q, ['==', ['%', ['get','d'], I], 0], ['!=', ['%', ['get','d'], major], 0]]);
   map.setFilter('contours-major', ['all', q, ['==', ['%', ['get','d'], major], 0]]);
   map.setLayoutProperty('contours', 'visibility', v);
   map.setLayoutProperty('contours-major', 'visibility', v);
   if (map.getLayer('contour-labels')) {
     map.setFilter('contour-labels', ['all', q, ['==', ['%', ['get','d'], Math.max(I, 5)], 0]]);
-    map.setLayoutProperty('contour-labels', 'visibility', S.contours && S.labels ? 'visible' : 'none');
+    map.setLayoutProperty('contour-labels', 'visibility', ctOn && S.labels ? 'visible' : 'none');
   }
 }
 /* ---------- 3D sea surface ---------- */
@@ -1050,7 +1112,7 @@ map.on('click', e => {
   const h = depthAt(e.lngLat.lng, e.lngLat.lat);
   if (popup) popup.remove();
   let html = `<b style="font-size:16px">${fmtH(h)}</b><br><span style="color:var(--muted)">${fmtLL(e.lngLat.lng, e.lngLat.lat)}</span>`;
-  const cov = map.getLayer('outlines-fill') && S.outlines ? map.queryRenderedFeatures(e.point, {layers:['outlines-fill']}) : [];
+  const cov = map.getLayer('outlines-fill') && layerOn('area') ? map.queryRenderedFeatures(e.point, {layers:['outlines-fill']}) : [];
   const seen = new Set();
   cov.forEach(f => { const p = f.properties; if (seen.has(p.title)) return; seen.add(p.title);
     html += `<hr style="border:0;border-top:1px solid var(--line);margin:6px 0"><b>${esc(p.title)}</b><br>${starHtml(starsOf(+p.resolution_m))} <span class="val">${esc(p.resolution_m)} m grid · ${esc(p.year || '')}</span>`; });
@@ -1290,10 +1352,40 @@ const bind = (id, key, fn, fmt) => { const el = $(id);
   if (el.type === 'checkbox') el.checked = !!S[key]; else el.value = S[key];
   const set = () => { if (fmt) $(id+'V').textContent = fmt(S[key]); };
   el.addEventListener('input', () => { S[key] = el.type === 'checkbox' ? el.checked : +el.value; set(); fn(); save(); }); set(); };
-bind('bathyOn', 'bathy', () => { applySurveys(); paint(); });
 bind('hsOn', 'hs', () => repaint());
-bind('ctOn', 'contours', applyContours);
-bind('outlineOn', 'outlines', applySurveys);
+bind('seamarksOn', 'seamarks', () => vis('seamarks', S.seamarks));
+
+/* ----- quick layer toggles (bathymetry mode): survey area, depth colours, contours ----- */
+const QSW = {area:'outlineOn', bathy:'bathyOn', contours:'ctOn'};
+const QNAME = {area:'Survey areas', bathy:'Depth colours', contours:'Contours'};
+const QRULE = {area:'shown when zoomed out', bathy:'shown once zoomed in to an area', contours:'shown when zoomed in close'};
+function refreshLayers(){ applySurveys(); contourInk(); }
+function setLayer(k, on){ S.auto[k] = false; S[QKEY[k]] = on; save(); refreshLayers(); }
+function renderQuick(){
+  Object.keys(QKEY).forEach(k => {
+    const on = layerOn(k), auto = S.auto[k], b = document.querySelector(`#quick [data-q="${k}"]`);
+    b.setAttribute('aria-pressed', on); b.classList.toggle('auto', auto);
+    const na = k === 'bathy' && !S.area;
+    b.style.opacity = na ? .55 : '';
+    b.title = `${QNAME[k]}: ${on ? 'on' : 'off'}` + (auto ? ` (auto, ${QRULE[k]})` : ' (set by you, tap AUTO to follow zoom again)') + (na ? '. Choose an area to see survey depths.' : '');
+    b.setAttribute('aria-label', b.title);
+    $(QSW[k]).checked = on;
+  });
+  const all = Object.values(S.auto).every(Boolean);
+  $('qAuto').setAttribute('aria-pressed', all);
+  $('qAuto').title = all ? 'Layers switch on and off as you zoom. Tap a layer to override it.' : 'Tap to let zoom switch all layers again';
+  $('autoHint').textContent = all ? 'Survey areas, bathymetry and contours switch on and off as you zoom. Flip one to keep it the way you set it.'
+    : 'Some layers are set by you. Tap AUTO on the map to let zoom switch them again.';
+}
+$('quick').onclick = e => {
+  const b = e.target.closest('[data-q]');
+  if (b) return setLayer(b.dataset.q, !layerOn(b.dataset.q));
+  if (e.target.closest('#qAuto')) { Object.keys(S.auto).forEach(k => S.auto[k] = true); save(); refreshLayers(); }
+};
+Object.entries(QSW).forEach(([k, id]) => $(id).addEventListener('input', () => setLayer(k, $(id).checked)));
+let qSig = '';
+map.on('zoom', () => { const sig = Object.keys(QKEY).map(layerOn).join(); if (sig !== qSig) { qSig = sig; refreshLayers(); } });
+renderQuick();
 bind('oceanOn', 'ocean', () => ['ocean','ocean-lines','ocean-labels'].forEach(id => vis(id, S.ocean)));
 bind('labelsOn', 'refLabels', applyBaseToggles);
 bind('roadsOn', 'roads', applyBaseToggles);
