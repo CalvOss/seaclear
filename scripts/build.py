@@ -1,4 +1,4 @@
-"""Rebuild ../index.html from src.html: inlines the Mapbox GL CSS and the hosted raster tileset list.
+"""Rebuild ../map.html from src.html: inlines the Mapbox GL CSS and the hosted raster tileset list.
 usage (from scripts/): python3 build.py"""
 import os, urllib.request
 
@@ -18,5 +18,5 @@ head = ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
         '<meta name="description" content="SeaClear: seabed depth maps for fishing and diving.">\n'
         '<style>[hidden]{display:none!important}html,body{height:100%;margin:0}</style>\n</head><body>\n')
-open(os.path.join(HERE, '..', 'index.html'), 'w').write(head + s + '\n</body></html>\n')
-print('wrote index.html')
+open(os.path.join(HERE, '..', 'map.html'), 'w').write(head + s + '\n</body></html>\n')
+print('wrote map.html')
