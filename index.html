@@ -208,8 +208,8 @@ footer{padding-block:36px calc(36px + env(safe-area-inset-bottom,0px));border-to
 const canvas=document.getElementById('c');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const small=Math.min(innerWidth,innerHeight)<700,Q=(small||(navigator.hardwareConcurrency||8)<=4)?.55:1;
-const renderer=new THREE.WebGLRenderer({canvas,antialias:!small,alpha:true,powerPreference:'high-performance'});
-const DPR=Math.min(devicePixelRatio,small?1.5:2);renderer.setPixelRatio(DPR);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:true,powerPreference:'high-performance'});
+let DPR=Math.min(devicePixelRatio,small?1.25:1.5);renderer.setPixelRatio(DPR);
 const scene=new THREE.Scene();
 window.__camLock=false;const cam=new THREE.PerspectiveCamera(38,1,0.1,200);
 
@@ -235,7 +235,7 @@ function cloud(pos,col){const g=new THREE.BufferGeometry();g.setAttribute('posit
 const floorY=(x,z)=>-0.3+fbm(x*.1,0,z*.1)*1.3+Math.sin(x*1.4+z*.5+fbm(x*.3,1,z*.3)*4)*.05;
 
 {// sand flat, rubble and broken ground
-  const pos=[],col=[];for(let i=0;i<60000*Q;i++){const x=(rnd()-.5)*90,z=(rnd()-.5)*70-8,y=floorY(x,z);pos.push(x,y,z);
+  const pos=[],col=[];for(let i=0;i<38000*Q;i++){const x=(rnd()-.5)*90,z=(rnd()-.5)*70-8,y=floorY(x,z);pos.push(x,y,z);
     const rub=fbm(x*.6,3,z*.6)>.62;const c=rampAt(.1+(y+.3)/2.6+(rub?.15:0));const b=(rub?.8:.5)+rnd()*.3;col.push(c[0]*b,c[1]*b,c[2]*b)}
   for(let i=0;i<120;i++){const x=(rnd()-.5)*60,z=(rnd()-.5)*44-8,r=.15+rnd()*.5;
     for(let k=0;k<90*r*4;k++){let dx=rnd()*2-1,dy=rnd(),dz=rnd()*2-1;const l=Math.hypot(dx,dy,dz)||1;pos.push(x+dx/l*r,floorY(x,z)+dy/l*r*.6,z+dz/l*r);const c=rampAt(.35);col.push(c[0]*.7,c[1]*.7,c[2]*.7)}}
@@ -247,7 +247,7 @@ bombies.forEach(([bx,bz,R,Hh],n)=>{
   const heads=[...Array(7)].map(()=>{const a=rnd()*6.28,e=.15+rnd()*1.2;return[Math.cos(a)*Math.cos(e),Math.sin(e),Math.sin(a)*Math.cos(e),.2+rnd()*.35]});
   const rad=(dx,dy,dz)=>{let r=R*(.78+.5*fbm(dx*1.6+n*9,dy*1.6,dz*1.6));heads.forEach(h=>{const dot=dx*h[0]+dy*h[1]+dz*h[2];if(dot>.92)r+=R*h[3]*((dot-.92)/.08)**.5});return r};
   const at=(dx,dy,dz,k=1)=>{const r=rad(dx,dy,dz)*k;return[bx+dx*r,Math.max(-.25,dy*r*(Hh/R)),bz+dz*r]};
-  const pos=[],col=[],N=Math.round(9000*Q*R/2.5);
+  const pos=[],col=[],N=Math.round(6000*Q*R/2.5);
   for(let i=0;i<N;i++){let dx=rnd()*2-1,dy=rnd()*1.25-.2,dz=rnd()*2-1;const l=Math.hypot(dx,dy,dz)||1;dx/=l;dy/=l;dz/=l;
     const p=at(dx,dy,dz);pos.push(...p);
     const ridge=.55+.45*Math.abs(Math.sin(fbm(p[0]*2,p[1]*2,p[2]*2)*26));
@@ -271,7 +271,7 @@ bombies.forEach(([bx,bz,R,Hh],n)=>{
 {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(branchPos,3));
  scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x3fb8ff,transparent:true,opacity:.14,blending:THREE.AdditiveBlending,depthWrite:false})))}
 
-const snowG=new THREE.BufferGeometry();{const p=[];for(let i=0;i<1200;i++)p.push((rnd()-.5)*60,rnd()*14,(rnd()-.5)*50-6);snowG.setAttribute('position',new THREE.Float32BufferAttribute(p,3))}
+const snowG=new THREE.BufferGeometry();{const p=[];for(let i=0;i<600;i++)p.push((rnd()-.5)*60,rnd()*14,(rnd()-.5)*50-6);snowG.setAttribute('position',new THREE.Float32BufferAttribute(p,3))}
 scene.add(new THREE.Points(snowG,new THREE.PointsMaterial({color:0x6fa8ff,size:.05,transparent:true,opacity:.45,blending:THREE.AdditiveBlending,depthWrite:false})));
 
 /* ---------- fish ---------- */
@@ -326,7 +326,7 @@ function buildFish(S){
   const bc=(p,k)=>S.body(p[0],p[1],p[2]).map(v=>v*k);
   for(let i=1;i<=NS;i++)for(let j=0;j<NR;j++){if(xs(i)<.17)continue;const a=surf(xs(i),as(j)),b=surf(xs(i),as(j+1));seg(a,b,bc(a,.75))}
   for(let j=0;j<NR;j++)for(let i=0;i<NS;i++){if(j%2&&xs(i)>.22)continue;const a=surf(xs(i),as(j)),b=surf(xs(i+1),as(j));seg(a,b,bc(a,.9))}
-  for(let i=0;i<(S.spots?24000:16000)*Q;i++){const p=surf(.84*Math.pow(rnd(),.9),rnd()*6.283);dot(p,bc(p,.8+rnd()*.25))}
+  for(let i=0;i<(S.spots?18000:12000)*Q;i++){const p=surf(.84*Math.pow(rnd(),.9),rnd()*6.283);dot(p,bc(p,.8+rnd()*.25))}
   const FP=[],FI=[];for(let i=0;i<=NS;i++)for(let j=0;j<=NR;j++)FP.push(...surf(xs(i),as(j)));
   for(let i=0;i<NS;i++)for(let j=0;j<NR;j++){const a=i*(NR+1)+j,b=a+NR+1;FI.push(a,b,a+1,b,b+1,a+1)}
   const both=f=>[1,-1].forEach(f);
@@ -334,10 +334,9 @@ function buildFish(S){
     [[S.gill,1],[S.gill-.055,.82]].forEach(([gx,k])=>{let q=null;for(let i=0;i<=24;i++){const a=-1.25+2.3*i/24,[tp,bt]=pf(gx),m=(tp+bt)/2,h=(tp-bt)/2*.92*k,y=m+Math.sin(a)*h,x=gx-.05*k*Math.cos(a)**2+.02,p=[x,y,s*sz(x,y)];if(q)seg(q,p,det);q=p}});
     // thick lips: two lines per jaw
     S.jaws.forEach(([m0,m1],k)=>{for(let l=0;l<(S.gape?3:2);l++){let q=null;for(let i=0;i<=16;i++){const t=i/16,x=lerp(m0[0],m1[0],t),y=lerp(m0[1],m1[1],t)+(k?-1:1)*(.004+l*.008)*Math.sin(Math.PI*Math.min(1,t*1.4)),xc=Math.max(0,x),p=[x,y,s*(sz(xc,y)+.003)];if(q)seg(q,p,l==1?det:(S.lip||LIP));q=p}}});
-    if(S.teeth){const UT=[1,1,.961],LT=[1,1,.959],tz=(x,y)=>s*(sz(Math.max(0,x),y)+.006),tooth=(x,yb,yt,w,T)=>{const tip=[x+w*.2,yt,tz(x,yt)];for(let k=0;k<=6;k++){const bx=x-w/2+w*k/6;seg([bx,yb,tz(bx,yb)],tip,T)}
-        for(let k=0;k<40;k++){const v=rnd(),u=(rnd()-.5)*(1-v),px=x+u*w+w*.2*v,py=lerp(yb,yt,v);dot([px,py,tz(px,py)+s*.001],T)}};
-      tooth(.006,-.01,-.04,.012,UT);tooth(.026,-.015,-.039,.01,UT);for(let x=.044;x<.125;x+=.014){const yb=-.012-.207*x;tooth(x,yb,yb-.011,.007,UT)}
-      tooth(-.002,-.04,-.014,.012,LT);tooth(.016,-.042,-.018,.01,LT);for(let x=.036;x<.125;x+=.014){const yb=-.032-.132*(x+.016);tooth(x,yb,yb+.01,.007,LT)}}
+    if(S.teeth){const tz=(x,y)=>s*(sz(Math.max(0,x),y)+.003);
+      [[.006,-.013,-.027,1],[.017,-.015,-.029,1],[.003,-.033,-.022,0],[.015,-.035,-.025,0]].forEach(([x,a,b,up])=>{const T=up?[1,1,.961]:[1,1,1],w=.0035;
+        for(let k=0;k<=4;k++){const bx=x-w/2+w*k/4;seg([bx,a,tz(bx,a)],[x,b,tz(x,b)],T)}})}
     const E=S.eye,[tp,bt]=pf(E.x),cy=bt+(tp-bt)*E.f,cz=s*(sz(E.x,cy)+.01),th=.6,ep=(a,r,o=0)=>[E.x+Math.cos(a)*r*Math.cos(th),cy+Math.sin(a)*r,cz+s*(Math.cos(a)*r*Math.sin(th)+o)],ring=(r,c,n=28)=>{for(let j=0;j<n;j++){const a=j/n*6.283,b=(j+1)/n*6.283;seg(ep(a,r),ep(b,r),c)}};
     ring(E.r*1.3,E.ring);ring(E.r*1.18,E.ring);ring(E.r,E.iris);ring(E.r*.6,E.iris);
     for(let j=0;j<300;j++){const r=Math.sqrt(rnd())*E.r,a=rnd()*6.283;dot(ep(a,r,.001),r<E.r*.55?[0,0,0]:E.iris)}
@@ -443,16 +442,6 @@ const B=i=>bombies[i];
 const groups=[];
 groups.push({type:'bait',n:Math.round(36*Q),pts:70,sz:[.28,.34],pos:(f,t)=>{const a=f.ph-t*.45*f.sp,r=f.rr+.4*Math.sin(t*.5+f.ph2),c=B(0);return[c[0]+Math.cos(a)*r,2.4+f.y+Math.sin(t*.9+f.ph)*.3,c[1]+Math.sin(a)*r]},init:f=>{f.rr=3.3+rnd()*1.2;f.y=(rnd()-.5)*1.1}});
 const fusPath=curve([[-28,5.5,-9],[-10,6.2,-6],[4,5.6,-9],[18,6.4,-7],[30,6,-12],[10,7,-22],[-14,6.6,-18]]);
-groups.push({type:'fusilier',n:Math.round(22*Q),pts:90,sz:[.5,.6],pos:(f,t)=>{const u=((t/55-f.lag)%1+1)%1,p=fusPath.getPointAt(u);return[p.x+f.o[0],p.y+f.o[1]+Math.sin(t*1.3+f.ph)*.15,p.z+f.o[2]]},init:f=>{f.lag=rnd()*.04;f.o=[(rnd()-.5)*1.6,(rnd()-.5)*1.1,(rnd()-.5)*1.6]}});
-[[1,'anthias'],[3,'anthiasP']].forEach(([bi,ty])=>groups.push({type:ty,n:Math.round(14*Q),pts:80,sz:[.34,.42],pos:(f,t)=>{const c=B(bi),d=Math.pow(Math.max(0,Math.sin(t*f.f3+f.ph2)),12)*.9;
-  return[c[0]+f.o[0]+Math.sin(t*f.f1+f.ph)*.9+d*f.dx,c[3]+1.2+f.o[1]+Math.sin(t*f.f2+f.ph2)*.45,c[1]+f.o[2]+Math.cos(t*f.f1*.8+f.ph)*.9+d*f.dz]},
-  init:f=>{f.o=[(rnd()-.5)*3,rnd()*1.5,(rnd()-.5)*3];f.f1=.5+rnd()*.6;f.f2=.7+rnd()*.8;f.f3=.4+rnd()*.5;f.dx=rnd()-.5;f.dz=rnd()-.5}}));
-[[2,9],[5,8]].forEach(([bi,ox])=>groups.push({type:'chromis',n:Math.round(10*Q),pts:70,sz:[.26,.32],pos:(f,t)=>{const c=B(bi);return[c[0]+ox*.35+f.o[0]+Math.sin(t*f.f1+f.ph)*.35,.9+f.o[1]+Math.abs(Math.sin(t*f.f2+f.ph2))*.35,c[1]+2.6+f.o[2]+Math.cos(t*f.f1*1.3+f.ph)*.35]},init:f=>{f.o=[(rnd()-.5)*1.4,rnd()*.6,(rnd()-.5)*1.4];f.f1=1.4+rnd();f.f2=1.8+rnd()}}));
-[[3,.18,4.1,1.6],[9,-.2,4.2,1.5]].forEach(([bi,w,r,y])=>groups.push({type:'butterfly',n:2,pts:150,sz:[.6,.6],pos:(f,t)=>{const c=B(bi),a=t*w+f.k*.35*Math.sign(w);return[c[0]+Math.cos(a)*r,y+Math.sin(t*.6+f.k)*.25,c[1]+Math.sin(a)*r]},init:(f,i)=>{f.k=i}}));
-// parrotfish grazing slowly round the base of a bombie, stopping to peck
-groups.push({type:'parrot',n:2,pts:200,sz:[.9,1],pos:(f,t)=>{const c=B(6),a=f.ph+(t*.1+Math.sin(t*.5+f.ph)*.35)*(f.k?1:-1);return[c[0]+Math.cos(a)*(3.3+f.k*.5),.7+Math.max(0,Math.sin(t*.5+f.ph))*.4,c[1]+Math.sin(a)*(3.3+f.k*.5)]},init:(f,i)=>{f.k=i}});
-// a pair of Moorish idols drifting round a bombie
-groups.push({type:'idol',n:2,pts:180,sz:[.65,.7],pos:(f,t)=>{const c=B(8),a=t*.14+f.k*.3;return[c[0]+Math.cos(a)*4,2.2+Math.sin(t*.4+f.k)*.3,c[1]+Math.sin(a)*4]},init:(f,i)=>{f.k=i}});
 const smallPtMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{px:{value:DPR}},
   vertexShader:`attribute vec3 col;varying vec3 vC;varying float vA;uniform float px;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float d=-mv.z;vA=smoothstep(70.,16.,d);vC=col;gl_PointSize=px*clamp(46./d,1.2,2.6);gl_Position=projectionMatrix*mv;}`,
   fragmentShader:`varying vec3 vC;varying float vA;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(vC*1.1,vA*(1.-r*.8));}`});
@@ -469,15 +458,18 @@ function swimSmall(t){swimmers.forEach(S=>{const{G,T,pos}=S;S.fish.forEach((f,i)
   S.g.attributes.position.needsUpdate=true})}
 
 const look=new V3(3.5,1.2,-3);let last=0;
+// drop the resolution a step if frames run slow (checked over ~1.5 s), down to 0.75
+let fAcc=0,fN=0;function adapt(dt){if(!dt||dt>.2)return;fAcc+=dt;fN++;if(fAcc<1.5)return;const avg=fAcc/fN;fAcc=fN=0;
+  if(avg>.024&&DPR>.75){DPR=Math.max(.75,DPR-.25);renderer.setPixelRatio(DPR);size();scene.traverse(o=>{const u=o.material&&o.material.uniforms;if(u&&u.px)u.px.value=DPR})}}
 addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
 function size(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;nar=w<700;cam.fov=nar?58:38;cam.updateProjectionMatrix()}
 const ro=new ResizeObserver(size);ro.observe(canvas);size();
 const t0=performance.now();
-function frame(now){const t=reduce?6:Math.max(0,(now-t0)/1000),dt=reduce?0:Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+function frame(now){const t=reduce?6:Math.max(0,(now-t0)/1000),dt=reduce?0:Math.min(.2,Math.max(0,(now-last)/1000));last=now;adapt(dt);
   ptMat.uniforms.t.value=t;
   if(!window.__camLock){cam.position.set(Math.sin(t*.04)*1.5+mx*2.2+(nar?3:0),8.5-my*1.5,27+Math.cos(t*.04));const lk=look.clone();if(nar)lk.x=4.5;cam.lookAt(lk);cam.updateMatrixWorld()}
-  agents.forEach(a=>steer(a,dt,t));swimSmall(t);
-  const sa=snowG.attributes.position;for(let i=0;i<sa.count;i++){let y=sa.getY(i)-.004;if(y<0)y=14;sa.setY(i,y)}sa.needsUpdate=true;
+  {const n=Math.ceil(dt/.034)||1;for(let k=0;k<n;k++)agents.forEach(a=>steer(a,dt/n,t))}swimSmall(t);
+  const sa=snowG.attributes.position;for(let i=0;i<sa.count;i++){let y=sa.getY(i)-.25*dt;if(y<0)y=14;sa.setY(i,y)}sa.needsUpdate=true;
   renderer.render(scene,cam);if(!reduce&&live)requestAnimationFrame(frame);else running=false}
 let live=true,running=true;requestAnimationFrame(frame);
 const wake=()=>{const on=vis&&!document.hidden;live=on;if(on&&!running&&!reduce){running=true;last=performance.now();requestAnimationFrame(frame)}};let vis=true;
