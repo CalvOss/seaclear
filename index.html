@@ -33,8 +33,18 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 /* left: brand bar, rail, quality pill */
 #brand{position:fixed;z-index:6;top:12px;left:12px;height:50px;display:flex;align-items:center;gap:4px;padding:0 10px 0 5px;max-width:calc(100vw - 90px)}
 #brand h1{font-size:19px;letter-spacing:-.02em;font-weight:800;margin:0 6px 0 2px;white-space:nowrap}
-#crumb{border:0;background:var(--paper2);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;cursor:pointer;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
-#crumb.set{color:var(--ink)}
+/* area breadcrumb in the brand bar: each step is a button (country, state, area) */
+#areaNav{display:flex;align-items:center;gap:1px;background:var(--paper2);border-radius:999px;padding:2px;font-size:13px;font-weight:600;white-space:nowrap;max-width:340px;overflow:hidden}
+#areaNav button{border:0;background:none;border-radius:999px;padding:3px 9px;cursor:pointer;color:var(--muted);font-weight:600;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+#areaNav button:hover{background:var(--paper);color:var(--ink)}
+#areaNav button.cur{color:var(--ink)}
+#areaNav span{color:var(--muted);flex:none}
+/* area button: its own card above the rail */
+#areaBtn{width:52px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px 5px;cursor:pointer;font-size:10.5px;font-weight:800;line-height:1.1;white-space:nowrap;color:var(--ink);overflow:hidden}
+#areaBtn svg{color:var(--sea)}
+#areaBtn[aria-expanded=true]{background:var(--sea);border-color:var(--sea);color:#fff}
+#areaBtn[aria-expanded=true] svg{color:#fff}
+#areaBtn span{max-width:48px;overflow:hidden;text-overflow:ellipsis}
 #leftcol{position:fixed;z-index:5;top:72px;left:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 #rail{display:flex;flex-direction:column;gap:2px;padding:4px}
 #qualBtn{width:52px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px 5px;cursor:pointer;font-size:10.5px;font-weight:800;line-height:1.1;white-space:nowrap;color:var(--ink)}
@@ -51,6 +61,19 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 /* drawer */
 #drawer{position:fixed;z-index:6;top:72px;left:76px;bottom:74px;width:350px;display:flex;flex-direction:column;overflow:hidden}
 #drawer[hidden]{display:none}
+#areaPanel{position:fixed;z-index:6;top:72px;left:76px;bottom:74px;width:350px;display:flex;flex-direction:column;overflow:hidden}
+#areaPanel[hidden]{display:none}
+#areaPanel .dhead small{display:block;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0}
+#areaQ{width:100%;margin:12px 0 2px}
+.acur{display:flex;align-items:center;gap:10px;background:var(--seaT);border-radius:12px;padding:10px 12px;margin:10px 0 4px}
+.acur>span{flex:1}
+.acur small{display:block;font-size:12px;color:var(--muted)}
+.acur b{display:block;font-size:15px}
+.pick.dim{opacity:.6}
+.pick .stars{font-size:12px}
+.area h4 button{all:unset;cursor:pointer}
+.area h4 button:hover{color:var(--sea)}
+.grp{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 0 2px}
 .dhead{display:flex;align-items:center;gap:4px;padding:8px 6px 8px 8px;border-bottom:1px solid var(--line)}
 .dhead h2{flex:1;font-size:17px;font-weight:800;letter-spacing:-.01em;margin:0 0 0 4px}
 .dbody{flex:1;overflow-y:auto;padding:4px 16px 20px}
@@ -77,9 +100,6 @@ input.sw:disabled{opacity:.4;cursor:not-allowed}
 .bm button[aria-pressed=true]{border-color:var(--sea);background:var(--seaT)}
 .bm i{display:block;height:64px;border-radius:8px;margin-bottom:5px}
 .bm small{display:block;font-weight:400;font-size:12px;color:var(--muted);line-height:1.3;margin-top:1px}
-.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:12px 0 4px;font-size:13px}
-.crumbs button{border:0;background:var(--paper2);border-radius:999px;padding:4px 10px;cursor:pointer;font-weight:600;font-size:13px}
-.crumbs span{color:var(--muted)}
 .pick{display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:10px 12px;margin:8px 0;cursor:pointer;text-align:left}
 .pick:hover{border-color:var(--sea)}
 .pick>span{flex:1}
@@ -180,7 +200,7 @@ dd a{color:var(--sea)}
 #modeBar button[aria-pressed=true]{background:var(--sea);color:#fff}
 /* weather mode swaps the depth tools for the weather tools */
 body.wxmode #leftcol,body.wxmode #cfgBtn,body.wxmode #coords,body.wxmode #mini,body.wxmode #profPanel,body.wxmode #qualPop,
-body.wxmode #t3d,body.wxmode #tools [data-mode],body.wxmode #tCoords,body.wxmode #tMini,body.wxmode #tools hr,body.wxmode #crumb{display:none!important}
+body.wxmode #t3d,body.wxmode #tools [data-mode],body.wxmode #tCoords,body.wxmode #tMini,body.wxmode #tools hr,body.wxmode #areaNav,body.wxmode #areaPanel{display:none!important}
 body.wxmode .mapboxgl-ctrl-bottom-left,body.wxmode .mapboxgl-ctrl-bottom-right{bottom:calc(var(--tlH,70px) + 18px + env(safe-area-inset-bottom,0px))}
 #wxTools{display:flex;flex-direction:column;align-items:center;padding:4px;gap:2px;width:58px}
 #wxTools[hidden]{display:none}
@@ -269,7 +289,7 @@ body.wxmode .mapboxgl-ctrl-bottom-left,body.wxmode .mapboxgl-ctrl-bottom-right{b
 .tx-day div{display:grid;grid-template-columns:16px 48px 1fr;font-variant-numeric:tabular-nums}
 .tx-day .hi{color:var(--sea)}.tx-day .lo{color:var(--mag)}
 @media (max-width:699px){
-  #brand{padding:0 4px}#brand h1{display:none}#crumb{display:none}
+  #brand{padding:0 4px}#brand h1{display:none}#areaNav{display:none}
   #modeBar{left:70px;right:72px;transform:none}
   #modeBar button{flex:1;justify-content:center;padding:0 6px;font-size:14px}
   #modeBar button span{overflow:hidden;text-overflow:ellipsis}
@@ -314,7 +334,7 @@ th{color:var(--muted);font-weight:600}
 .mapboxgl-popup-tip{border-top-color:var(--paper)!important;border-bottom-color:var(--paper)!important}
 @media (max-width:699px){
   #drawer{top:0;left:0;bottom:0;width:min(370px,90vw);border-radius:0 12px 12px 0;z-index:9}
-  #crumb{max-width:130px}
+  #areaPanel{top:0;left:0;bottom:0;width:min(370px,90vw);border-radius:0 12px 12px 0;z-index:9}
   #drawbar{top:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px));flex-wrap:wrap}
   #drawbar span{flex:1 0 100%}
   #mini{width:170px;height:130px}
@@ -351,11 +371,11 @@ th{color:var(--muted);font-weight:600}
 <header id="brand" class="card">
   <button class="ib" id="menuBtn" aria-label="Menu" title="Menu" data-view="menu"><svg class="i"><use href="#i-menu"/></svg></button>
   <h1>SeaClear</h1>
-  <button id="crumb" title="Choose an area">Choose an area</button>
+  <nav id="areaNav" aria-label="Current area"></nav>
 </header>
 <div id="leftcol">
+  <button id="areaBtn" class="card" aria-expanded="false" aria-controls="areaPanel" title="Choose an area"><svg class="i"><use href="#i-pin"/></svg><span id="areaBtnTxt">Area</span></button>
   <nav id="rail" class="card" aria-label="Map panels">
-    <button class="ib" data-view="area" aria-label="Select area" title="Select area"><svg class="i"><use href="#i-pin"/></svg></button>
     <button class="ib" data-view="layers" aria-label="Map layers" title="Map layers"><svg class="i"><use href="#i-layers"/></svg></button>
     <button class="ib" data-view="base" aria-label="Base map" title="Base map"><svg class="i"><use href="#i-map"/></svg></button>
   </nav>
@@ -369,6 +389,19 @@ th{color:var(--muted);font-weight:600}
 <button id="cfgBtn" class="card ib" data-view="config" aria-label="Map configuration" title="Map configuration"><svg class="i"><use href="#i-wrench"/></svg></button>
 <div id="coords" class="card" hidden aria-live="polite"></div>
 
+<aside id="areaPanel" class="card" hidden aria-labelledby="aTitle">
+  <div class="dhead">
+    <button class="ib" id="aUp" aria-label="Up one level" title="Up one level"><svg class="i"><use href="#i-back"/></svg></button>
+    <h2 id="aTitle">Choose an area</h2>
+    <button class="ib" id="aClose" aria-label="Close areas" title="Close"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="dbody">
+    <input type="text" id="areaQ" placeholder="Search areas and states" aria-label="Search areas and states" autocomplete="off" enterkeyhint="search">
+    <div id="areaCur"></div>
+    <div id="areaList"></div>
+  </div>
+</aside>
+
 <aside id="drawer" class="card" hidden aria-labelledby="dTitle">
   <div class="dhead">
     <button class="ib" id="dBack" aria-label="Back to menu" title="Back to menu"><svg class="i"><use href="#i-back"/></svg></button>
@@ -377,18 +410,11 @@ th{color:var(--muted);font-weight:600}
   </div>
   <div class="dbody">
     <section class="view" data-view="menu">
-      <button class="mitem" data-go="area"><i class="mi"><svg class="i"><use href="#i-pin"/></svg></i><span><b>Select area</b><small>Country, state, then area. Survey details</small></span><svg class="i"><use href="#i-next"/></svg></button>
       <button class="mitem" data-go="layers"><i class="mi"><svg class="i"><use href="#i-layers"/></svg></i><span><b>Map layers</b><small>Bathymetry, contours, labels and more</small></span><svg class="i"><use href="#i-next"/></svg></button>
       <button class="mitem" data-go="base"><i class="mi"><svg class="i"><use href="#i-map"/></svg></i><span><b>Base map</b><small>Bathymetry, nautical chart, satellite, outdoors</small></span><svg class="i"><use href="#i-next"/></svg></button>
       <button class="mitem" data-go="config"><i class="mi"><svg class="i"><use href="#i-wrench"/></svg></i><span><b>Map configuration</b><small>Depth colours, shading, contours, display</small></span><svg class="i"><use href="#i-next"/></svg></button>
       <button class="mitem" data-go="admin"><i class="mi"><svg class="i"><use href="#i-upload"/></svg></i><span><b>Survey uploads</b><small>Admin portal and data sources</small></span><svg class="i"><use href="#i-next"/></svg></button>
       <button class="mitem" data-go="about"><i class="mi"><svg class="i"><use href="#i-info"/></svg></i><span><b>About and safety</b><small>What the depths mean</small></span><svg class="i"><use href="#i-next"/></svg></button>
-    </section>
-
-    <section class="view" data-view="area" hidden>
-      <p class="hint" style="margin-top:12px">Pick a country, then a state, then an area. Survey bathymetry appears once an area is chosen.</p>
-      <div class="crumbs" id="areaCrumbs"></div>
-      <div id="areaList"></div>
     </section>
 
     <section class="view" data-view="layers" hidden>
@@ -1089,7 +1115,7 @@ let noteT;
 const flash = msg => { $('note').textContent = msg; $('note').hidden = false; clearTimeout(noteT); noteT = setTimeout(() => $('note').hidden = true, 5000); };
 $('t3d').onclick = () => {
   S.t3d = !S.t3d;
-  if (S.t3d && !map.getSource('dem3d')) flash('The 3D seabed covers the Mid West (PG2016) area for now. Choose it under Select area.');
+  if (S.t3d && !map.getSource('dem3d')) flash('The 3D seabed covers the Mid West (PG2016) area for now. Choose it with the area pin at the top left.');
   applyTerrain();
 };
 map.on('rotate', () => { $('northIcon').style.transform = `rotate(${-map.getBearing()}deg)`; });
@@ -1215,15 +1241,14 @@ $('finishPt').onclick = () => mode === 'measure' ? setMode('pan') : finishDraw()
 $('cancelPt').onclick = () => { if (mode === 'measure') { measPts = []; updateMeasure(); } else { profPts = []; prof = null; setMode('pan'); setProf(); } };
 
 /* ---------- drawer ---------- */
-const TITLES = {menu:'Menu', area:'Select area', layers:'Map layers', base:'Base map', config:'Map configuration', admin:'Survey uploads', about:'About and safety'};
+const TITLES = {menu:'Menu', layers:'Map layers', base:'Base map', config:'Map configuration', admin:'Survey uploads', about:'About and safety'};
 let view = null;
 function openDrawer(v){
   if (view === v && !$('drawer').hidden) { closeDrawer(); return; }
   view = v; $('drawer').hidden = false; $('dTitle').textContent = TITLES[v]; $('dBack').hidden = v === 'menu';
   document.querySelectorAll('.view').forEach(s => s.hidden = s.dataset.view !== v);
   document.querySelectorAll('button[data-view]').forEach(b => b.setAttribute('aria-expanded', b.dataset.view === v));
-  closeQual(); closeUser();
-  if (v === 'area') renderArea();
+  closeQual(); closeUser(); closeArea(true);
   if (v === 'config') requestAnimationFrame(() => drawLegend(sorted()));
   pad();
 }
@@ -1232,12 +1257,16 @@ document.querySelectorAll('button[data-view]').forEach(b => b.onclick = () => op
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => openDrawer(b.dataset.go));
 $('dBack').onclick = () => openDrawer('menu');
 $('dClose').onclick = closeDrawer;
-$('crumb').onclick = () => openDrawer('area');
-addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (mode !== 'pan') setMode('pan'); else if (!$('qualPop').hidden) closeQual(); else if (!$('userPanel').hidden) closeUser(); else closeDrawer(); });
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (mode !== 'pan') setMode('pan'); else if (!$('qualPop').hidden) closeQual(); else if (!$('userPanel').hidden) closeUser(); else if (!$('areaPanel').hidden) closeArea(); else closeDrawer(); });
 
-/* ---------- area selection ---------- */
+/* ---------- area selection ----------
+   Its own panel, opened from the pin card (left) or any step of the breadcrumb in the brand bar.
+   areaPath is where the panel is looking: [] all countries, [country], [country, state]. */
 let areaPath = S.area ? [AREAS[S.area].country.id, AREAS[S.area].state.id] : ['au'];
-let openMeta = null;
+let openMeta = null, areaQ = '';
+// with a single country the panel starts at its states; "up" stops there
+const AREA_ROOT = REGIONS.length === 1 ? [REGIONS[0].id] : [];
+const levelOf = path => { const c = REGIONS.find(r => r.id === path[0]), st = c && c.states.find(s => s.id === path[1]); return {c, st}; };
 function surveyMeta(id){
   const s = SURVEYS[id], rows = [['Survey', esc(s.name)], ['Quality', starHtml(starsOf(s.res)) + ` <span class="val">${s.res} m grid</span>`], ['Year', esc(s.year)], ['Depths', esc(s.depths)], ['Sensor', esc(s.sensor)]];
   if (s.datum) rows.push(['Vertical datum', esc(s.datum)]);
@@ -1247,45 +1276,91 @@ function surveyMeta(id){
   if (id === 'pg2016' && meta && meta.deepest != null) rows.push(['Native grid', `${meta.grid[0]} × ${meta.grid[1]} at ${meta.native_res_m} m`], ['Web grid', `${W} × ${H} at ${meta.px_m} m`], ['Deepest', `${meta.deepest.toFixed(1)} m`], ['Highest land', `${meta.max.toFixed(1)} m`], ['Horizontal', esc(meta.crs)], ['Source file', esc(meta.source)]);
   return `<dl>${rows.map(([k,v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }
+const areaCount = s => { const n = s.areas.filter(areaOn).length;
+  return s.areas.length ? `${n} area${n === 1 ? '' : 's'}${n < s.areas.length ? ` (${s.areas.length - n} hidden by quality filter)` : ''}` : 'No surveys yet'; };
+const statePick = (s, c) => `<button class="pick ${s.areas.length ? '' : 'dim'}" data-s="${s.id}" data-sc="${c.id}"><span><b>${esc(s.name)}</b><small>${areaCount(s)}</small></span><svg class="i"><use href="#i-next"/></svg></button>`;
+function areaCard(a, where){
+  const on = areaOn(a), best = Math.max(...a.surveys.map(id => starsOf(SURVEYS[id].res))), sel = S.area === a.id;
+  return `<div class="area ${sel ? 'sel' : ''} ${on ? '' : 'off'}"><h4><button data-a="${a.id}" ${on ? '' : 'disabled'}>${esc(a.name)}</button></h4>${where ? `<div class="sub">${esc(AREAS[a.id].state.name)}</div>` : ''}
+    <div class="sub">${starHtml(best)}<span>${a.surveys.map(id => `${esc(SURVEYS[id].name)}, ${SURVEYS[id].res} m`).join(' · ')}</span></div>
+    <div class="acts">${sel ? `<button class="btn sm" data-zoom>Zoom to area</button><button class="btn sm" data-clear>Clear area</button>` : `<button class="btn sm blue" data-a="${a.id}" ${on ? '' : 'disabled title="Hidden by the quality filter"'}>Show bathymetry</button>`}
+    <button class="btn sm" data-meta="${a.id}" aria-expanded="${openMeta === a.id}">${openMeta === a.id ? 'Hide details' : 'Survey details'}</button></div>
+    ${openMeta === a.id ? a.surveys.map(surveyMeta).join('<hr style="border:0;border-top:1px solid var(--line)">') : ''}</div>`;
+}
 function renderArea(){
-  const c = REGIONS.find(r => r.id === areaPath[0]), st = c && c.states.find(s => s.id === areaPath[1]);
-  let crumbs = `<button data-path="">All countries</button>`;
-  if (c) crumbs += `<span>›</span><button data-path="${c.id}">${esc(c.name)}</button>`;
-  if (st) crumbs += `<span>›</span><button data-path="${c.id},${st.id}">${esc(st.name)}</button>`;
-  $('areaCrumbs').innerHTML = crumbs;
+  const {c, st} = levelOf(areaPath), a = S.area && AREAS[S.area];
+  // panel header: where you are, and one step up
+  $('aTitle').innerHTML = st ? `${esc(st.name)}<small>${esc(c.name)}</small>` : c ? `${esc(c.name)}<small>Choose a state</small>` : 'All countries';
+  $('aUp').hidden = areaPath.length <= AREA_ROOT.length;
+  { const t = st ? `Back to ${c.name}` : 'Back to all countries'; $('aUp').title = t; $('aUp').setAttribute('aria-label', t); }
+  // the chosen area stays pinned at the top, wherever the panel is looking
+  $('areaCur').innerHTML = a && !areaQ && !(st && st.id === a.state.id) ? `<div class="acur"><span><small>Showing</small><b>${esc(a.name)}</b><small>${esc(a.state.name)}, ${esc(a.country.name)}</small></span>
+    <button class="btn sm blue" data-goto>Go to</button><button class="btn sm" data-clear>Clear</button></div>` : '';
   let html = '';
-  if (!c) html = REGIONS.map(r => { const n = r.states.reduce((a, s) => a + s.areas.length, 0);
+  if (areaQ) {
+    const q = areaQ.toLowerCase(), hit = (...t) => t.some(x => x.toLowerCase().includes(q));
+    const states = [], areas = [];
+    REGIONS.forEach(cc => cc.states.forEach(s => { if (hit(s.name, s.id)) states.push(statePick(s, cc)); s.areas.forEach(ar => { if (hit(ar.name, s.name, s.id)) areas.push(areaCard(ar, true)); }); }));
+    html = (areas.length ? `<p class="grp">Areas</p>${areas.join('')}` : '') + (states.length ? `<p class="grp">States</p>${states.join('')}` : '')
+      || `<p class="empty">Nothing matches “${esc(areaQ)}”. Surveys are published for ${Object.values(AREAS).map(x => esc(x.name)).join(', ')}.</p>`;
+  } else if (!c) html = REGIONS.map(r => { const n = r.states.reduce((t, s) => t + s.areas.length, 0);
     return `<button class="pick" data-c="${r.id}"><span><b>${esc(r.name)}</b><small>${r.states.length} states · ${n} area${n === 1 ? '' : 's'}</small></span><svg class="i"><use href="#i-next"/></svg></button>`; }).join('');
-  else if (!st) html = c.states.map(s => { const n = s.areas.filter(areaOn).length;
-    return `<button class="pick" data-s="${s.id}"><span><b>${esc(s.name)}</b><small>${s.areas.length ? `${n} area${n === 1 ? '' : 's'}${n < s.areas.length ? ` (${s.areas.length - n} hidden by quality filter)` : ''}` : 'No surveys yet'}</small></span><svg class="i"><use href="#i-next"/></svg></button>`; }).join('');
-  else html = st.areas.length ? st.areas.map(a => {
-    const on = areaOn(a), best = Math.max(...a.surveys.map(id => starsOf(SURVEYS[id].res)));
-    return `<div class="area ${S.area === a.id ? 'sel' : ''} ${on ? '' : 'off'}"><h4>${esc(a.name)}</h4>
-      <div class="sub">${starHtml(best)}<span>${a.surveys.map(id => `${esc(SURVEYS[id].name)}, ${SURVEYS[id].res} m`).join(' · ')}</span></div>
-      <div class="acts">${S.area === a.id ? `<button class="btn sm" data-clear>Clear area</button>` : `<button class="btn sm blue" data-a="${a.id}" ${on ? '' : 'disabled title="Hidden by the quality filter"'}>Show bathymetry</button>`}
-      <button class="btn sm" data-meta="${a.id}" aria-expanded="${openMeta === a.id}">${openMeta === a.id ? 'Hide details' : 'Survey details'}</button></div>
-      ${openMeta === a.id ? a.surveys.map(surveyMeta).join('<hr style="border:0;border-top:1px solid var(--line)">') : ''}</div>`; }).join('')
-    : '<p class="empty">No surveys in this state yet. New areas appear here as surveys are published.</p>';
+  else if (!st) {
+    // states with surveys first, the rest under "Coming soon"
+    const has = c.states.filter(s => s.areas.length), none = c.states.filter(s => !s.areas.length);
+    html = has.map(s => statePick(s, c)).join('') + (none.length ? `<p class="grp">Coming soon</p>${none.map(s => statePick(s, c)).join('')}` : '');
+  }
+  else html = st.areas.length ? st.areas.map(areaCard).join('') : '<p class="empty">No surveys in this state yet. New areas appear here as surveys are published.</p>';
   $('areaList').innerHTML = html;
+  renderAreaNav();
+}
+// brand-bar breadcrumb: Australia › WA › Mid West (Horrocks); each step opens the panel at that level
+function renderAreaNav(){
   const a = S.area && AREAS[S.area];
-  $('crumb').textContent = a ? `${a.state.id.toUpperCase()} › ${a.name}` : 'Choose an area';
-  $('crumb').classList.toggle('set', !!a);
+  $('areaNav').innerHTML = a ? `<button data-nav="${a.country.id}" title="${esc(a.country.name)}">${esc(a.country.id.toUpperCase())}</button><span>›</span><button data-nav="${a.country.id},${a.state.id}" title="${esc(a.state.name)}">${esc(a.state.id.toUpperCase())}</button><span>›</span><button class="cur" data-nav="area" title="Zoom to ${esc(a.name)}">${esc(a.name)}</button>`
+    : `<button class="cur" data-nav="">Choose an area</button>`;
+  $('areaBtnTxt').textContent = a ? a.state.id.toUpperCase() : 'Area';
+  $('areaBtn').title = a ? `Area: ${a.name}, ${a.state.name}` : 'Choose an area';
 }
 const fly = b => map.fitBounds(b, {padding:60, duration:1400});
-$('areaCrumbs').onclick = e => { const b = e.target.closest('[data-path]'); if (!b) return; areaPath = b.dataset.path ? b.dataset.path.split(',') : [];
-  const c = REGIONS.find(r => r.id === areaPath[0]), st = c && c.states.find(s => s.id === areaPath[1]); if (st || c) fly((st || c).bounds); renderArea(); };
-$('areaList').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.c) { areaPath = [b.dataset.c]; fly(REGIONS.find(r => r.id === b.dataset.c).bounds); }
-  else if (b.dataset.s) { areaPath = [areaPath[0], b.dataset.s]; fly(REGIONS.find(r => r.id === areaPath[0]).states.find(s => s.id === b.dataset.s).bounds); }
-  else if (b.dataset.a) return selectArea(b.dataset.a);
-  else if (b.hasAttribute('data-clear')) return selectArea(null);
-  else if (b.dataset.meta) { openMeta = openMeta === b.dataset.meta ? null : b.dataset.meta; if (openMeta && AREAS[openMeta].surveys.includes('pg2016')) loadPG(); }
+function goPath(path, flyTo = true){
+  areaPath = path.length < AREA_ROOT.length ? AREA_ROOT.slice() : path; areaQ = ''; $('areaQ').value = '';
+  const {c, st} = levelOf(path); if (flyTo && (st || c)) fly((st || c).bounds);
   renderArea();
-};
+}
+function openArea(path){
+  // open (and pad the map for) the panel before flying, so the padding change doesn't stop the flight
+  if (!$('drawer').hidden) closeDrawer();
+  closeQual(); closeUser();
+  $('areaPanel').hidden = false; $('areaBtn').setAttribute('aria-expanded', true); pad();
+  if (path) goPath(path); else renderArea();
+}
+function closeArea(quiet){
+  if ($('areaPanel').hidden) return;
+  $('areaPanel').hidden = true; $('areaBtn').setAttribute('aria-expanded', false); if (!quiet) pad();
+}
+$('areaBtn').onclick = () => $('areaPanel').hidden ? openArea() : closeArea();
+$('aClose').onclick = () => closeArea();
+$('aUp').onclick = () => goPath(areaPath.slice(0, -1));
+$('areaQ').oninput = e => { areaQ = e.target.value.trim(); renderArea(); };
+$('areaNav').onclick = e => { const b = e.target.closest('[data-nav]'); if (!b) return;
+  if (b.dataset.nav === 'area') { closeArea(); fly(AREAS[S.area].bounds); return; }
+  const path = b.dataset.nav ? b.dataset.nav.split(',') : null;
+  if (!$('areaPanel').hidden && path && path.join() === areaPath.join()) { closeArea(); return; }
+  openArea(path || undefined); };
+$('areaPanel').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !$('areaPanel').querySelector('.dbody').contains(b)) return;
+  if (b.dataset.c) goPath([b.dataset.c]);
+  else if (b.dataset.s) goPath([b.dataset.sc, b.dataset.s]);
+  else if (b.dataset.a) selectArea(b.dataset.a);
+  else if (b.hasAttribute('data-clear')) selectArea(null);
+  else if (b.hasAttribute('data-goto')) { const a = AREAS[S.area]; areaPath = [a.country.id, a.state.id]; closeArea(); fly(a.bounds); }
+  else if (b.hasAttribute('data-zoom')) { if (innerWidth < 700) closeArea(); fly(AREAS[S.area].bounds); }
+  else if (b.dataset.meta) { openMeta = openMeta === b.dataset.meta ? null : b.dataset.meta; if (openMeta && AREAS[openMeta].surveys.includes('pg2016')) loadPG(); renderArea(); }
+});
 function selectArea(id){
   S.area = id; save();
-  if (id) { const a = AREAS[id]; if (innerWidth < 700) closeDrawer(); fly(a.bounds); if (a.surveys.includes('pg2016')) loadPG(); }
+  if (id) { const a = AREAS[id]; areaPath = [a.country.id, a.state.id]; areaQ = ''; $('areaQ').value = ''; closeArea(); fly(a.bounds); if (a.surveys.includes('pg2016')) loadPG(); }
   else { S.t3d = false; applyTerrain(); }
   applySurveys(); paint(); renderArea(); showCoords();
 }
@@ -1329,9 +1404,9 @@ $('quality').addEventListener('input', e => { const n = e.target.dataset.n; if (
 function closeQual(){ $('qualPop').hidden = true; $('qualBtn').setAttribute('aria-expanded', false); }
 $('qualBtn').onclick = () => {
   if (!$('qualPop').hidden) return closeQual();
-  const r = $('qualBtn').getBoundingClientRect(), dOpen = !$('drawer').hidden && innerWidth >= 700;
+  const r = $('qualBtn').getBoundingClientRect(), dOpen = (!$('drawer').hidden || !$('areaPanel').hidden) && innerWidth >= 700;
   if (innerWidth < 700) Object.assign($('qualPop').style, {left:'12px', top:(r.bottom + 8) + 'px'});
-  else Object.assign($('qualPop').style, {top:r.top + 'px', left:(dOpen ? $('drawer').getBoundingClientRect().right + 8 : r.right + 8) + 'px'});
+  else Object.assign($('qualPop').style, {top:r.top + 'px', left:(dOpen ? $($('drawer').hidden ? 'areaPanel' : 'drawer').getBoundingClientRect().right + 8 : r.right + 8) + 'px'});
   $('qualPop').hidden = false; $('qualBtn').setAttribute('aria-expanded', true); closeUser();
 };
 renderQuality();
@@ -2155,6 +2230,7 @@ function setPlan(on){
   if (on) {
     if (mode !== 'pan') setMode('pan');
     if (!$('drawer').hidden) closeDrawer();
+    closeArea();
     $('qualPop').hidden = true; $('profPanel').hidden = true; if (popup) popup.remove();
     renderTimeline(); loadWx();
   } else {
@@ -2196,14 +2272,14 @@ drop.addEventListener('drop', e => e.dataTransfer.files[0] && runJob(e.dataTrans
 /* ---------- start ---------- */
 function pad(){
   const wide = innerWidth >= 700;
-  const left = wide ? ($('drawer').hidden ? 70 : 436) : 0;
-  document.documentElement.style.setProperty('--padL', (wide && !$('drawer').hidden ? 430 : 0) + 'px');
+  const panel = !$('drawer').hidden || !$('areaPanel').hidden, left = wide ? (panel ? 436 : 70) : 0;
+  document.documentElement.style.setProperty('--padL', (wide && panel ? 430 : 0) + 'px');
   const cur = map.getPadding();
   if (cur.left !== left || cur.right !== (wide ? 70 : 0)) map.setPadding({top:0, bottom:0, left, right: wide ? 70 : 0});
 }
 setMini(S.mini); setPlan(S.plan); setCoords(S.coords); applyTerrain(); renderQualBtn(); renderArea();
 if (S.area) { if (AREAS[S.area].surveys.includes('pg2016')) loadPG(); }
-else if (!S.plan) openDrawer('area');
+else if (!S.plan) openArea();
 pad();
 addEventListener('resize', () => { pad(); if (!$('mini').hidden) placeMini(); if (S.plan) { drawWx(); renderTimeline(); } if (!$('tideX').hidden) drawTideX(); });
 // the tide card and the map attribution sit above the timeline, whose height changes with the layout
