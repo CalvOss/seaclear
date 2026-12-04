@@ -20,6 +20,7 @@ Seabed depth maps for fishing and diving, built on Mapbox GL JS.
 - Bathymetry quick toggles: in Bathymetry mode a small card under the quality pill holds Survey (shaded, hatched survey areas), Depth (survey depth colours) and Contours. They follow the zoom by default (`AUTO_Z` in `scripts/src.html`): survey areas below zoom 13, depth colours from zoom 8, contours from zoom 13. Tapping one, or its switch under Map layers, keeps it the way you set it (the gold dot goes); AUTO hands all three back to the zoom.
 - Sea marks: an optional OpenSeaMap overlay (buoys, beacons, lights, wrecks) under Map layers > Reference layers, from zoom 9. Tiles are CC BY-SA, credited in the map attribution.
 - Survey bathymetry only shows once an area is chosen. Areas are presets in `REGIONS` and surveys in `SURVEYS` in `scripts/src.html`; add entries there to extend them.
+- Shipwrecks: the Shipwrecks toggle under Map layers (on by default, Bathymetry mode only) shows the WA Museum shipwreck database (WAM-022, about 950 located wrecks, CC BY 4.0). The page reads it live from the open SLIP map service (`People_and_Society/MapServer/11`) in one request, clusters it below zoom 10, labels names from zoom 11, rings protected wrecks in red, and opens a details card on tap. Positions and depths are the museum's and can be approximate.
 - Marine parks: set `MARINE_PARKS` in `scripts/src.html` once a boundary tileset exists.
 
 Survey quality stars come from grid resolution: 5 m or better 5 stars, 5 to 10 m 4, 10 to 30 m 3, 30 to 50 m 2, coarser than 50 m 1.
