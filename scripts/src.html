@@ -28,12 +28,6 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 /* left: brand bar, rail, quality pill */
 #brand{position:fixed;z-index:6;top:12px;left:12px;height:50px;display:flex;align-items:center;gap:4px;padding:0 10px 0 5px;max-width:calc(100vw - 90px)}
 #brand h1{font-size:19px;letter-spacing:-.02em;font-weight:800;margin:0 6px 0 2px;white-space:nowrap}
-/* area breadcrumb in the brand bar: each step is a button (country, state, area) */
-#areaNav{display:flex;align-items:center;gap:1px;background:var(--paper2);border-radius:999px;padding:2px;font-size:13px;font-weight:600;white-space:nowrap;max-width:340px;overflow:hidden}
-#areaNav button{border:0;background:none;border-radius:999px;padding:3px 9px;cursor:pointer;color:var(--muted);font-weight:600;overflow:hidden;text-overflow:ellipsis;max-width:200px}
-#areaNav button:hover{background:var(--paper);color:var(--ink)}
-#areaNav button.cur{color:var(--ink)}
-#areaNav span{color:var(--muted);flex:none}
 /* area button: its own card above the rail */
 #areaBtn{width:52px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px 5px;cursor:pointer;font-size:10.5px;font-weight:800;line-height:1.1;white-space:nowrap;color:var(--ink);overflow:hidden}
 #areaBtn svg{color:var(--sea)}
@@ -205,7 +199,7 @@ dd a{color:var(--sea)}
 #modeBar button[aria-pressed=true]{background:var(--sea);color:#fff}
 /* weather mode swaps the depth tools for the weather tools */
 body.wxmode #leftcol,body.wxmode #cfgBtn,body.wxmode #coords,body.wxmode #mini,body.wxmode #profPanel,body.wxmode #qualPop,
-body.wxmode #t3d,body.wxmode #tools [data-mode],body.wxmode #tCoords,body.wxmode #tMini,body.wxmode #tools hr,body.wxmode #areaNav,body.wxmode #areaPanel{display:none!important}
+body.wxmode #t3d,body.wxmode #tools [data-mode],body.wxmode #tCoords,body.wxmode #tMini,body.wxmode #tools hr,body.wxmode #areaPanel{display:none!important}
 body.wxmode .mapboxgl-ctrl-bottom-left,body.wxmode .mapboxgl-ctrl-bottom-right{bottom:calc(var(--tlH,70px) + 18px + env(safe-area-inset-bottom,0px))}
 #wxTools{display:flex;flex-direction:column;align-items:center;padding:4px;gap:2px;width:58px}
 #wxTools[hidden]{display:none}
@@ -303,7 +297,7 @@ body.wxmode .mapboxgl-ctrl-bottom-left,body.wxmode .mapboxgl-ctrl-bottom-right{b
 .tx-day div{display:grid;grid-template-columns:16px 48px 1fr;font-variant-numeric:tabular-nums}
 .tx-day .hi{color:var(--sea)}.tx-day .lo{color:var(--mag)}
 @media (max-width:699px){
-  #brand{padding:0 4px}#brand h1{display:none}#areaNav{display:none}
+  #brand{padding:0 4px}#brand h1{display:none}
   #modeBar{left:70px;right:72px;transform:none}
   #modeBar button{flex:1;justify-content:center;padding:0 6px;font-size:14px}
   #modeBar button span{overflow:hidden;text-overflow:ellipsis}
@@ -385,7 +379,6 @@ th{color:var(--muted);font-weight:600}
 <header id="brand" class="card">
   <button class="ib" id="menuBtn" aria-label="Menu" title="Menu" data-view="menu"><svg class="i"><use href="#i-menu"/></svg></button>
   <h1>SeaClear</h1>
-  <nav id="areaNav" aria-label="Current area"></nav>
 </header>
 <div id="leftcol">
   <button id="areaBtn" class="card" aria-expanded="false" aria-controls="areaPanel" title="Choose an area"><svg class="i"><use href="#i-pin"/></svg><span id="areaBtnTxt">Area</span></button>
@@ -549,6 +542,7 @@ th{color:var(--muted);font-weight:600}
 
 <aside id="userPanel" class="card" hidden role="dialog" aria-label="Account">
   <div class="row" style="align-items:flex-start;min-height:0"><h2>Account</h2><button class="ib" id="userClose" aria-label="Close account" style="width:32px;height:32px"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <a class="btn sso" id="homeLink" href="./" style="text-decoration:none;color:var(--ink);margin:10px 0 4px"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>SeaClear home page</a>
   <p class="hint">Sign-in is coming soon. SeaClear will be a subscription service; accounts and billing switch on once identity and payments are set up.</p>
   <button class="btn sso" data-sso="Google"><svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.6a4.8 4.8 0 0 1-2.1 3.1v2.6h3.4c2-1.8 3.1-4.5 3.1-7.5z"/><path fill="#34A853" d="M12 22c2.8 0 5.2-.9 6.9-2.5l-3.4-2.6c-.9.6-2.1 1-3.5 1-2.7 0-5-1.8-5.8-4.3H2.7v2.7A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.2 13.6a6 6 0 0 1 0-3.8V7.1H2.7a10 10 0 0 0 0 9.2z"/><path fill="#EA4335" d="M12 6c1.5 0 2.9.5 4 1.5l3-3A10 10 0 0 0 2.7 7.1l3.5 2.7C7 7.8 9.3 6 12 6z"/></svg>Continue with Google</button>
   <button class="btn sso" data-sso="Microsoft"><svg viewBox="0 0 24 24"><path fill="#F25022" d="M3 3h8.5v8.5H3z"/><path fill="#7FBA00" d="M12.5 3H21v8.5h-8.5z"/><path fill="#00A4EF" d="M3 12.5h8.5V21H3z"/><path fill="#FFB900" d="M12.5 12.5H21V21h-8.5z"/></svg>Continue with Outlook / Microsoft</button>
@@ -1489,11 +1483,9 @@ function renderArea(){
   $('areaList').innerHTML = html;
   renderAreaNav();
 }
-// brand-bar breadcrumb: Australia › WA › Mid West (Horrocks); each step opens the panel at that level
+// the pin card shows the chosen area's state
 function renderAreaNav(){
   const a = S.area && AREAS[S.area];
-  $('areaNav').innerHTML = a ? `<button data-nav="${a.country.id}" title="${esc(a.country.name)}">${esc(a.country.id.toUpperCase())}</button><span>›</span><button data-nav="${a.country.id},${a.state.id}" title="${esc(a.state.name)}">${esc(a.state.id.toUpperCase())}</button><span>›</span><button class="cur" data-nav="area" title="Zoom to ${esc(a.name)}">${esc(a.name)}</button>`
-    : `<button class="cur" data-nav="">Choose an area</button>`;
   $('areaBtnTxt').textContent = a ? a.state.id.toUpperCase() : 'Area';
   $('areaBtn').title = a ? `Area: ${a.name}, ${a.state.name}` : 'Choose an area';
 }
@@ -1518,11 +1510,6 @@ $('areaBtn').onclick = () => $('areaPanel').hidden ? openArea() : closeArea();
 $('aClose').onclick = () => closeArea();
 $('aUp').onclick = () => goPath(areaPath.slice(0, -1));
 $('areaQ').oninput = e => { areaQ = e.target.value.trim(); renderArea(); };
-$('areaNav').onclick = e => { const b = e.target.closest('[data-nav]'); if (!b) return;
-  if (b.dataset.nav === 'area') { closeArea(); fly(AREAS[S.area].bounds); return; }
-  const path = b.dataset.nav ? b.dataset.nav.split(',') : null;
-  if (!$('areaPanel').hidden && path && path.join() === areaPath.join()) { closeArea(); return; }
-  openArea(path || undefined); };
 $('areaPanel').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !$('areaPanel').querySelector('.dbody').contains(b)) return;
   if (b.dataset.c) goPath([b.dataset.c]);
