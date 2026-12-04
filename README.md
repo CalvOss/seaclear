@@ -18,6 +18,7 @@ Seabed depth maps for fishing and diving, built on Mapbox GL JS.
 - PG2016 is drawn at its native 5 m with nearest-neighbour resampling, so each survey cell shows as a square as in QGIS. The grid is split into 1024 px canvases so it stays inside phone texture limits.
 - 3D: a see-through sea surface sits at 0 m (the survey datum) so the seabed can be judged against the water line. Toggle and opacity are under Map configuration > 3D seabed.
 - Survey bathymetry only shows once an area is chosen. Areas are presets in `REGIONS` and surveys in `SURVEYS` in `scripts/src.html`; add entries there to extend them.
+- Shipwrecks: the Shipwrecks toggle under Map layers (on by default, Bathymetry mode only) shows the WA Museum shipwreck database (WAM-022, about 950 located wrecks, CC BY 4.0). The page reads it live from the open SLIP map service (`People_and_Society/MapServer/11`) in one request, clusters it below zoom 10, labels names from zoom 11, rings protected wrecks in red, and opens a details card on tap. Positions and depths are the museum's and can be approximate.
 - Marine parks: set `MARINE_PARKS` in `scripts/src.html` once a boundary tileset exists.
 
 Survey quality stars come from grid resolution: 5 m or better 5 stars, 5 to 10 m 4, 10 to 30 m 3, 30 to 50 m 2, coarser than 50 m 1.

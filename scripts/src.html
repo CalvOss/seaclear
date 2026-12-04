@@ -397,6 +397,7 @@ th{color:var(--muted);font-weight:600}
       <div class="lrow"><label for="labelsOn">Labels</label><input class="sw" type="checkbox" id="labelsOn"></div>
       <div class="lrow"><label for="roadsOn">Roads</label><input class="sw" type="checkbox" id="roadsOn"></div>
       <div class="lrow"><label for="bndOn">Boundaries</label><input class="sw" type="checkbox" id="bndOn"></div>
+      <div class="lrow"><label for="wrecksOn">Shipwrecks<small id="wrecksNote">WA Museum shipwreck database</small></label><input class="sw" type="checkbox" id="wrecksOn"></div>
       <div class="lrow"><label for="parksOn">Marine parks<small id="parksNote">Coming soon: no boundary source yet</small></label><input class="sw" type="checkbox" id="parksOn" disabled></div>
     </section>
 
@@ -644,6 +645,14 @@ const HOSTED = /*HOSTED*/[];
 const STATE_VECTORS = ['calvoss.wa-bathy-vectors', 'calvoss.nt-bathy-vectors'];
 // Marine park boundaries: no source yet. Set to {url:'mapbox://<tileset>', layer:'<source-layer>'} to switch the toggle on.
 const MARINE_PARKS = null;
+// Shipwrecks: WA Museum "Shipwrecks - Live Sync Beta (WAM-022)", CC BY 4.0, read live from the open SLIP map service
+// (layer 11, about 950 points, one request) the first time the layer is shown, so new finds appear without a rebuild.
+const SHIPWRECKS = {
+  url:'https://public-services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/People_and_Society/MapServer/11/query?' + new URLSearchParams({
+    where:'1=1', outSR:'4326', f:'geojson', resultRecordCount:'5000',
+    outFields:'objectid,name,type_of_si,rig,constucti,when_lost,when_built,where_lost,region,protected,sinking,tona,length,min_depth,max_depth,position,url'}),
+  attribution:'Shipwrecks © <a href="https://catalogue.data.wa.gov.au/dataset/shipwrecks-live-sync-beta-wam-022" target="_blank" rel="noopener">WA Museum</a> (CC BY 4.0)'
+};
 const LAND = [[0,'#efe6bf'],[3,'#d3dca0'],[15,'#9cbf73'],[50,'#6f9152'],[125,'#8b6b48']];
 const BASEMAPS = {
   bathy:    {name:'Bathymetry', note:'Ocean depth bands', sw:'linear-gradient(180deg,#eceff0 38%,#a9d6f0 38%,#4b97d1 70%,#163f7a)'},
@@ -653,7 +662,7 @@ const BASEMAPS = {
 };
 const DEFAULTS = {v:2, ramp:'dive', stops:BASES.dive.stops.map(s=>s.slice()), dmin:0, dmax:34, banded:true, band:1,
   opacity:1, bathy:true, land:false, hs:true, hsK:.6, contours:true, interval:1, labels:true, t3d:false, exag:4, sea:true, seaA:.35,
-  base:'bathy', theme:'auto', ocean:true, refLabels:true, roads:true, bounds:true, outlines:true, parks:false,
+  base:'bathy', theme:'auto', ocean:true, refLabels:true, roads:true, bounds:true, outlines:true, parks:false, wrecks:true,
   stars:{1:true,2:true,3:true,4:true,5:true}, mini:innerWidth >= 700, miniPos:null, plan:false, wxLayer:'wind', units:{wind:'kn', wave:'m', cur:'kn'}, coords:false, area:null};
 const KEEP = Object.keys(DEFAULTS).filter(k => k !== 't3d');
 const S = JSON.parse(JSON.stringify(DEFAULTS));
@@ -667,7 +676,7 @@ let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => st
 
 let meta, W, H, Z, valid, M0, M1, offline = false, shadeV, pgLoading = null, chunks = null;
 let profPts = [], prof = null, measPts = [], mode = 'pan', styleReady = false, baseVis = {};
-const OWN = new Set(['bathy','dem3d','shade','contours','prof','measure','ocean','parks']);
+const OWN = new Set(['bathy','dem3d','shade','contours','prof','measure','ocean','parks','wrecks']);
 HOSTED.forEach(r => OWN.add(r.id));
 
 /* ---------- survey visibility ---------- */
@@ -877,6 +886,56 @@ function addParks(){
   map.addLayer({id:'parks-fill', type:'fill', source:'parks', 'source-layer':MARINE_PARKS.layer, layout:{visibility:vis}, paint:{'fill-color':'#1fa37a', 'fill-opacity':.12}}, firstSymbol());
   map.addLayer({id:'parks-line', type:'line', source:'parks', 'source-layer':MARINE_PARKS.layer, layout:{visibility:vis}, paint:{'line-color':'#1fa37a', 'line-width':1.6, 'line-dasharray':[3,2]}}, firstSymbol());
 }
+// The wreck list is fetched once per page load and kept for base map changes. Blank fields come back as ' '.
+let wrecksData = null, wrecksReq = null;
+function loadWrecks(){
+  if (!wrecksReq) wrecksReq = fetch(SHIPWRECKS.url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => {
+    if (!j || !Array.isArray(j.features)) throw new Error((j && j.error && j.error.message) || 'unexpected reply');
+    j.features = j.features.filter(f => f.geometry && f.geometry.coordinates);
+    j.features.forEach(f => { const p = f.properties || {}; for (const k in p) if (typeof p[k] === 'string') { p[k] = p[k].trim(); if (!p[k]) delete p[k]; } f.properties = p; });
+    wrecksData = j; $('wrecksNote').textContent = `${j.features.length} WA wrecks, WA Museum`; addWrecks();
+  }).catch(err => { wrecksReq = null; $('wrecksNote').textContent = 'Could not load wrecks (' + err.message + '). Toggle to retry.'; });
+  return wrecksReq;
+}
+function addWrecks(){
+  if (!styleReady || !wrecksData || map.getSource('wrecks')) return;
+  const b = map.getLayer('prof-line') ? 'prof-line' : undefined;
+  const v = S.wrecks && !S.plan ? 'visible' : 'none', PROT = ['match', ['slice', ['coalesce', ['get','protected'], ''], 0, 9], 'Protected', true, false];
+  map.addSource('wrecks', {type:'geojson', data:wrecksData, attribution:SHIPWRECKS.attribution, cluster:true, clusterMaxZoom:9, clusterRadius:40});
+  map.addLayer({id:'wrecks-cluster', type:'circle', source:'wrecks', filter:['has','point_count'], layout:{visibility:v},
+    paint:{'circle-color':'rgba(242,177,52,0.85)', 'circle-stroke-color':'#3a2a06', 'circle-stroke-width':1.2,
+      'circle-radius':['step',['get','point_count'],11,10,14,50,18,200,23]}}, b);
+  if (!offline) map.addLayer({id:'wrecks-count', type:'symbol', source:'wrecks', filter:['has','point_count'], layout:{visibility:v,
+    'text-field':['get','point_count_abbreviated'], 'text-size':11, 'text-font':['DIN Pro Bold','Arial Unicode MS Bold'], 'text-allow-overlap':true},
+    paint:{'text-color':'#2a1d02'}}, b);
+  map.addLayer({id:'wrecks', type:'circle', source:'wrecks', filter:['!',['has','point_count']], layout:{visibility:v},
+    paint:{'circle-color':'#f2b134', 'circle-radius':['interpolate',['linear'],['zoom'],6,4,12,6,16,8],
+      'circle-stroke-color':['case', PROT, '#c62a3c', '#3a2a06'], 'circle-stroke-width':['case', PROT, 2.4, 1.4]}}, b);
+  if (!offline) map.addLayer({id:'wrecks-label', type:'symbol', source:'wrecks', minzoom:11, filter:['!',['has','point_count']], layout:{visibility:v,
+    'text-field':['get','name'], 'text-size':12, 'text-font':['DIN Pro Medium','Arial Unicode MS Regular'], 'text-offset':[0,1.1], 'text-anchor':'top', 'text-optional':true},
+    paint:{'text-color':'#ffe3a3', 'text-halo-color':'#2a1d02', 'text-halo-width':1.4}}, b);
+}
+const WRECK_LAYERS = ['wrecks-cluster','wrecks-count','wrecks','wrecks-label'];
+function applyWrecks(){
+  const on = S.wrecks && !S.plan;
+  if (on && !wrecksData) loadWrecks();
+  WRECK_LAYERS.forEach(id => vis(id, on));
+}
+function wreckHtml(p){
+  const d = Math.max(+p.min_depth || 0, +p.max_depth || 0), rows = [];
+  const kind = [p.type_of_si, p.constucti && p.constucti.toLowerCase(), p.rig && p.rig.toLowerCase()].filter(Boolean).join(', ');
+  if (kind) rows.push(['Type', esc(kind)]);
+  if (p.when_lost) rows.push(['Lost', esc(p.when_lost) + (p.sinking ? ` · ${esc(p.sinking)}` : '')]);
+  if (p.where_lost) rows.push(['Where', esc(p.where_lost)]);
+  if (+p.tona || +p.length) rows.push(['Size', [+p.tona ? `${Math.round(+p.tona)} t` : '', +p.length ? `${+p.length} m long` : ''].filter(Boolean).join(' · ')]);
+  if (d) rows.push(['Depth', `about ${d} m`]);
+  if (p.position) rows.push(['Position', esc(p.position)]);
+  let html = `<b style="font-size:15px">${esc(p.name || 'Unnamed wreck')}</b><table style="border-collapse:collapse;margin-top:4px;font-size:13px">`
+    + rows.map(([k,v]) => `<tr><td style="color:var(--muted);padding:1px 8px 1px 0;vertical-align:top">${k}</td><td>${v}</td></tr>`).join('') + '</table>';
+  if (/^protected/i.test(p.protected || '')) html += `<p style="margin:6px 0 0;color:#c62a3c;font-size:12.5px"><b>${esc(p.protected)}.</b> Look, don't touch: disturbing or removing anything needs a permit.</p>`;
+  if (/^https?:\/\//.test(p.url || '')) html += `<p style="margin:6px 0 0"><a href="${esc(p.url)}" target="_blank" rel="noopener">WA Museum record</a></p>`;
+  return html;
+}
 const QMATCH = ['match', starExpr, 5,QCOL[5], 4,QCOL[4], 3,QCOL[3], 2,QCOL[2], QCOL[1]];
 function addOverlays(){
   const sym = firstSymbol();
@@ -923,7 +982,7 @@ function addPG(){
   map.addSource('dem3d', {type:'raster-dem', tiles:[DATA + 'dem/{z}/{x}/{y}.png'], tileSize:256, minzoom:meta.dem_zoom[0], maxzoom:meta.dem_zoom[1], encoding:'mapbox', bounds:meta.bounds});
   applySurveys(); applyTerrain(); paint();
 }
-map.on('style.load', () => { clearTimeout(styleTimer); styleReady = true; restyleBase(); addOcean(); addParks(); applyBaseToggles(); addOverlays(); });
+map.on('style.load', () => { clearTimeout(styleTimer); styleReady = true; restyleBase(); addOcean(); addParks(); applyBaseToggles(); addOverlays(); addWrecks(); });
 
 const vis = (layer, on) => map.getLayer(layer) && map.setLayoutProperty(layer, 'visibility', on ? 'visible' : 'none');
 function applySurveys(){
@@ -1046,6 +1105,19 @@ map.on('click', e => {
   if (mode === 'profile') { profPts.push(pt); updateDraw(); return; }
   if (mode === 'measure') { measPts.push(pt); updateMeasure(); return; }
   if (S.plan) { setWxPin(pt); inspectAt(pt); return; }
+  const wl = ['wrecks','wrecks-cluster'].filter(id => map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none');
+  const wf = wl.length ? map.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], {layers:wl}) : [];
+  if (wf.length) {
+    const f = wf.find(x => x.layer.id === 'wrecks') || wf[0];
+    if (popup) popup.remove();
+    if (f.properties.point_count) {
+      map.getSource('wrecks').getClusterExpansionZoom(f.properties.cluster_id, (err, z) => { if (!err) map.easeTo({center:f.geometry.coordinates, zoom:z + 0.5}); });
+      return;
+    }
+    const el = document.createElement('div'); el.innerHTML = wreckHtml(f.properties);
+    popup = new mapboxgl.Popup({closeButton:false, offset:10, maxWidth:'300px'}).setLngLat(f.geometry.coordinates).setDOMContent(el).addTo(map);
+    return;
+  }
   showCoords(e.lngLat);
   const h = depthAt(e.lngLat.lng, e.lngLat.lat);
   if (popup) popup.remove();
@@ -1298,6 +1370,7 @@ bind('oceanOn', 'ocean', () => ['ocean','ocean-lines','ocean-labels'].forEach(id
 bind('labelsOn', 'refLabels', applyBaseToggles);
 bind('roadsOn', 'roads', applyBaseToggles);
 bind('bndOn', 'bounds', applyBaseToggles);
+bind('wrecksOn', 'wrecks', applyWrecks);
 bind('parksOn', 'parks', () => ['parks-fill','parks-line'].forEach(id => vis(id, S.parks)));
 if (MARINE_PARKS) { $('parksOn').disabled = false; $('parksNote').textContent = 'Marine protected areas'; } else $('parksOn').checked = false;
 
@@ -2155,7 +2228,7 @@ function setPlan(on){
   } else {
     wxReq++; placeWxMarker(); setPlay(false); insp = null; $('unitPop').hidden = true; $('tideX').hidden = true;
   }
-  setMini(S.mini);
+  setMini(S.mini); applyWrecks();
   applyWind(); renderInspect();
 }
 $('modeBar').querySelectorAll('button').forEach(b => b.onclick = () => setPlan(b.dataset.m === 'wx'));
