@@ -349,14 +349,18 @@ const SPECIES={
     if(x<.03&&y<-.02)return LIP;return mix3(WHITE,RED,m)},
   fin:(f,s,v)=>f==='caudal'?(s<.07||s>.56?RED:WHITE):f==='anal'?(s<.22?RED:[.7,.82,1]):f==='dorsal'?(s<.58||v<.35?RED:WHITE):RED,spots:0},
  trout:{scale:2.5,
-  prof:[[0,-.004,-.042,.046],[.03,.03,-.07,.058],[.08,.072,-.098,.07],[.15,.11,-.125,.084],[.25,.145,-.145,.09],[.35,.163,-.152,.09],[.45,.165,-.148,.086],[.55,.152,-.132,.078],[.65,.122,-.106,.064],[.72,.094,-.08,.05],[.78,.074,-.064,.036],[.84,.066,-.056,.028]],
-  eye:{x:.09,f:.8,r:.022,iris:[1,.42,.1],ring:[.6,.9,1]},
-  jaws:[[[-.004,-.012],[.135,-.04]],[[-.016,-.03],[.135,-.05]]],gill:.27,teeth:1,gape:1,lip:[1,.62,.45],
-  fins:{dorsal:{x:[.3,.76],edge:[[.31,.195],[.33,.22],[.36,.205],[.39,.225],[.42,.205],[.45,.225],[.48,.21],[.52,.23],[.57,.27],[.64,.285],[.71,.26],[.76,.2],[.785,.1]]},
-   anal:{x:[.6,.76],edge:[[.62,-.18],[.67,-.24],[.74,-.23],[.785,-.1]]},
-   caudal:{edge:[[.975,.17],[1.0,.135],[.99,0],[1.0,-.125],[.975,-.16]]},
-   pect:{base:[[.2,-.035],[.21,-.09]],edge:[[.26,-.005],[.32,-.035],[.355,-.085],[.32,-.13],[.25,-.135]]},
-   pelv:{base:[[.25,-.145],[.28,-.15]],edge:[[.3,-.2],[.37,-.24],[.33,-.19]]}},
+  // proportions traced from the barcheek coral trout reference: slimmer body (depth ~ SL/3.2), pointed head with a protruding lower jaw,
+  // eye set back and high over the rear of the long maxilla, low notched spiny dorsal, rounded soft dorsal/anal, big rounded pectoral
+  prof:[[0,.006,-.006,.008],[.012,.026,-.02,.026],[.03,.044,-.032,.036],[.079,.085,-.056,.057],[.15,.108,-.079,.073],[.238,.132,-.104,.08],[.314,.145,-.115,.083],[.413,.147,-.119,.078],[.53,.133,-.115,.07],[.648,.104,-.1,.056],[.754,.074,-.078,.04],[.84,.064,-.067,.028]],
+  eye:{x:.122,f:.8,r:.02,iris:[1,.5,.12],ring:[.6,.9,1]},
+  jaws:[[[.014,.012],[.128,-.036]],[[-.004,0],[.112,-.045]]],gill:.275,teeth:1,gape:1,lip:[1,.62,.45],
+  gapeLine:x=>.0085-.41*x,
+  teethAt:[[.022,.009,-.005,1],[.033,.005,-.009,1],[.006,-.003,.008,0],[.017,-.008,.003,0]],
+  fins:{dorsal:{x:[.32,.78],edge:[[.33,.165],[.345,.19],[.365,.17],[.39,.193],[.415,.173],[.44,.195],[.465,.178],[.5,.19],[.56,.195],[.62,.185],[.68,.165],[.73,.135],[.77,.1],[.79,.072]]},
+   anal:{x:[.61,.75],edge:[[.62,-.12],[.66,-.155],[.71,-.165],[.75,-.14],[.775,-.088]]},
+   caudal:{edge:[[.975,.13],[1.0,.115],[.978,0],[1.0,-.105],[.975,-.12]]},
+   pect:{base:[[.272,.022],[.268,-.05]],edge:[[.31,.036],[.362,.042],[.392,-.008],[.365,-.056],[.31,-.062]]},
+   pelv:{base:[[.25,-.098],[.29,-.108]],edge:[[.31,-.15],[.36,-.178],[.335,-.15]]}},
   body:(x,y)=>mix3([1,.34,.1],[.7,.12,.06],clamp(y*5+.1,0,.85)),
   fin:(f,s,v)=>f==='caudal'&&v>.93?BLUE:ORANGE,spots:1}
 };
@@ -395,8 +399,20 @@ function buildFish(S){
     [[S.gill,1],[S.gill-.055,.82]].forEach(([gx,k])=>{let q=null;for(let i=0;i<=24;i++){const a=-1.25+2.3*i/24,[tp,bt]=pf(gx),m=(tp+bt)/2,h=(tp-bt)/2*.92*k,y=m+Math.sin(a)*h,x=gx-.05*k*Math.cos(a)**2+.02,p=[x,y,s*sz(x,y)];if(q)seg(q,p,det);q=p}});
     // thick lips: two lines per jaw
     S.jaws.forEach(([m0,m1],k)=>{for(let l=0;l<(S.gape?3:2);l++){let q=null;for(let i=0;i<=16;i++){const t=i/16,x=lerp(m0[0],m1[0],t),y=lerp(m0[1],m1[1],t)+(k?-1:1)*(.004+l*.008)*Math.sin(Math.PI*Math.min(1,t*1.4)),xc=Math.max(0,x),p=[x,y,s*(sz(xc,y)+.003)];if(q)seg(q,p,l==1?det:(S.lip||LIP));q=p}}});
+    // coral trout mouth: thick, lip-coloured maxilla ending in a broad rounded tip below the eye, a fleshy lower lip, and a dark gape line
+    if(S.gapeLine){const zs=(x,y)=>s*(sz(Math.max(0,x),y)+.004),LC=S.lip,J0=S.jaws[0],J1=S.jaws[1],
+      yu=x=>lerp(J0[0][1],J0[1][1],(x-J0[0][0])/(J0[1][0]-J0[0][0])),yl=x=>lerp(J1[0][1],J1[1][1],(x-J1[0][0])/(J1[1][0]-J1[0][0])),
+      mxTop=x=>lerp(.032,-.004,(x-.016)/.106)+.004*Math.sin(Math.PI*(x-.016)/.106),P3=(x,y)=>[x,y,zs(x,y)];
+      const line=(f,x0,x1,c,n=18)=>{let q=null;for(let i=0;i<=n;i++){const x=lerp(x0,x1,i/n),p=P3(x,f(x));if(q)seg(q,p,c);q=p}};
+      line(mxTop,.016,.122,LC);line(x=>yu(x)+.002,.016,.122,LC);line(x=>mxTop(x)-.005,.03,.118,LC.map(v=>v*.7));
+      {let q=null;for(let i=0;i<=10;i++){const a=-Math.PI/2+Math.PI*i/10,y0=mxTop(.122),y1=yu(.122)+.002,r=(y0-y1)/2,p=P3(.122+Math.cos(a)*.011,(y0+y1)/2-Math.sin(a)*r);if(q)seg(q,p,LC);q=p}}
+      for(let i=0;i<500;i++){const x=.016+rnd()*.114,t=rnd(),hi=x>.122?mxTop(.122):mxTop(x),lo=x>.122?yu(.122)+.002:yu(x)+.002,y=lerp(lo,hi,t);
+        if(x>.122&&Math.hypot((x-.122)/.011,(y-(hi+lo)/2)/((hi-lo)/2))>1)continue;dot(P3(x,y),LC.map(v=>v*(.75+rnd()*.3)))}
+      line(x=>yl(x)-.003,-.004,.112,LC);line(x=>yl(x)-.014,.0,.1,LC);
+      for(let i=0;i<380;i++){const x=-.003+rnd()*.112,y=yl(x)-.003-rnd()*.011*(1-.4*x/.112);dot(P3(x,y),LC.map(v=>v*(.75+rnd()*.3)))}
+      line(x=>(yu(x)+yl(x))/2,.0,.118,[.08,.01,.01],20)}
     if(S.teeth){const tz=(x,y)=>s*(sz(Math.max(0,x),y)+.003);
-      [[.006,-.013,-.027,1],[.017,-.015,-.029,1],[.003,-.033,-.022,0],[.015,-.035,-.025,0]].forEach(([x,a,b,up])=>{const T=up?[1,1,.961]:[1,1,1],w=.0035;
+      S.teethAt.forEach(([x,a,b,up])=>{const T=up?[1,1,.961]:[1,1,1],w=.0035;
         for(let k=0;k<=4;k++){const bx=x-w/2+w*k/4;seg([bx,a,tz(bx,a)],[x,b,tz(x,b)],T)}})}
     const E=S.eye,[tp,bt]=pf(E.x),cy=bt+(tp-bt)*E.f,cz=s*(sz(E.x,cy)+.01),th=.6,ep=(a,r,o=0)=>[E.x+Math.cos(a)*r*Math.cos(th),cy+Math.sin(a)*r,cz+s*(Math.cos(a)*r*Math.sin(th)+o)],ring=(r,c,n=28)=>{for(let j=0;j<n;j++){const a=j/n*6.283,b=(j+1)/n*6.283;seg(ep(a,r),ep(b,r),c)}};
     ring(E.r*1.3,E.ring);ring(E.r*1.18,E.ring);ring(E.r,E.iris);ring(E.r*.6,E.iris);
@@ -430,11 +446,11 @@ function buildFish(S){
     [1,-1].forEach(side=>{placed.length=0;
       for(let k=0,got=0;k<900&&got<95;k++){const x=.2+.62*Math.pow(rnd(),1.25),a=(rnd()*2-1)*1.25;if(placed.some(p=>Math.hypot(p[0]-x,(p[1]-a)*.12)<.02))continue;placed.push([x,a]);got++;
         const r=.0028+Math.pow(rnd(),1.6)*.0055;mark(x,a,side,r,r,0)}
-      for(let k=0;k<20;k++){const x=.035+rnd()*.2,a=-1.05+rnd()*2;if(x<.1&&a>.55)continue;const len=.008+rnd()*.012;mark(x,a,side,len,.0032,(rnd()-.5)*1.1+(x>.15?.25:0))}
-      for(let k=0;k<10;k++){const x=.03+rnd()*.17,a=-1+rnd()*1.9,r=.0025+rnd()*.002;mark(x,a,side,r,r,0)}})}
+      for(let k=0;k<20;k++){const x=.035+rnd()*.2,a=-1.05+rnd()*2;if(x<.14&&a<-.05)continue;if(Math.abs(x-S.eye.x)<.035&&a>.4)continue;const len=.008+rnd()*.012;mark(x,a,side,len,.0032,(rnd()-.5)*1.1+(x>.15?.25:0))}
+      for(let k=0;k<10;k++){const x=.03+rnd()*.17,a=-1+rnd()*1.9,r=.0025+rnd()*.002;if(Math.abs(x-S.eye.x)<.035&&a>.4)continue;mark(x,a,side,r,r,0)}})}
   const U={ph:{value:0},amp:{value:.05},t:{value:0},fl:{value:.3},px:{value:DPR},br:{value:0},gp:{value:0},bd:{value:0}};
   const mat=(pt,a,mode)=>new THREE.ShaderMaterial({transparent:true,depthWrite:mode>0,vertexShader:VS,fragmentShader:FS,uniforms:Object.assign({},U,{pt:{value:pt},a:{value:a},mode:{value:mode}}),polygonOffset:mode>0,polygonOffsetFactor:2,polygonOffsetUnits:2});
-  const geo=(a,c,f)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));g.setAttribute('col',new THREE.Float32BufferAttribute(c,3));g.setAttribute('fw',new THREE.Float32BufferAttribute(f,1));const jw=[];for(let i=0;i<a.length;i+=3){const x=a[i],y=a[i+1];const ci=i;jw.push(S.gape&&x<.15&&y<-.014-.19*x&&!(c[ci]==1&&Math.abs(c[ci+2]-.961)<.0005)?1-Math.max(0,x)/.15:0)}g.setAttribute('jw',new THREE.Float32BufferAttribute(jw,1));return g};
+  const geo=(a,c,f)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));g.setAttribute('col',new THREE.Float32BufferAttribute(c,3));g.setAttribute('fw',new THREE.Float32BufferAttribute(f,1));const jw=[];for(let i=0;i<a.length;i+=3){const x=a[i],y=a[i+1];const ci=i;jw.push(S.gape&&x<.15&&y<S.gapeLine(x)&&!(c[ci]==1&&Math.abs(c[ci+2]-.961)<.0005)?1-Math.max(0,x)/.15:0)}g.setAttribute('jw',new THREE.Float32BufferAttribute(jw,1));return g};
   const fg=geo(FP,FP.map(()=>0),FP.filter((_,i)=>i%3==0).map(()=>0));fg.setIndex(FI);
   const fill=new THREE.Mesh(fg,mat(0,.8,1));fill.renderOrder=1;
   const lines=new THREE.LineSegments(geo(L,LC,LF),mat(0,.95,0));lines.renderOrder=2;
@@ -505,6 +521,12 @@ function cloudOf(img,n){const P=[],C=[],cand=[];for(let y=0;y<128;y+=2)for(let x
 const B=i=>bombies[i];
 const groups=[];
 groups.push({type:'bait',n:Math.round(36*Q),pts:70,sz:[.28,.34],pos:(f,t)=>{const a=f.ph-t*.45*f.sp,r=f.rr+.4*Math.sin(t*.5+f.ph2),c=B(0);return[c[0]+Math.cos(a)*r,2.4+f.y+Math.sin(t*.9+f.ph)*.3,c[1]+Math.sin(a)*r]},init:f=>{f.rr=3.3+rnd()*1.2;f.y=(rnd()-.5)*1.1}});
+// pairs: butterflyfish circling bombies side by side, parrotfish grazing, Moorish idols drifting
+[[3,.18,4.1,1.6],[9,-.2,4.2,1.5],[2,.16,3.4,1.9]].forEach(([bi,w,r,y])=>groups.push({type:'butterfly',n:2,pts:240,sz:[.6,.6],pos:(f,t)=>{const c=B(bi),a=t*w+f.k*.14*Math.sign(w);return[c[0]+Math.cos(a)*r,y+f.k*.18+Math.sin(t*.6)*.25,c[1]+Math.sin(a)*r]},init:(f,i)=>{f.k=i}}));
+// parrotfish grazing slowly round the base of a bombie, stopping to peck
+groups.push({type:'parrot',n:2,pts:280,sz:[.9,1],pos:(f,t)=>{const c=B(6),a=f.ph+(t*.1+Math.sin(t*.5+f.ph)*.35)*(f.k?1:-1);return[c[0]+Math.cos(a)*(3.3+f.k*.5),.7+Math.max(0,Math.sin(t*.5+f.ph))*.4,c[1]+Math.sin(a)*(3.3+f.k*.5)]},init:(f,i)=>{f.k=i}});
+// a pair of Moorish idols drifting round a bombie
+groups.push({type:'idol',n:2,pts:260,sz:[.65,.7],pos:(f,t)=>{const c=B(8),a=t*.14+f.k*.3;return[c[0]+Math.cos(a)*4,2.2+Math.sin(t*.4+f.k)*.3,c[1]+Math.sin(a)*4]},init:(f,i)=>{f.k=i}});
 const fusPath=curve([[-28,5.5,-9],[-10,6.2,-6],[4,5.6,-9],[18,6.4,-7],[30,6,-12],[10,7,-22],[-14,6.6,-18]]);
 const smallPtMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{px:{value:DPR}},
   vertexShader:`attribute vec3 col;varying vec3 vC;varying float vA;uniform float px;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float d=-mv.z;vA=smoothstep(70.,16.,d);vC=col;gl_PointSize=px*clamp(46./d,1.2,2.6);gl_Position=projectionMatrix*mv;}`,
@@ -523,8 +545,9 @@ function swimSmall(t){swimmers.forEach(S=>{const{G,T,pos}=S;S.fish.forEach((f,i)
 
 let last=0;
 /* camera pose per page, as an orbit around a look point: az = azimuth (radians, 0 = looking up the reef from +z), el = elevation, r = distance */
-const POSES={home:{az:-.112,el:.229,r:32,look:[3.5,1.2,-3]},features:{az:.7,el:.4,r:25,look:[3,1,-5]},'divers-fishers':{az:-.8,el:.14,r:20,look:[1.5,1.6,-4]},
-  pricing:{az:1.45,el:.6,r:30,look:[4,0,-6]},about:{az:2.75,el:.3,r:26,look:[2,1.2,-6]}};
+// wide framing like the original hero on every tab; divers-fishers moves in a little on the bait ball circling its bombie
+const POSES={home:{az:-.112,el:.229,r:32,look:[3.5,1.2,-3]},features:{az:.75,el:.3,r:31,look:[3,1,-4]},'divers-fishers':{az:-.7,el:.2,r:25,look:[-5,1.8,-3]},
+  pricing:{az:1.5,el:.36,r:32,look:[4,.8,-5]},about:{az:2.7,el:.27,r:31,look:[3,1.2,-6]}};
 const pose0=p=>({az:p.az,el:p.el,r:p.r,look:v(p.look)});
 let camFrom=pose0(POSES[document.body.dataset.page]||POSES.home),camTo=camFrom,camT0=0,camDur=1;const camNow=pose0(POSES.home);
 const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
@@ -555,7 +578,7 @@ function frame(now){const t=reduce?6:Math.max(0,(now-t0)/1000),dt=reduce?0:Math.
 let live=true,running=true;requestAnimationFrame(frame);
 const wake=()=>{const on=vis&&!document.hidden;live=on;if(on&&!running&&!reduce){running=true;last=performance.now();requestAnimationFrame(frame)}};let vis=true;
 new IntersectionObserver(e=>{vis=e[0].isIntersecting;wake()}).observe(canvas);document.addEventListener('visibilitychange',wake);
-window.__seaclear={cam,agents};
+window.__seaclear={cam,agents,scene};
 }
 </script>
 
