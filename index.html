@@ -298,6 +298,7 @@ const floorY=(x,z)=>-0.3+fbm(x*.1,0,z*.1)*1.3+Math.sin(x*1.4+z*.5+fbm(x*.3,1,z*.
     for(let k=0;k<90*r*4;k++){let dx=rnd()*2-1,dy=rnd(),dz=rnd()*2-1;const l=Math.hypot(dx,dy,dz)||1;pos.push(x+dx/l*r,floorY(x,z)+dy/l*r*.6,z+dz/l*r);const c=rampAt(.35);col.push(c[0]*.7,c[1]*.7,c[2]*.7)}}
   cloud(pos,col)}
 
+const CAVE_N=3,CAVE_YAW=1.35;let crayfish=null;// bombie CAVE_N is rebuilt below with a ledge cave facing CAVE_YAW
 const bombies=[[-6,-3,2.6,2],[-1.5,-8,3.2,2.4],[7,0,2.6,2.6],[11,-8,3,2.2],[1,3.5,1.5,1.1],[-11,1,2,1.6],[15,-2,2.2,1.8],[-13,-10,3,2.4],[4,-13,2.6,2],[-4,-16,3,2],[18,-12,3,2.2],[-18,-4,2.6,2]];
 const branchPos=[];
 bombies.forEach(([bx,bz,R,Hh],n)=>{
@@ -314,19 +315,269 @@ bombies.forEach(([bx,bz,R,Hh],n)=>{
     for(let i=0;i<900*tr;i++){const rr=Math.sqrt(rnd())*tr,aa=rnd()*6.28;pos.push(top[0]+Math.cos(aa)*rr,ty-rr*rr*.12,top[2]+Math.sin(aa)*rr);
       const c=rampAt(.8+.2*(Math.sin(aa*24)>.6));const b=.6+rnd()*.4;col.push(c[0]*b,c[1]*b,c[2]*b)}
     for(let i=0;i<60;i++){pos.push(top[0],lerp(top[1],ty,rnd()),top[2]);col.push(.3,.6,1)}}
-  cloud(pos,col);
+  if(n!==CAVE_N)cloud(pos,col);
   // occluder so fish can hide behind the bombie
   const g=new THREE.IcosahedronGeometry(1,4),pa=g.attributes.position;
   for(let i=0;i<pa.count;i++){const v=new THREE.Vector3().fromBufferAttribute(pa,i).normalize();const p=at(v.x,v.y,v.z,.95);pa.setXYZ(i,...p)}
-  scene.add(new THREE.Mesh(g,occMat));
+  if(n!==CAVE_N)scene.add(new THREE.Mesh(g,occMat));
   // staghorn clumps at the base
-  for(let c=0;c<3;c++){const a=rnd()*6.28,d=R*(1.1+rnd()*.5),cx=bx+Math.cos(a)*d,cz=bz+Math.sin(a)*d;
+  for(let c=0;c<3;c++){const a=rnd()*6.28,d=R*(1.1+rnd()*.5),cx=bx+Math.cos(a)*d,cz=bz+Math.sin(a)*d,bl=branchPos.length;
     const grow=(p,dir,len,depth)=>{const e=[p[0]+dir[0]*len,p[1]+dir[1]*len,p[2]+dir[2]*len];branchPos.push(...p,...e);
       if(depth<4)for(let j=0;j<2;j++){const d2=[dir[0]+(rnd()-.5)*1.5,dir[1]+.1,dir[2]+(rnd()-.5)*1.5],l=Math.hypot(...d2);grow(e,d2.map(v=>v/l),len*.72,depth+1)}};
-    for(let s=0;s<7;s++)grow([cx+(rnd()-.5)*.4,floorY(cx,cz),cz+(rnd()-.5)*.4],[ (rnd()-.5)*.5,1,(rnd()-.5)*.5].map((v,i,a)=>v/Math.hypot(...a)),.22,0)}
+    for(let s=0;s<7;s++)grow([cx+(rnd()-.5)*.4,floorY(cx,cz),cz+(rnd()-.5)*.4],[ (rnd()-.5)*.5,1,(rnd()-.5)*.5].map((v,i,a)=>v/Math.hypot(...a)),.22,0);
+    if(n===CAVE_N&&Math.cos(a-Math.atan2(Math.cos(CAVE_YAW),Math.sin(CAVE_YAW)))>.3)branchPos.length=bl}
 });
 {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(branchPos,3));
  scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x3fb8ff,transparent:true,opacity:.14,blending:THREE.AdditiveBlending,depthWrite:false})))}
+
+/* ---------- ornate crayfish (Panulirus ornatus) in a cave under one bombie: the pricing page zooms in on it ---------- */
+{
+let cseed=29;const rnd=()=>(cseed=cseed*16807%2147483647)/2147483647;
+const mix3=(a,b,k)=>a.map((v,i)=>lerp(v,b[i],k)),mul=(c,k)=>c.map(v=>v*k);
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],sc=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]};
+const pulse=(t,P,ph,w)=>{const u=((t+ph)%P+P)%P;if(u>w)return 0;const k=u/w;return k<.2?fade(k/.2):fade(1-(k-.2)/.8)};
+
+/* Materials: additive glowing points and lines with a slow scan shimmer */
+function mkMats(px,k,lg=1,pg=1){
+  const pts=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{t:{value:0},px:{value:px}},
+    vertexShader:`attribute vec3 col;varying vec3 vC;varying float vA;uniform float t,px;
+    void main(){vec4 w=modelMatrix*vec4(position,1.);vec4 mv=viewMatrix*w;float d=-mv.z;vA=smoothstep(70.,14.,d);
+    float scan=smoothstep(.35,0.,abs(fract(w.x*.08-t*.05)-.5)-.4);vC=col*(.75+scan*.6)*${pg.toFixed(2)}*mix(.35,1.,smoothstep(28.,9.,d));
+    gl_PointSize=px*clamp(${k.toFixed(1)}/d,1.,3.2);gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:`varying vec3 vC;varying float vA;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(vC,vA*(1.-r*1.4));}`});
+  const lines=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{t:{value:0}},
+    vertexShader:`attribute vec3 col;varying vec3 vC;varying float vA;varying float vY;
+    void main(){vec4 w=modelMatrix*vec4(position,1.);vec4 mv=viewMatrix*w;vA=smoothstep(70.,14.,-mv.z);vC=col*${lg.toFixed(2)}*mix(.25,1.,smoothstep(28.,9.,-mv.z));vY=w.y;gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:`uniform float t;varying vec3 vC;varying float vA;varying float vY;void main(){gl_FragColor=vec4(vC*(.85+.15*sin(vY*60.-t*4.)),vA);}`});
+  return{pts,lines,tick:t=>{pts.uniforms.t.value=t;lines.uniforms.t.value=t}};
+}
+/* A writer collects segments and dots, either into growing arrays (static) or into fixed typed buffers (animated) */
+function staticWriter(){const L=[],LC=[],P=[],PC=[];return{L,LC,P,PC,seg(a,b,c,c2=c){L.push(...a,...b);LC.push(...c,...c2)},dot(p,c){P.push(...p);PC.push(...c)},
+  build(mats){const g=new THREE.Group();const mk=(pos,col,T,m)=>{const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('col',new THREE.Float32BufferAttribute(col,3));g.add(new T(geo,m))};
+    if(L.length)mk(L,LC,THREE.LineSegments,mats.lines);if(P.length)mk(P,PC,THREE.Points,mats.pts);return g}}}
+function dynWriter(mats,maxL,maxP){
+  const mk=(n,T,m)=>{const g=new THREE.BufferGeometry(),p=new Float32Array(n*3),c=new Float32Array(n*3);
+    g.setAttribute('position',new THREE.BufferAttribute(p,3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('col',new THREE.BufferAttribute(c,3).setUsage(THREE.DynamicDrawUsage));
+    const o=new T(g,m);o.frustumCulled=false;return{g,p,c,o,n:0,max:n}};
+  const A=mk(maxL,THREE.LineSegments,mats.lines),B=mk(maxP,THREE.Points,mats.pts);
+  const put=(X,v,c)=>{if(X.n>=X.max)return;const i=X.n*3;X.p[i]=v[0];X.p[i+1]=v[1];X.p[i+2]=v[2];X.c[i]=c[0];X.c[i+1]=c[1];X.c[i+2]=c[2];X.n++};
+  return{objects:[A.o,B.o],begin(){A.n=0;B.n=0},seg(a,b,c,c2=c){put(A,a,c);put(A,b,c2)},dot(p,c){put(B,p,c)},
+    end(){for(const X of[A,B]){X.g.setDrawRange(0,X.n);X.g.attributes.position.needsUpdate=true;X.g.attributes.col.needsUpdate=true}}};
+}
+/* Tube along a centreline: K longitudinal lines, a ring every few steps and at listed joints, dots between */
+function tube(W,P,R,C,K,every,up,dots,joints){
+  const rings=[];
+  for(let i=0;i<P.length;i++){const T=norm(sub(P[Math.min(P.length-1,i+1)],P[Math.max(0,i-1)]));const U=Math.abs(dot3(T,up))>.92?[0,0,1]:up;
+    const N=norm(cross(T,U)),B=cross(N,T),ring=[];
+    for(let k=0;k<K;k++){const f=k/K*6.2832;ring.push(add(P[i],add(sc(N,Math.cos(f)*R[i]),sc(B,Math.sin(f)*R[i]))))}rings.push(ring)}
+  for(let i=1;i<P.length;i++)for(let k=0;k<K;k++)W.seg(rings[i-1][k],rings[i][k],C[i-1],C[i]);
+  for(let i=0;i<P.length;i++)if(i%every===0||(joints&&joints.has(i)))for(let k=0;k<K;k++)W.seg(rings[i][k],rings[i][(k+1)%K],C[i]);
+  if(dots)for(let i=1;i<P.length;i++)for(let k=0;k<K;k++)if(hash(i,k,dots)>.35){const a=rings[i-1][k],b=rings[i][(k+1)%K];W.dot(sc(add(a,b),.5),mul(C[i],1.1))}
+  return rings;
+}
+/* Walk a jointed limb: each segment turns at its joint (dy, dp) then bends smoothly (cy, cp per unit length) */
+const dirOf=(y,p)=>[Math.cos(p)*Math.cos(y),Math.sin(p),Math.cos(p)*Math.sin(y)];
+function walk(base,yaw,pitch,segs,sd){
+  const P=[base.slice()],R=[segs[0].r0],C=[segs[0].col(0,0)],J=new Set();let y=yaw*sd,p=pitch,pos=base.slice();
+  segs.forEach((g,si)=>{y+=(g.dy||0)*sd;p+=g.dp||0;J.add(P.length-1);
+    for(let j=1;j<=g.n;j++){const u=j/g.n,h=g.len/g.n;y+=(g.cy?g.cy(u):0)*h*sd;p+=(g.cp?g.cp(u):0)*h;pos=add(pos,sc(dirOf(y,p),h));
+      P.push(pos);R.push(lerp(g.r0,g.r1,u));C.push(g.col(u,si))}});
+  J.add(P.length-1);return{P,R,C,J,yaw:y*sd,pitch:p,end:pos};
+}
+
+function buildCaveBombie(mats,o){
+  const {R,H}=o,grp=new THREE.Group(),W=staticWriter();
+  const heads=[...Array(7)].map((_,i)=>{const a=1.1+i*.83+rnd()*.4,e=.25+rnd()*1.1;return[Math.cos(a)*Math.cos(e),Math.sin(e),Math.sin(a)*Math.cos(e),.2+rnd()*.3]});
+  const rad=(dx,dy,dz)=>{let r=R*(.82+.42*fbm(dx*1.6+3,dy*1.6,dz*1.6));heads.forEach(h=>{const d=dx*h[0]+dy*h[1]+dz*h[2];if(d>.92)r+=R*h[3]*((d-.92)/.08)**.5});return r};
+  const at=(dx,dy,dz,k=1)=>{const r=rad(dx,dy,dz)*k;return[dx*r,Math.max(-.25,dy*r*(H/R)),dz*r]};
+  const inside=(x,y,z)=>{const q=[x,y*R/H,z],l=Math.hypot(...q);return y<-.25||l<rad(q[0]/l,q[1]/l,q[2]/l)};
+  const hR=o.holeR,hW=o.holeW,md=norm([0,.08,1]),M=at(...md);M[1]=o.floorAt(M)+hR;
+  const holeD=(x,y)=>Math.hypot((x-M[0])/hW,(y-M[1])/1);
+  const surfZ=(x,y)=>{let a=M[2]-1.5,b=M[2]+1.5;for(let i=0;i<24;i++){const m=(a+b)/2;inside(x,y,m)?a=m:b=m}return a};
+  const N=Math.round(16000*Q);
+  for(let i=0;i<N;i++){let dx=rnd()*2-1,dy=rnd()*1.25-.2,dz=rnd()*2-1;const l=Math.hypot(dx,dy,dz)||1;dx/=l;dy/=l;dz/=l;
+    const p=at(dx,dy,dz),hd=holeD(p[0],p[1]);if(p[2]>0&&hd<hR*(1+.12*(fbm(p[0]*3,p[1]*3,1)-.5)))continue;
+    const ridge=.55+.45*Math.abs(Math.sin(fbm(p[0]*2,p[1]*2,p[2]*2)*26)),rim=p[2]>0&&hd<hR*1.35?1.5:1;
+    const c=rampAt(p[1]/(H*1.3)+.1);W.dot(p,mul(c,(.45+rnd()*.4)*ridge*rim))}
+  // cave walls, darker the deeper they go
+  for(let i=0;i<Math.round(3500*Q);i++){const a=rnd()*6.2832,r=hR*(.96+.12*(fbm(Math.cos(a)*2,Math.sin(a)*2,i%7)-.5)),x=M[0]+Math.cos(a)*r*hW,y=M[1]+Math.sin(a)*r;
+    const z0=surfZ(x,y),dd=Math.pow(rnd(),.7)*2.2,z=z0-dd,k=Math.pow(1-dd/2.2,1.6);if(z0<M[2]-.8)continue;
+    W.dot([x,y,z],mul(rampAt(.4+.25*(Math.sin(a)<-.5)),(.5+rnd()*.5)*k))}
+  // bright overhanging lip around the cave mouth so the opening reads
+  for(let i=0;i<Math.round(2200*Q);i++){const a=-.15+rnd()*(Math.PI+.3),k=1+Math.pow(rnd(),2)*.35,x=M[0]+Math.cos(a)*hR*hW*k,y=M[1]+Math.sin(a)*hR*k*(1+.08*(fbm(a*3,1,2)-.5));
+    W.dot([x,y,surfZ(x,y)+.01],mul(rampAt(.55+.3*Math.sin(a)),(1-(k-1)*2)*(.5+rnd()*.45)))}
+  // a lip of brighter rubble along the floor of the ledge
+  for(let i=0;i<500;i++){const x=M[0]+(rnd()-.5)*hW*hR*2.2,z=M[2]+(rnd()-.2)*.5,y=M[1]-hR*Math.sqrt(Math.max(0,1-((x-M[0])/(hW*hR))**2))*.95+rnd()*.03;
+    W.dot([x,y,z],mul(rampAt(.55),.5+rnd()*.4))}
+  grp.add(W.build(mats));
+  // occluders: shell with the hole cut out, and the cave tube
+  const occ=new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide});
+  const ico=new THREE.IcosahedronGeometry(1,16),pa=ico.attributes.position,keep=[];
+  for(let i=0;i<pa.count;i+=3){const tri=[0,1,2].map(j=>{const v=new THREE.Vector3().fromBufferAttribute(pa,i+j).normalize();return at(v.x,v.y,v.z,.96)});
+    const c=sc(add(add(tri[0],tri[1]),tri[2]),1/3);if(c[2]>0&&holeD(c[0],c[1])<hR*1.12)continue;tri.forEach(p=>keep.push(...p))}
+  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(keep,3));
+  const tp=[],ti=[],TA=40,TD=10;
+  for(let i=0;i<=TD;i++)for(let j=0;j<TA;j++){const a=j/TA*6.2832,x=M[0]+Math.cos(a)*hR*hW,y=M[1]+Math.sin(a)*hR,z0=surfZ(x,y);tp.push(x,y,z0+.02-i/TD*2.4)}
+  for(let i=0;i<TD;i++)for(let j=0;j<TA;j++){const a=i*TA+j,b=i*TA+(j+1)%TA;ti.push(a,a+TA,b,b,a+TA,b+TA)}
+  const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(tp,3));tg.setIndex(ti);
+  [sg,tg].forEach(g=>{const m=new THREE.Mesh(g,occ);m.renderOrder=-1;grp.add(m)});
+  return{group:grp,mouth:M,floorY:M[1]-hR,holeR:hR,holeW:hW};
+}
+
+function buildOrnateLobster(mats){
+  const grp=new THREE.Group(),body=new THREE.Group();grp.add(body);
+  const TEAL=[.18,.6,1],TURQ=[.2,.92,.82],VIO=[.55,.45,1],ORANGE=[1.25,.6,.15],SPOT=[.05,.08,.2],SPINE=[.7,.95,1],DARK=[.06,.14,.12],
+    CREAM=[1.4,1.25,.85],GREEN=[.32,.95,.6],TAN=[.85,.55,.25],PINK=[.9,.5,1],RED=[1,.36,.42],LEG=[.22,.26,.8];
+  const W=staticWriter();
+  const se=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),e);
+  const prof=(T,x)=>{let i=1;while(i<T.length-1&&T[i][0]<x)i++;const a=T[i-1],b=T[i],k=clamp((x-a[0])/(b[0]-a[0]),0,1),s=fade(k);return[lerp(a[1],b[1],s),lerp(a[2],b[2],s),lerp(a[3],b[3],s)]};
+  // cross-sections are squarish (a spiny lobster's carapace is a rounded box, flatter underneath)
+  const surf=(T,x,a)=>{const[cy,h,w]=prof(T,x),s=Math.sin(a),c=Math.cos(a);return[x,cy+se(s,.92)*h*(s<0?.8:1),se(c,.92)*w]};
+  const tilt=(p,k)=>[p[0],p[1],p[2]];
+
+  /* ---- carapace: blue-teal, violet towards the head, rows of orange and dark tubercles ---- */
+  const CP=[[-.5,.0,.2,.235],[-.38,.005,.21,.24],[-.08,.005,.205,.238],[.2,0,.19,.222],[.38,-.01,.165,.2],[.5,-.02,.135,.165],[.54,-.025,.1,.12]];
+  const ROWS=26,COLS=15;
+  const spotAt=(x,a)=>{const v=a/6.2832*ROWS,row=Math.floor(v),fx=(x+.5)*COLS+.5*(row&1),cx=fx-Math.floor(fx)-.5,cv=v-row-.5,h=hash(Math.floor(fx),row,5);
+    return{d:Math.hypot(cx,cv*1.2),kind:Math.sin(a)<-.35?0:h>.42?1:h>.22?2:0}};
+  const baseCol=(x,a)=>{let c=mix3(TEAL,TURQ,fbm(x*4,a*2,1));c=mix3(c,VIO,clamp((x-.15)/.3,0,.8));if(Math.sin(a)<-.3)c=mix3(c,[.9,.6,.4],.5);return c};
+  const shellCol=(x,a)=>{const s=spotAt(x,a);if(s.d<.3&&s.kind===1)return ORANGE;if(s.d<.26&&s.kind===2)return SPOT;return baseCol(x,a)};
+  // tubercles: the shell bulges at every spot, plus a fine rough grain
+  const bumpAt=(x,a)=>{const s=spotAt(x,a);return(s.kind&&s.d<.42?.03*(1-s.d/.42)**2:0)+.008*(fbm(x*30,a*6,2)-.5)};
+  const surfB=(x,a)=>{const p=surf(CP,x,a),b=bumpAt(x,a);return[p[0],p[1]+Math.sin(a)*b,p[2]+Math.cos(a)*b]};
+  const NS=18,NR=40;
+  for(let i=0;i<=NS;i++){const x=lerp(-.5,.52,i/NS);for(let j=0;j<NR;j++){const a=j/NR*6.2832,b=(j+1)/NR*6.2832;W.seg(surfB(x,a),surfB(x,b),mul(baseCol(x,a),.22))}}
+  for(let j=0;j<NR;j+=4)for(let i=0;i<NS*2;i++){const a=j/NR*6.2832,x0=lerp(-.5,.52,i/NS/2),x1=lerp(-.5,.52,(i+1)/NS/2);W.seg(surfB(x0,a),surfB(x1,a),mul(baseCol(x0,a),.4))}
+  for(let i=0;i<11000;i++){const x=lerp(-.5,.52,rnd()),a=rnd()*6.2832;W.dot(surfB(x,a),mul(shellCol(x,a),.75+rnd()*.35))}
+  // a short forward spine on every orange tubercle
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const a=(r+.5)/ROWS*6.2832,x=(c+.5-.5*(r&1))/COLS-.5;if(x<-.48||x>.5)continue;const s=spotAt(x,a);if(s.kind!==1)continue;
+    const p=surfB(x,a),n=norm([0,Math.sin(a),Math.cos(a)]),tip=add(p,sc(norm(add(n,[.9,0,0])),.045+.045*(x+.5)));W.seg(p,tip,ORANGE,[1.3,1.1,.8])}
+  // blunt front face between the horns, eyes and antenna bases
+  for(let i=0;i<900;i++){const a=rnd()*6.2832,r=Math.sqrt(rnd()),p=surf(CP,.52,a);W.dot([.52,lerp(-.025,p[1],r),p[2]*r],mul(VIO,.35+rnd()*.3))}
+  // a few big paired spines along the back
+  for(let i=0;i<5;i++)[1,-1].forEach(sd=>{const x=.3-i*.17,p=surf(CP,x,Math.PI/2-sd*.32);W.seg(p,add(p,[.07,.065,sd*.012]),mul(ORANGE,1.1),[1.4,1.2,.9]);W.seg(add(p,[-.02,0,0]),add(p,[.07,.065,sd*.012]),mul(ORANGE,.6))});
+  // cervical groove and the margin behind it
+  [-.02,-.48].forEach((gx,k)=>{for(let j=0;j<30;j++){const a=-.3+j/30*3.74,b=-.3+(j+1)/30*3.74;W.seg(add(surf(CP,gx,a),[0,.004,0]),add(surf(CP,gx,b),[0,.004,0]),k?[.5,.9,.9]:[.8,1.1,1.1])}});
+  // big frontal horns over the eyes
+  // frontal horns grow out of the front of the shell: thick, spotted and spiny at the base, tapering to a point
+  [1,-1].forEach(sd=>{const b0=surf(CP,.28,Math.PI/2-sd*.62),c1=[.52,.2,sd*.12],t1=[.7,.3,sd*.115],P=[],R=[],C=[];
+    for(let i=0;i<=14;i++){const s=i/14,q=(a,b,c)=>(1-s)*(1-s)*a+2*(1-s)*s*b+s*s*c;P.push([q(b0[0]-.02,c1[0],t1[0]),q(b0[1]-.03,c1[1],t1[1]),q(b0[2]*.9,c1[2],t1[2])]);R.push(lerp(.085,.006,Math.pow(s,.8)));C.push(mul(mix3(VIO,[.9,.75,1],s),.9))}
+    const hr=tube(W,P,R,C,8,4,[0,1,0],0);
+    for(let n=0;n<700;n++){const i=Math.floor(rnd()*14),k=Math.floor(rnd()*8),f=rnd(),a=hr[i][k],b=hr[i+1][(k+(rnd()<.5?0:1))%8],p=a.map((v,j)=>lerp(v,b[j],f));
+      const sp=hash(i,k,9+sd)>.72;W.dot(p,sp?ORANGE:mul(mix3(VIO,TEAL,hash(i,k,3)*.5),.8+rnd()*.3))}
+    for(let k=0;k<3;k++){const s=.25+k*.25,b=P[Math.round(s*10)];W.seg(b,add(b,[.05,.045,sd*.025]),mul(ORANGE,1.2))}});
+  // eyes on stalks
+  [1,-1].forEach(sd=>{const a=[.47,.05,sd*.05],e=[.55,.085,sd*.115];tube(W,[a,e],[.024,.022],[[.5,.8,1.2],[.5,.8,1.2]],6,1,[0,1,0],0);
+    for(let pl=0;pl<3;pl++)for(let j=0;j<20;j++){const f=j/20*6.2832,g=(j+1)/20*6.2832,r=.04,pt=f=>{const c=Math.cos(f)*r,s=Math.sin(f)*r;return add(e,pl==0?[c,s,0]:pl==1?[c,0,s]:[0,c,s])};W.seg(pt(f),pt(g),pl==0?[1,1.6,1.8]:[.5,.5,1])}
+    for(let j=0;j<160;j++){const v=norm([rnd()-.5,rnd()-.5,rnd()-.5]);W.dot(add(e,sc(v,.038)),v[0]>.3?[.2,.15,.3]:[.5,.7,1])}
+    W.dot(add(e,[.022,.02,sd*.006]),[2,2,2])});
+  // mouthparts
+  [1,-1].forEach(sd=>{const w=walk([.42,-.12,sd*.04],.25,-.5,[{len:.1,n:4,r0:.014,r1:.012,col:()=>LEG},{len:.1,n:4,r0:.012,r1:.006,dp:.4,col:u=>u<.3?CREAM:LEG}],sd);tube(W,w.P,w.R,w.C,4,2,[0,1,0],5,w.J)});
+
+  /* ---- abdomen: six broad overlapping segments, each hinged to the one in front so the tail can flex ---- */
+  const SL=.165,NSEG=6,abX0=-.47,abSegs=[];let abParent=body,prevCy=0;
+  const occ=new THREE.MeshBasicMaterial({colorWrite:false});
+  const occTube=(G,x0,x1,w,h,cy)=>{const p=[],ix=[],n=4,m=20;for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const x=lerp(x0,x1,i/n),a=j/m*6.2832,s=Math.sin(a);p.push(x,cy+se(s,.75)*h*(s<0?.6:1),se(Math.cos(a),.75)*w)}
+    for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=i*(m+1)+j,b=a+m+1;ix.push(a,b,a+1,b,b+1,a+1)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);const me=new THREE.Mesh(g,occ);me.renderOrder=-1;G.add(me)};
+  for(let i=0;i<NSEG;i++){const k=i/(NSEG-1),w=lerp(.255,.19,k),h=lerp(.175,.115,k),cyA=lerp(.0,-.035,k);
+    const G=new THREE.Group();G.position.set(i?-SL:abX0,cyA-prevCy,0);prevCy=cyA;abParent.add(G);abSegs.push(G);abParent=G;
+    const SW=staticWriter();
+    // u runs 0..1 along the segment; u<0 is the front lip that slides under the segment (or carapace) in front
+    const P=(u,a)=>{const f=u<0?.86:.9+.1*u;return[-u*SL,se(Math.sin(a),.75)*h*f,se(Math.cos(a),.75)*w*f]};
+    const tc=(u,a)=>{if(u<0)return mul(GREEN,.5);if(u>.14&&u<.44&&Math.sin(a)>.25)return DARK;if(Math.abs(u-.62)<.03)return[.7,1.1,.9];return mix3(GREEN,TEAL,.25+.25*Math.cos(a)**2)};
+    [-.2,0,.25,.5,.75,1].forEach(u=>{for(let j=0;j<24;j++){const a=j/24*Math.PI,b=(j+1)/24*Math.PI;SW.seg(P(u,a),P(u,b),mul(tc(u,a),u===1?1.25:.55))}});
+    for(let j=0;j<=24;j+=2){const a=j/24*Math.PI;for(let r=-1;r<6;r++)SW.seg(P(r/6,a),P((r+1)/6,a),mul(tc(r/6,a),.65))}
+    for(let n=0;n<1100;n++){const u=rnd()*1.2-.2,a=rnd()*Math.PI;SW.dot(P(u,a),mul(tc(u,a),.75+rnd()*.3))}
+    // pleura: flat side plates hanging down, pointed at the back corner, with a cream spot
+    [1,-1].forEach(sd=>{const z=sd*w,hp=h*.95,edge=u=>-hp*(1-.55*Math.abs(u-.62)/.62);
+      let q=null;for(let s=0;s<=12;s++){const u=s/12,p=[-u*SL,edge(u),z*(.9+.1*u)];if(q)SW.seg(q,p,mul(GREEN,.9));q=p}
+      SW.seg([0,0,z*.9],[0,edge(0),z*.9],mul(GREEN,.6));SW.seg([-SL,0,z],[-SL,edge(1),z],mul(GREEN,.9));
+      for(let n=0;n<260;n++){const u=rnd(),y=edge(u)*rnd(),p=[-u*SL,y,z*(.9+.1*u)];const sp=Math.hypot((u-.5)/.22,(y+hp*.45)/(hp*.22))<1;SW.dot(p,sp?CREAM:mul(GREEN,.6+rnd()*.3))}});
+    G.add(SW.build(mats));occTube(G,.02,-SL,w*.86,h*.86,0)}
+  /* ---- tail fan: telson and two pairs of uropods, hinged to the last segment ---- */
+  const fan=new THREE.Group();fan.position.set(-SL,-.02,0);abParent.add(fan);const FW=staticWriter();
+  [[0,.36,.06,.12],[.42,.34,.05,.1],[-.42,.34,.05,.1],[.82,.31,.045,.095],[-.82,.31,.045,.095]].forEach(([ang,L,w0,w1])=>{
+    const d=[-Math.cos(ang),0,Math.sin(ang)],pp=[Math.sin(ang),0,Math.cos(ang)],hw=l=>{const b=lerp(w0,w1,Math.min(l/.75,1));return l<.75?b:b*Math.sqrt(Math.max(0,1-((l-.75)/.25)**2))};
+    const at=(l,v)=>add([-.01,-.03*l,0],add(sc(d,l*L),sc(pp,v*hw(l))));
+    const pc=l=>l<.3?mix3(mul(GREEN,.7),TAN,l/.3):Math.abs(l-.58)<.02?[.5,.35,.15]:TAN;
+    let a=null,b=null;for(let s=0;s<=20;s++){const l=s/20,A=at(l,1),B=at(l,-1);if(a){FW.seg(a,A,pc(l));FW.seg(b,B,pc(l))}a=A;b=B}
+    for(let v=-.6;v<=.61;v+=.3){let q=null;for(let s=0;s<=10;s++){const l=s/10*.97,p=at(l,v);if(q)FW.seg(q,p,mul(pc(l),.45));q=p}}
+    for(let n=0;n<450;n++){const l=Math.sqrt(rnd()),v=rnd()*2-1;FW.dot(at(l,v),mul(pc(l),.6+rnd()*.35))}
+    for(let s=1;s<6;s++){const p=at(s/14,1);FW.seg(p,add(p,sc(add(pp,sc(d,-.4)),.03)),SPINE)}});
+  fan.add(FW.build(mats));
+  body.add(W.build(mats));
+  // black body core hides the far side and limbs behind the body
+  const og=(T,x0,x1,k=.93)=>{const p=[],ix=[],n=24,m=24;
+    for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const x=lerp(x0,x1,i/n),q=surf(T,x,j/m*6.2832),[cy]=prof(T,x);p.push(q[0],lerp(cy,q[1],k),q[2]*k)}
+    for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=i*(m+1)+j,b=a+m+1;ix.push(a,b,a+1,b,b+1,a+1)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);const me=new THREE.Mesh(g,occ);me.renderOrder=-1;body.add(me)};
+  og(CP,-.5,.52);
+
+  /* ---- animated limbs ---- */
+  const D=dynWriter(mats,40000,16000);D.objects.forEach(o=>body.add(o));
+  const pedCol=(u,si)=>mix3(PINK,[1,.7,.9],u*.3+si*.1);
+  const flagCol=u=>mul(mix3(RED,[.9,.55,.65],u),(u*24)%1<.15?1.25:.8);
+  const lCol=(u,si)=>{if(u<.1||u>.9)return CREAM;const f=u*4,c=Math.floor(f);if(hash(c,si,7)>.35&&Math.abs(f-c-.5)<.2)return CREAM;return LEG};
+  const nuleCol=u=>Math.floor(u*22)%2?[1.1,1.1,1.1]:[.07,.08,.18];
+  const Y0=[.85,1.3,1.75,2.2],A=.24,STEP=.42,REST=.6;
+  // body x over a 22 s loop: rests, steps back a little into the cave, waits, creeps back out
+  const backX=t=>{const u=t%22;return u<9?0:u<12?-REST*fade((u-9)/3):u<15?-REST:u<19?-REST*(1-fade((u-15)/4)):0};
+  function update(t){
+    const bx=backX(t),gait=-bx/STEP*6.2832,moving=Math.abs(backX(t+.05)-bx)>1e-4;
+    D.begin();
+    [1,-1].forEach(sd=>{
+      const whip=pulse(t,9.5,sd>0?0:4.6,1.1),sway=.1*Math.sin(t*.42+sd*1.3)+.05*Math.sin(t*1.07+sd*2)+.3*whip;
+      const segs=[{len:.16,n:4,r0:.08,r1:.068,col:pedCol},{len:.15,n:4,r0:.066,r1:.054,dy:-.12,dp:.06,col:pedCol},{len:.13,n:4,r0:.05,r1:.036,dy:-.1,col:pedCol},
+        {len:2.5,n:80,r0:.024,r1:.003,dy:-.05,dp:-.04,col:flagCol,cy:u=>.1+.3*Math.sin(5.5*u-t*1.7+sd)*u+.4*whip*(1-u),cp:u=>-.17+.06*Math.sin(t*.55+sd)}];
+      const w=walk([.45,-.01,sd*.135],.38+sway-bx*.15,.42+.05*Math.sin(t*.6+sd),segs,sd);
+      const ped=[...w.J][3];const rings=tube(D,w.P.slice(0,ped+1),w.R.slice(0,ped+1),w.C.slice(0,ped+1),6,2,[0,1,0],21+sd,w.J);
+      const fj=new Set();for(let i=0;i<w.P.length-ped;i+=4)fj.add(i);tube(D,w.P.slice(ped),w.R.slice(ped),w.C.slice(ped),3,999,[0,1,0],25+sd,fj);
+      for(let i=1;i<12;i++){const r=rings[i];[0,1,2,3].filter(k=>(k+i)%2).forEach(k=>D.seg(r[k],add(r[k],sc(norm(add(sub(r[k],w.P[i]),sc(norm(sub(w.P[i+1],w.P[i])),.06))),.045)),[1.2,.9,.6]))}
+      // antennules: long, black and white, flicking down to sniff
+      const fl=pulse(t,2.3+(sd>0?0:.7),sd>0?.3:1.4,.45);
+      const aw=walk([.5,-.06,sd*.035],.12,.42-.7*fl,[{len:.09,n:4,r0:.017,r1:.015,col:nuleCol},{len:.08,n:4,r0:.015,r1:.013,dp:-.1,col:nuleCol},{len:.07,n:3,r0:.013,r1:.011,dp:-.1,col:nuleCol}],sd);
+      tube(D,aw.P,aw.R,aw.C,4,3,[0,1,0],31,aw.J);
+      [[.2,.12],[-.12,-.1]].forEach(([dy,dp],bi)=>{const b=walk(aw.end,aw.yaw*sd+dy,aw.pitch+dp,[{len:.75-bi*.15,n:30,r0:.009,r1:.002,col:nuleCol,cy:u=>.4*Math.sin(t*2.5+u*4+bi),cp:u=>-.35*fl-.25}],sd);tube(D,b.P,b.R,b.C,3,99,[0,1,0],0)});
+      // four banded walking legs a side; tetrapod gait driven by how far the body has moved
+      for(let i=0;i<4;i++){const g=(i+(sd>0?0:1))%2,ph=((gait/6.2832+g*.5)%1+1)%1;
+        let sw=0,lift=0;if(moving||ph>0){if(ph<.5)sw=A*(1-4*ph);else{const s=(ph-.5)*2;sw=-A+2*A*fade(s);lift=Math.sin(Math.PI*s)}}
+        const tap=i===0?.25*pulse(t,6.3,sd>0?1:4,.7)*(moving?0:1):0,br=.03*Math.sin(t*1.3+i+sd),s=1-.05*i;
+        const lw=walk([.3-.15*i,-.16,sd*.07],Y0[i]+sw,-.05,[
+          {len:.2,n:4,r0:.034,r1:.03,col:lCol},
+          {len:.34*s,n:7,r0:.03,r1:.025,dp:.75+tap+br+.45*lift,col:lCol},
+          {len:.15*s,n:4,r0:.023,r1:.02,dp:-1.6-tap*.5-.15*lift,col:lCol},
+          {len:.27*s,n:5,r0:.019,r1:.014,dp:-.25,col:lCol},
+          {len:.09*s,n:3,r0:.013,r1:.003,dp:-.2,col:lCol}],sd);
+        tube(D,lw.P,lw.R,lw.C,4,99,[1,0,0],41+i,lw.J)}
+    });
+    D.end();
+    body.position.x=bx+.006*Math.sin(t*.5);
+    // tail flex: a slow wave down the segments, curling a touch more while walking
+    const flex=.035+.025*Math.sin(t*.6)+(moving?.04:0);
+    abSegs.forEach((G,i)=>{G.rotation.z=(i?1:.4)*(flex+.03*Math.sin(t*1.1-i*.7));G.rotation.y=.025*Math.sin(t*.45-i*.5)});
+    fan.rotation.z=.08+.06*Math.sin(t*1.1-4.2);body.position.y=moving?.012*Math.abs(Math.sin(gait)):0;
+    body.rotation.z=.025*Math.sin(t*.37);
+  }
+  update(0);
+  return{group:grp,update};
+}
+
+const [bx,bz,R,H]=bombies[CAVE_N],cy=Math.cos(CAVE_YAW),sy=Math.sin(CAVE_YAW);
+const toW=p=>[bx+p[0]*cy+p[2]*sy,p[1],bz-p[0]*sy+p[2]*cy];
+const cave=buildCaveBombie({pts:ptMat},{R,H,holeR:.45,holeW:2,floorAt:M=>{const w=toW(M);return floorY(w[0],w[2])}});
+cave.group.position.set(bx,0,bz);cave.group.rotation.y=CAVE_YAW;scene.add(cave.group);
+const lm=mkMats(DPR,9,.3,.5),lob=buildOrnateLobster(lm),S=.85,M=cave.mouth;
+// rests with the head and front legs out of the hole, the tail inside
+lob.group.scale.setScalar(S);lob.group.rotation.y=-Math.PI/2+.08;lob.group.position.set(M[0],cave.floorY+.4*S,M[2]+.45*S);cave.group.add(lob.group);
+// denser sand and rubble on the apron in front of the cave, for the close-up
+{const pos=[],col=[],mw=toW([M[0],0,M[2]]);for(let i=0;i<Math.round(9000*Q);i++){const a=rnd()*6.2832,r=Math.sqrt(rnd())*4,x=mw[0]+Math.cos(a)*r,z=mw[2]+Math.sin(a)*r;
+  if(Math.hypot(x-bx,z-bz)<R*1.02)continue;const rub=fbm(x*3,5,z*3)>.6,y=floorY(x,z)+(rub?rnd()*.05:0),c=rampAt(.22+(rub?.2:0)+(y+.3)/2.6);const k=(.45+rnd()*.35)*(1-r/4*.5);col.push(c[0]*k,c[1]*k,c[2]*k);pos.push(x,y,z)}
+ cloud(pos,col)}
+crayfish={mouth:new THREE.Vector3(...toW([M[0],cave.floorY+.25,M[2]+.6])),tick:t=>{lm.tick(t);lob.update(t)}};
+}
 
 const snowG=new THREE.BufferGeometry();{const p=[];for(let i=0;i<600;i++)p.push((rnd()-.5)*60,rnd()*14,(rnd()-.5)*50-6);snowG.setAttribute('position',new THREE.Float32BufferAttribute(p,3))}
 scene.add(new THREE.Points(snowG,new THREE.PointsMaterial({color:0x6fa8ff,size:.05,transparent:true,opacity:.45,blending:THREE.AdditiveBlending,depthWrite:false})));
@@ -355,7 +606,6 @@ const SPECIES={
   eye:{x:.122,f:.8,r:.02,iris:[1,.5,.12],ring:[.6,.9,1]},
   jaws:[[[.014,.012],[.128,-.036]],[[-.004,0],[.112,-.045]]],gill:.275,teeth:1,gape:1,lip:[1,.62,.45],
   gapeLine:x=>.0085-.41*x,
-  teethAt:[[.022,.009,-.005,1],[.033,.005,-.009,1],[.006,-.003,.008,0],[.017,-.008,.003,0]],
   fins:{dorsal:{x:[.32,.78],edge:[[.33,.165],[.345,.19],[.365,.17],[.39,.193],[.415,.173],[.44,.195],[.465,.178],[.5,.19],[.56,.195],[.62,.185],[.68,.165],[.73,.135],[.77,.1],[.79,.072]]},
    anal:{x:[.61,.75],edge:[[.62,-.12],[.66,-.155],[.71,-.165],[.75,-.14],[.775,-.088]]},
    caudal:{edge:[[.975,.13],[1.0,.115],[.978,0],[1.0,-.105],[.975,-.12]]},
@@ -364,18 +614,19 @@ const SPECIES={
   body:(x,y)=>mix3([1,.34,.1],[.7,.12,.06],clamp(y*5+.1,0,.85)),
   fin:(f,s,v)=>f==='caudal'&&v>.93?BLUE:ORANGE,spots:1}
 };
-const VS=`attribute vec3 col;attribute float fw;attribute float jw;uniform float ph,amp,t,fl,px,br,gp,bd;varying vec3 vC;varying float vY;
+const VS=`attribute vec3 col;attribute float fw;attribute float jw;uniform float ph,amp,t,fl,px,br,gp,bd;varying vec3 vC;varying float vY;varying float vK;
   void main(){vec3 p=position;float u=clamp(p.x,0.,1.);
   float isF=step(.5,fw),pel=step(2.5,fw),k=clamp(fw-1.-2.*pel,0.,1.)*isF,sd=sign(p.z),kk=k*k;
-  p.y-=jw*gp*.075;p.z*=1.+br*.12*smoothstep(.13,.2,u)*smoothstep(.31,.24,u)*step(p.y,.02)*(1.-isF);
+  float tU=step(jw,-.5),tL=step(1.5,jw),jm=tL>.5?jw-2.:(tU>.5?0.:jw);vK=tU+tL>.5?smoothstep(.15,.6,gp):1.;
+  p.y-=jm*gp*.075;p.z*=1.+br*.12*smoothstep(.13,.2,u)*smoothstep(.31,.24,u)*step(p.y,.02)*(1.-isF);
   float fp=t*(5.5+pel)+sd*1.57-k*1.3;
   p.z+=sd*kk*fl*mix(.016,.006,pel)*(.5+.5*sin(fp))-sd*k*(1.-fl)*.004;
   p.x+=kk*fl*.009*sin(fp+1.57)+k*(1.-fl)*mix(.022,.01,pel);
   p.z+=amp*(u*u*sin(7.*u-ph)+.12*sin(-ph))+bd*((u-.42)*(u-.42)-.06)*2.;
   vec4 w=modelMatrix*vec4(p,1.);vY=w.y;vC=col;vec4 mv=viewMatrix*w;gl_PointSize=px*clamp(60./-mv.z,1.3,3.);gl_Position=projectionMatrix*mv;}`;
-const FS=`uniform float pt,t,a,mode;varying vec3 vC;varying float vY;
+const FS=`uniform float pt,t,a,mode;varying vec3 vC;varying float vY;varying float vK;
   void main(){if(mode>.5){gl_FragColor=vec4(.008,.02,.06,a);return;}
-  if(pt>.5&&length(gl_PointCoord-.5)>.5)discard;gl_FragColor=vec4(vC*(.86+.14*sin(vY*50.-t*5.)),a);}`;
+  if(vK<.01||pt>.5&&length(gl_PointCoord-.5)>.5)discard;gl_FragColor=vec4(vC*(.86+.14*sin(vY*50.-t*5.)),a*vK);}`;
 
 function buildFish(S){
   const pf=x=>{const P=S.prof;x=clamp(x,0,.84);let i=1;while(i<P.length-1&&P[i][0]<x)i++;const a=P[Math.max(0,i-2)],b=P[i-1],c=P[i],d=P[Math.min(P.length-1,i+1)],t=(x-b[0])/(c[0]-b[0]);
@@ -390,7 +641,8 @@ function buildFish(S){
   const NS=48,NR=40,xs=i=>.84*(i/NS)**1.15,as=j=>j/NR*6.283;
   const bc=(p,k)=>S.body(p[0],p[1],p[2]).map(v=>v*k);
   for(let i=1;i<=NS;i++)for(let j=0;j<NR;j++){if(xs(i)<.17)continue;const a=surf(xs(i),as(j)),b=surf(xs(i),as(j+1));seg(a,b,bc(a,.75))}
-  for(let j=0;j<NR;j++)for(let i=0;i<NS;i++){if(j%2&&xs(i)>.22)continue;const a=surf(xs(i),as(j)),b=surf(xs(i+1),as(j));seg(a,b,bc(a,.9))}
+  const crossGape=(a,b)=>S.gape&&Math.min(a[0],b[0])<.16&&(a[1]<S.gapeLine(a[0]))!==(b[1]<S.gapeLine(b[0]));
+  for(let j=0;j<NR;j++)for(let i=0;i<NS;i++){if(j%2&&xs(i)>.22)continue;const a=surf(xs(i),as(j)),b=surf(xs(i+1),as(j));if(crossGape(a,b))continue;seg(a,b,bc(a,.9))}
   for(let i=0;i<(S.spots?18000:12000)*Q;i++){const p=surf(.84*Math.pow(rnd(),.9),rnd()*6.283);dot(p,bc(p,.8+rnd()*.25))}
   const FP=[],FI=[];for(let i=0;i<=NS;i++)for(let j=0;j<=NR;j++)FP.push(...surf(xs(i),as(j)));
   for(let i=0;i<NS;i++)for(let j=0;j<NR;j++){const a=i*(NR+1)+j,b=a+NR+1;FI.push(a,b,a+1,b,b+1,a+1)}
@@ -411,9 +663,11 @@ function buildFish(S){
       line(x=>yl(x)-.003,-.004,.112,LC);line(x=>yl(x)-.014,.0,.1,LC);
       for(let i=0;i<380;i++){const x=-.003+rnd()*.112,y=yl(x)-.003-rnd()*.011*(1-.4*x/.112);dot(P3(x,y),LC.map(v=>v*(.75+rnd()*.3)))}
       line(x=>(yu(x)+yl(x))/2,.0,.118,[.08,.01,.01],20)}
-    if(S.teeth){const tz=(x,y)=>s*(sz(Math.max(0,x),y)+.003);
-      S.teethAt.forEach(([x,a,b,up])=>{const T=up?[1,1,.961]:[1,1,1],w=.0035;
-        for(let k=0;k<=4;k++){const bx=x-w/2+w*k/4;seg([bx,a,tz(bx,a)],[x,b,tz(x,b)],T)}})}
+    if(S.teeth){const tz=(x,y)=>s*(sz(Math.max(0,x),y)+.002),gl=S.gapeLine,UP=[1,1,.961],LO=[1,1,.962];
+      const tooth=(x,up,len,w,rake)=>{const b0=up?gl(x)+.004:gl(x)-.006,tip=up?b0-len:b0+len,tx=x-rake;
+        for(let k=0;k<=4;k++){const bx=x-w/2+w*k/4;seg([bx,b0,tz(bx,b0)],[tx,tip,tz(tx,tip)],up?UP:LO)}};
+      for(let x=.03;x<.104;x+=.0085){tooth(x,1,.0055,.0026,.001);tooth(x+.004,0,.0045,.0024,.001)}
+      tooth(.009,1,.016,.0045,.003);tooth(.019,1,.012,.004,.002);tooth(.006,0,.013,.004,-.002);tooth(.016,0,.009,.0035,-.001)}
     const E=S.eye,[tp,bt]=pf(E.x),cy=bt+(tp-bt)*E.f,cz=s*(sz(E.x,cy)+.01),th=.6,ep=(a,r,o=0)=>[E.x+Math.cos(a)*r*Math.cos(th),cy+Math.sin(a)*r,cz+s*(Math.cos(a)*r*Math.sin(th)+o)],ring=(r,c,n=28)=>{for(let j=0;j<n;j++){const a=j/n*6.283,b=(j+1)/n*6.283;seg(ep(a,r),ep(b,r),c)}};
     ring(E.r*1.3,E.ring);ring(E.r*1.18,E.ring);ring(E.r,E.iris);ring(E.r*.6,E.iris);
     for(let j=0;j<300;j++){const r=Math.sqrt(rnd())*E.r,a=rnd()*6.283;dot(ep(a,r,.001),r<E.r*.55?[0,0,0]:E.iris)}
@@ -450,7 +704,8 @@ function buildFish(S){
       for(let k=0;k<10;k++){const x=.03+rnd()*.17,a=-1+rnd()*1.9,r=.0025+rnd()*.002;if(Math.abs(x-S.eye.x)<.035&&a>.4)continue;mark(x,a,side,r,r,0)}})}
   const U={ph:{value:0},amp:{value:.05},t:{value:0},fl:{value:.3},px:{value:DPR},br:{value:0},gp:{value:0},bd:{value:0}};
   const mat=(pt,a,mode)=>new THREE.ShaderMaterial({transparent:true,depthWrite:mode>0,vertexShader:VS,fragmentShader:FS,uniforms:Object.assign({},U,{pt:{value:pt},a:{value:a},mode:{value:mode}}),polygonOffset:mode>0,polygonOffsetFactor:2,polygonOffsetUnits:2});
-  const geo=(a,c,f)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));g.setAttribute('col',new THREE.Float32BufferAttribute(c,3));g.setAttribute('fw',new THREE.Float32BufferAttribute(f,1));const jw=[];for(let i=0;i<a.length;i+=3){const x=a[i],y=a[i+1];const ci=i;jw.push(S.gape&&x<.15&&y<S.gapeLine(x)&&!(c[ci]==1&&Math.abs(c[ci+2]-.961)<.0005)?1-Math.max(0,x)/.15:0)}g.setAttribute('jw',new THREE.Float32BufferAttribute(jw,1));return g};
+  const geo=(a,c,f)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));g.setAttribute('col',new THREE.Float32BufferAttribute(c,3));g.setAttribute('fw',new THREE.Float32BufferAttribute(f,1));const jw=[];for(let i=0;i<a.length;i+=3){const x=a[i],y=a[i+1];const ci=i;const isT=c[ci]==1&&c[ci+1]==1,up=isT&&Math.abs(c[ci+2]-.961)<.0003,lo=isT&&Math.abs(c[ci+2]-.962)<.0003;
+    jw.push(up?-1:lo?2+1-Math.max(0,x)/.15:S.gape&&x<.15&&y<S.gapeLine(x)?1-Math.max(0,x)/.15:0)}g.setAttribute('jw',new THREE.Float32BufferAttribute(jw,1));return g};
   const fg=geo(FP,FP.map(()=>0),FP.filter((_,i)=>i%3==0).map(()=>0));fg.setIndex(FI);
   const fill=new THREE.Mesh(fg,mat(0,.8,1));fill.renderOrder=1;
   const lines=new THREE.LineSegments(geo(L,LC,LF),mat(0,.95,0));lines.renderOrder=2;
@@ -484,7 +739,7 @@ function steer(a,dt,t){const s=a.steps[a.i],tg=typeof s.to==='function'?s.to():s
   tmpM.lookAt(a.pos.clone().add(a.h),a.pos,up);a.g.quaternion.setFromRotationMatrix(tmpM);
   a.g.position.copy(a.pos);if(near)a.g.position.y+=Math.sin(t*1.3)*.04;
   const sp=a.speed,U=a.g.userData.U;a.ph+=dt*(2.2+3*sp+Math.abs(yaw)*2);U.ph.value=a.ph;U.amp.value=(staring?.008:.018)+.045*Math.min(1,sp/2)+Math.min(.02,Math.abs(yaw)*.02);U.fl.value=lerp(U.fl.value,sp<.5?1:.25,1-Math.exp(-dt*3));U.t.value=t;U.bd.value=a.bd;
-  U.br.value=lerp(U.br.value,(sp<.5?1:.2)*(.5+.5*Math.sin(t*2.4)),.2);U.gp.value=lerp(U.gp.value,staring?Math.pow(Math.max(0,Math.sin(t*1.7)),.5):0,.12)}
+  U.br.value=lerp(U.br.value,(sp<.5?1:.2)*(.5+.5*Math.sin(t*2.4)),.2);a.st=staring?(a.st||0)+dt:0;const g=a.st,gt=g<1.2?0:g<2.6?fade((g-1.2)/1.4):g<7?.92+.08*Math.sin((g-2.6)*1.4):g<8.6?1-fade((g-7)/1.6):0;U.gp.value=lerp(U.gp.value,gt,1-Math.exp(-dt*6))}
 
 /* ---------- small reef fish: lidar-style dot clouds sampled from simple species silhouettes ---------- */
 const curve=pts=>new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)),true,'catmullrom',.5);
@@ -545,9 +800,10 @@ function swimSmall(t){swimmers.forEach(S=>{const{G,T,pos}=S;S.fish.forEach((f,i)
 
 let last=0;
 /* camera pose per page, as an orbit around a look point: az = azimuth (radians, 0 = looking up the reef from +z), el = elevation, r = distance */
-// wide framing like the original hero on every tab; divers-fishers moves in a little on the bait ball circling its bombie
+// wide framing like the original hero on every tab; divers-fishers moves in a little on the bait ball circling its bombie;
+// pricing zooms in on the crayfish's cave, aimed so the cave sits up and right of the heading, clear of the plan cards
 const POSES={home:{az:-.112,el:.229,r:32,look:[3.5,1.2,-3]},features:{az:.75,el:.3,r:31,look:[3,1,-4]},'divers-fishers':{az:-.7,el:.2,r:25,look:[-5,1.8,-3]},
-  pricing:{az:1.5,el:.36,r:32,look:[4,.8,-5]},about:{az:2.7,el:.27,r:31,look:[3,1.2,-6]}};
+  pricing:{az:CAVE_YAW+.28,el:.24,r:6.6,look:crayfish?crayfish.mouth.clone().addScaledVector(new THREE.Vector3(Math.cos(CAVE_YAW+.28),0,-Math.sin(CAVE_YAW+.28)),-2.5).add(new THREE.Vector3(0,-.7,0)).toArray():[4,.8,-5]},about:{az:2.7,el:.27,r:31,look:[3,1.2,-6]}};
 const pose0=p=>({az:p.az,el:p.el,r:p.r,look:v(p.look)});
 let camFrom=pose0(POSES[document.body.dataset.page]||POSES.home),camTo=camFrom,camT0=0,camDur=1;const camNow=pose0(POSES.home);
 const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
@@ -570,9 +826,10 @@ function frame(now){const t=reduce?6:Math.max(0,(now-t0)/1000),dt=reduce?0:Math.
   ptMat.uniforms.t.value=t;
   if(!window.__camLock){const P=poseAt(now),ce=Math.cos(P.el);cO.set(ce*Math.sin(P.az),Math.sin(P.el),ce*Math.cos(P.az)).multiplyScalar(P.r);cR.set(Math.cos(P.az),0,-Math.sin(P.az));
     // slow drift and mouse parallax ride on top of the orbit, sideways relative to the view
-    const lk=P.look.clone();if(nar)lk.addScaledVector(cR,1);cam.position.copy(lk).add(cO).addScaledVector(cR,Math.sin(t*.04)*1.5+mx*2.2+(nar?2:0));cam.position.y+=-my*1.5;
+    // parallax shrinks with the orbit radius so close-ups (pricing) stay steady
+    const pk=Math.min(1,P.r/32),lk=P.look.clone();if(nar)lk.addScaledVector(cR,1*pk);cam.position.copy(lk).add(cO).addScaledVector(cR,(Math.sin(t*.04)*1.5+mx*2.2+(nar?2:0))*pk);cam.position.y+=-my*1.5*pk;
     cam.lookAt(lk);cam.updateMatrixWorld()}
-  {const n=Math.ceil(dt/.034)||1;for(let k=0;k<n;k++)agents.forEach(a=>steer(a,dt/n,t))}swimSmall(t);
+  {const n=Math.ceil(dt/.034)||1;for(let k=0;k<n;k++)agents.forEach(a=>steer(a,dt/n,t))}swimSmall(t);if(crayfish)crayfish.tick(t);
   const sa=snowG.attributes.position;for(let i=0;i<sa.count;i++){let y=sa.getY(i)-.25*dt;if(y<0)y=14;sa.setY(i,y)}sa.needsUpdate=true;
   renderer.render(scene,cam);if(!reduce&&live)requestAnimationFrame(frame);else running=false}
 let live=true,running=true;requestAnimationFrame(frame);
