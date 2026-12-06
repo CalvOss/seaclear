@@ -22,14 +22,27 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Overpass,syste
 a{color:inherit}
 .g{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1240px;margin:0 auto}
-.hero{position:relative;height:100svh;min-height:620px;overflow:hidden;background:radial-gradient(120% 90% at 65% 55%,#0a2a9e 0%,#04103d 45%,#020409 80%)}
-.hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(2,4,9,.8) 0%,rgba(2,4,9,.25) 45%,rgba(2,4,9,0) 70%),linear-gradient(0deg,rgba(2,4,9,1) 0%,rgba(2,4,9,0) 30%)}
-nav{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;gap:26px;padding-top:calc(env(safe-area-inset-top,0px) + 20px)}
+/* the reef stays put behind every tab; each tab is a "page" that fades over it while the camera orbits */
+.stage{position:fixed;inset:0;z-index:0;overflow:hidden;background:radial-gradient(120% 90% at 65% 55%,#0a2a9e 0%,#04103d 45%,#020409 80%)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.shade,.veil{position:absolute;inset:0;pointer-events:none}
+.shade{background:linear-gradient(90deg,rgba(2,4,9,.8) 0%,rgba(2,4,9,.25) 45%,rgba(2,4,9,0) 70%),linear-gradient(0deg,rgba(2,4,9,1) 0%,rgba(2,4,9,0) 30%)}
+.veil{opacity:0;transition:opacity 1s ease;background:linear-gradient(90deg,rgba(2,4,9,.86) 0%,rgba(2,4,9,.62) 50%,rgba(2,4,9,.3) 100%)}
+body:not([data-page="home"]) .veil{opacity:1}
+nav.top{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:26px;padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-bottom:18px;background:linear-gradient(180deg,rgba(2,4,9,.85) 0%,rgba(2,4,9,.5) 60%,rgba(2,4,9,0) 100%)}
+.tabs{display:flex;gap:26px}
 .logo{font-weight:800;font-size:22px;letter-spacing:-.02em;margin-right:auto;text-decoration:none}
 .logo span{color:var(--cyan)}
-nav a.l{text-decoration:none;color:#d8e4ff;font-weight:600;font-size:16px}
+nav a.l{text-decoration:none;color:#d8e4ff;font-weight:600;font-size:16px;padding:6px 0;box-shadow:inset 0 -2px 0 transparent;transition:color .3s,box-shadow .3s}
 nav a.l:hover{color:#fff}
+nav a.l[aria-current="page"]{color:#fff;box-shadow:inset 0 -2px 0 var(--cyan)}
+main{position:relative;z-index:1}
+.page{display:none;transition:opacity .42s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.page.on{display:block}
+.page.hide{opacity:0;transform:translateY(16px)}
+.page:not(.home){padding-top:76px;min-height:100svh}
+.page h2:focus{outline:none}
+.home{height:100svh;min-height:620px;position:relative}
 .btn{display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border-radius:999px;font-weight:800;text-decoration:none;border:1.5px solid var(--cyan);color:#fff;white-space:nowrap;font-size:16px}
 .btn.p{background:var(--blue);border-color:var(--blue)}
 .btn:hover{filter:brightness(1.15)}
@@ -39,7 +52,7 @@ h1{font-size:clamp(40px,6.4vw,84px);line-height:1.02;letter-spacing:-.03em;margi
 .lead{font-size:clamp(17px,1.6vw,20px);color:#dce7ff;max-width:34em;margin:0 0 28px}
 .cta{display:flex;gap:12px;flex-wrap:wrap}
 section.band{padding-block:clamp(56px,8vw,110px);border-top:1px solid var(--line)}
-section.band:nth-of-type(even){background:var(--band)}
+section.band:first-child{border-top:0}
 h2{font-size:clamp(30px,3.6vw,48px);letter-spacing:-.025em;line-height:1.06;margin:0 0 14px;font-weight:800;max-width:18em}
 .sub{color:var(--mute);max-width:42em;margin:0 0 40px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin:0 0 44px}
@@ -62,7 +75,7 @@ h2{font-size:clamp(30px,3.6vw,48px);letter-spacing:-.025em;line-height:1.06;marg
 .area b{font-size:19px;display:block;margin:4px 0}
 .stars{color:#f2c14e;letter-spacing:2px}
 .tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
-.tier{border:1px solid var(--line);border-radius:18px;padding:26px 26px 28px;background:#050b1f;display:flex;flex-direction:column}
+.tier{border:1px solid var(--line);border-radius:18px;padding:26px 26px 28px;background:rgba(5,11,31,.82);display:flex;flex-direction:column}
 .tier.hot{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
 .tier h3{margin-top:0}
 .pr{font-size:42px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;margin:2px 0 10px}
@@ -83,37 +96,44 @@ summary::after{content:"+";color:var(--cyan);font-weight:800}
 details[open] summary::after{content:"–"}
 details p{color:#c9d6f0;margin:10px 0 0;max-width:46em}
 .faq details,.faq h2{max-width:900px}
-.close{text-align:left;padding-block:clamp(56px,8vw,100px);border-top:1px solid var(--line);background:radial-gradient(80% 120% at 85% 100%,#0a2a9e 0%,#020409 70%)}
-footer{padding-block:36px calc(36px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+.close{text-align:left;padding-block:clamp(56px,8vw,100px);border-top:1px solid var(--line)}
+footer{position:relative;z-index:1;padding-block:36px calc(36px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);color:var(--mute);font-size:14px;background:rgba(2,4,9,.6);transition:opacity .42s}
+body[data-page="home"] footer{display:none}
 .foot{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between}
-.foot nav{position:static;padding:0;gap:20px;flex-wrap:wrap}
+.foot nav{display:flex;gap:20px;flex-wrap:wrap}
 .foot a{text-decoration:none;color:#c9d6f0}
 @media(max-width:900px){.feat{grid-template-columns:repeat(2,minmax(0,1fr))}.tiers,.cover{grid-template-columns:minmax(0,1fr)}.about{grid-template-columns:minmax(0,1fr);gap:28px}}
-@media(max-width:760px){nav a.l{display:none}.copy{bottom:84px}.shade{background:linear-gradient(0deg,rgba(2,4,9,1) 0%,rgba(2,4,9,.45) 55%,rgba(2,4,9,0) 80%)}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){nav.top{flex-wrap:wrap;row-gap:10px;gap:14px}.tabs{order:3;flex-basis:100%;gap:20px;overflow-x:auto;scrollbar-width:none}nav a.l{font-size:15px;white-space:nowrap}.page:not(.home){padding-top:124px}.copy{bottom:84px}.shade{background:linear-gradient(0deg,rgba(2,4,9,1) 0%,rgba(2,4,9,.45) 55%,rgba(2,4,9,0) 80%)}.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.feat{grid-template-columns:minmax(0,1fr)}.panel{padding:22px}}
 </style>
 
 </head><body>
-<header class="hero" id="top">
+<div class="stage">
   <canvas id="c" aria-label="A coral trout and a red emperor swimming through a lidar scan of a coral reef"></canvas>
-  <div class="shade"></div>
-  <nav class="g" aria-label="Main">
-    <a class="logo" href="#top">Sea<span>Clear</span></a>
-    <a class="l" href="#features">Features</a>
-    <a class="l" href="#divers-fishers">Divers and fishers</a>
-    <a class="l" href="#pricing">Pricing</a>
-    <a class="l" href="#about">About</a>
-    <a class="btn p" href="map.html">Open the map</a>
-  </nav>
+  <div class="shade"></div><div class="veil"></div>
+</div>
+<nav class="top g" aria-label="Main">
+  <a class="logo" href="#home" data-page="home">Sea<span>Clear</span></a>
+  <div class="tabs">
+    <a class="l" href="#features" data-page="features">Features</a>
+    <a class="l" href="#divers-fishers" data-page="divers-fishers">Divers and fishers</a>
+    <a class="l" href="#pricing" data-page="pricing">Pricing</a>
+    <a class="l" href="#about" data-page="about">About</a>
+  </div>
+  <a class="btn p" href="map.html">Open the map</a>
+</nav>
+
+<main id="pages">
+<div class="page home on" data-page="home" data-title="SeaClear">
   <div class="copy g">
     <h1>See the bottom before you drop in</h1>
     <p class="lead">Survey-grade seabed maps, 3D reef and wreck structure, and marine forecasts, built for divers and fishers in Western Australia and the Northern Territory.</p>
     <div class="cta"><a class="btn p" href="map.html">Open the map</a><a class="btn" href="#pricing">See plans</a></div>
   </div>
-</header>
+</div>
 
-<main>
-<section class="band g" id="features"><div class="wrap">
+<div class="page" data-page="features" data-title="Features">
+<section class="band g"><div class="wrap">
   <h2>Everything under the boat, on one map</h2>
   <p class="sub">SeaClear takes public hydrographic and lidar surveys, the same data used to chart the coast, and draws them so you can read the bottom at a glance. Then it adds what the water will be doing when you get there.</p>
   <div class="stats">
@@ -138,17 +158,6 @@ footer{padding-block:36px calc(36px + env(safe-area-inset-bottom,0px));border-to
   </div>
 </div></section>
 
-<section class="band g" id="divers-fishers"><div class="wrap">
-  <h2>Same map, two ways to read it</h2>
-  <p class="sub">Switch the colour mode and the map changes with you: fine bands for planning a dive, broader bands for finding fish.</p>
-  <div class="two">
-    <div class="panel"><h3>For divers</h3><p class="who">Plan the dive before you gear up</p>
-      <ul><li>See bombie heights, gutters and drop-offs in 3D before you descend</li><li>1 m depth bands to plan your profile and gas</li><li>Slack-tide windows and swell on the same screen</li><li>Find wrecks with their positions and protection status</li></ul></div>
-    <div class="panel"><h3>For fishers</h3><p class="who">Find the structure that holds fish</p>
-      <ul><li>Spot broken ground, ledges and isolated bombies that hold reef fish</li><li>5 m bands that read fast on a phone in the sun</li><li>Wind, swell and current for the run out and the drift</li><li>Wrecks and sea marks as reference points</li></ul></div>
-  </div>
-</div></section>
-
 <section class="band g" id="coverage"><div class="wrap">
   <h2>Where SeaClear covers today</h2>
   <p class="sub">Survey areas are added as public surveys are processed. Weather and tides work anywhere on the coast.</p>
@@ -159,7 +168,28 @@ footer{padding-block:36px calc(36px + env(safe-area-inset-bottom,0px));border-to
   </div>
 </div></section>
 
-<section class="band g" id="pricing"><div class="wrap">
+<section class="close g"><div class="wrap">
+  <h2>Check the bottom before your next trip</h2>
+  <p class="sub">Open the map, pick an area and tilt it into 3D. It takes ten seconds.</p>
+  <a class="btn p" href="map.html">Open the map</a>
+</div></section>
+</div>
+
+<div class="page" data-page="divers-fishers" data-title="Divers and fishers">
+<section class="band g"><div class="wrap">
+  <h2>Same map, two ways to read it</h2>
+  <p class="sub">Switch the colour mode and the map changes with you: fine bands for planning a dive, broader bands for finding fish.</p>
+  <div class="two">
+    <div class="panel"><h3>For divers</h3><p class="who">Plan the dive before you gear up</p>
+      <ul><li>See bombie heights, gutters and drop-offs in 3D before you descend</li><li>1 m depth bands to plan your profile and gas</li><li>Slack-tide windows and swell on the same screen</li><li>Find wrecks with their positions and protection status</li></ul></div>
+    <div class="panel"><h3>For fishers</h3><p class="who">Find the structure that holds fish</p>
+      <ul><li>Spot broken ground, ledges and isolated bombies that hold reef fish</li><li>5 m bands that read fast on a phone in the sun</li><li>Wind, swell and current for the run out and the drift</li><li>Wrecks and sea marks as reference points</li></ul></div>
+  </div>
+</div></section>
+</div>
+
+<div class="page" data-page="pricing" data-title="Pricing">
+<section class="band g"><div class="wrap">
   <h2>Start free, upgrade when you need the detail</h2>
   <p class="sub">Weather and tides are free for everyone. Survey detail and 3D come with a plan.</p>
   <div class="tiers">
@@ -169,8 +199,10 @@ footer{padding-block:36px calc(36px + env(safe-area-inset-bottom,0px));border-to
   </div>
   <p class="note">Draft prices in AUD, shown for planning. Paid plans open once sign-in and billing are live.</p>
 </div></section>
+</div>
 
-<section class="band g" id="about"><div class="wrap about">
+<div class="page" data-page="about" data-title="About">
+<section class="band g"><div class="wrap about">
   <div>
     <h2>Built for people who get in the water</h2>
     <p>Australia has some of the best seabed surveys in the world, but most of that data sits in formats only hydrographers can read. SeaClear turns it into a map you can check on the boat ramp: where the reef is, how deep it sits, what the swell and tide will do, and where the wrecks lie.</p>
@@ -188,12 +220,8 @@ footer{padding-block:36px calc(36px + env(safe-area-inset-bottom,0px));border-to
   <details><summary>When do paid plans start?</summary><p>Once sign-in and billing are set up. Until then everything in the map is free to try.</p></details>
   <details><summary>Will you add my area?</summary><p>New areas are added as public surveys are processed, starting with Western Australia and the Northern Territory.</p></details>
 </div></section>
+</div>
 
-<section class="close g"><div class="wrap">
-  <h2>Check the bottom before your next trip</h2>
-  <p class="sub">Open the map, pick an area and tilt it into 3D. It takes ten seconds.</p>
-  <a class="btn p" href="map.html">Open the map</a>
-</div></section>
 </main>
 
 <footer class="g"><div class="wrap foot">
@@ -202,6 +230,35 @@ footer{padding-block:36px calc(36px + env(safe-area-inset-bottom,0px));border-to
   <div style="flex-basis:100%">Depths are relative to each survey's vertical datum and are not for navigation.</div>
 </div></footer>
 
+<script>
+/* tabs as pages: the hash names the page (#features, #pricing...), so links, back/forward and shared URLs all work.
+   The old page fades out, the new one fades in, and the reef scene hears 'seaclear:page' and orbits the camera. */
+{
+const PAGES=['home','features','divers-fishers','pricing','about'],ALIAS={top:'home'};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pages=[...document.querySelectorAll('.page')],links=[...document.querySelectorAll('nav.top [data-page]')];
+let cur=null,T=0;
+function parse(){const h=decodeURIComponent(location.hash.slice(1));if(!h)return{page:'home'};if(PAGES.includes(h))return{page:h};
+  const el=document.getElementById(h),pg=el&&el.closest('.page');return pg?{page:pg.dataset.page,anchor:el}:{page:ALIAS[h]||'home'}}
+function go(first){const{page,anchor}=parse();
+  if(page===cur){if(anchor)anchor.scrollIntoView({behavior:reduce?'auto':'smooth'});else if(!first)scrollTo({top:0,behavior:reduce?'auto':'smooth'});return}
+  const had=cur!==null;cur=page;document.body.dataset.page=page;
+  links.forEach(a=>a.dataset.page===page?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  const nw=pages.find(p=>p.dataset.page===page);document.title=page==='home'?'SeaClear':nw.dataset.title+' · SeaClear';
+  dispatchEvent(new CustomEvent('seaclear:page',{detail:{page,instant:!had}}));
+  const show=()=>{pages.forEach(p=>{if(p!==nw)p.classList.remove('on','hide')});nw.classList.add('on','hide');scrollTo({top:0,behavior:'instant'});
+    void nw.offsetWidth;nw.classList.remove('hide');
+    if(anchor)setTimeout(()=>anchor.scrollIntoView({behavior:reduce?'auto':'smooth'}),reduce?0:450);
+    if(had){const h=nw.querySelector('h1,h2');h.setAttribute('tabindex','-1');h.focus({preventScroll:true})}};
+  clearTimeout(T);const old=pages.find(p=>p.classList.contains('on')&&p!==nw);
+  if(had&&old&&!reduce){old.classList.add('hide');document.querySelector('footer').style.opacity=0;T=setTimeout(()=>{show();document.querySelector('footer').style.opacity=''},420)}else show()}
+addEventListener('hashchange',()=>go(false));
+// the logo goes home with a clean URL rather than #home
+document.querySelector('.logo').addEventListener('click',e=>{e.preventDefault();if(location.hash)history.pushState(null,'',location.pathname+location.search);go(false)});
+addEventListener('popstate',()=>go(false));
+go(true);
+}
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
@@ -305,8 +362,12 @@ const SPECIES={
 };
 const VS=`attribute vec3 col;attribute float fw;attribute float jw;uniform float ph,amp,t,fl,px,br,gp,bd;varying vec3 vC;varying float vY;
   void main(){vec3 p=position;float u=clamp(p.x,0.,1.);
-  p.y-=jw*gp*.075;p.z*=1.+br*.12*smoothstep(.13,.2,u)*smoothstep(.31,.24,u)*step(p.y,.02);
-  p.z+=amp*(u*u*sin(7.*u-ph)+.12*sin(-ph))+bd*((u-.42)*(u-.42)-.06)*2.;p.z+=sign(p.z)*fw*fl*.05*(1.+sin(t*7.));
+  float isF=step(.5,fw),pel=step(2.5,fw),k=clamp(fw-1.-2.*pel,0.,1.)*isF,sd=sign(p.z),kk=k*k;
+  p.y-=jw*gp*.075;p.z*=1.+br*.12*smoothstep(.13,.2,u)*smoothstep(.31,.24,u)*step(p.y,.02)*(1.-isF);
+  float fp=t*(5.5+pel)+sd*1.57-k*1.3;
+  p.z+=sd*kk*fl*mix(.016,.006,pel)*(.5+.5*sin(fp))-sd*k*(1.-fl)*.004;
+  p.x+=kk*fl*.009*sin(fp+1.57)+k*(1.-fl)*mix(.022,.01,pel);
+  p.z+=amp*(u*u*sin(7.*u-ph)+.12*sin(-ph))+bd*((u-.42)*(u-.42)-.06)*2.;
   vec4 w=modelMatrix*vec4(p,1.);vY=w.y;vC=col;vec4 mv=viewMatrix*w;gl_PointSize=px*clamp(60./-mv.z,1.3,3.);gl_Position=projectionMatrix*mv;}`;
 const FS=`uniform float pt,t,a,mode;varying vec3 vC;varying float vY;
   void main(){if(mode>.5){gl_FragColor=vec4(.008,.02,.06,a);return;}
@@ -319,7 +380,7 @@ function buildFish(S){
   const sz=(x,y)=>{const[tp,bt,w]=pf(x),m=(tp+bt)/2,h=(tp-bt)/2,r=(y-m)/h;return w*Math.sqrt(Math.max(0,1-r*r))+.003};
   const top=x=>pf(x)[0],bot=x=>pf(x)[1];
   const L=[],LC=[],LF=[],P=[],PC=[],PF=[];
-  const seg=(a,b,c,f=0)=>{L.push(...a,...b);LC.push(...c,...c);LF.push(f,f)};
+  const seg=(a,b,c,f=0,fb=f)=>{L.push(...a,...b);LC.push(...c,...c);LF.push(f,fb)};
   const dot=(p,c,f=0)=>{P.push(...p);PC.push(...c);PF.push(f)};
   const det=[.85,.96,1];
   const NS=48,NR=40,xs=i=>.84*(i/NS)**1.15,as=j=>j/NR*6.283;
@@ -343,18 +404,21 @@ function buildFish(S){
     for(let j=0;j<14;j++){const a=rnd()*6.283,r=rnd()*E.r*.15;{const p=ep(2.3,E.r*.35,.002);dot([p[0]+Math.cos(a)*r,p[1]+Math.sin(a)*r,p[2]],[1,1,1])}}
     const nx=E.x-.045,ny=cy-.008;for(let j=0;j<8;j++){const a=j/8*6.283,b=(j+1)/8*6.283;seg([nx+Math.cos(a)*.005,ny+Math.sin(a)*.005,s*sz(nx,ny)],[nx+Math.cos(b)*.005,ny+Math.sin(b)*.005,s*sz(nx,ny)],det)}});
   const edgeAt=(E,s)=>{const f=s*(E.length-1),i=Math.min(E.length-2,Math.floor(f)),k=f-i;return[lerp(E[i][0],E[i+1][0],k),lerp(E[i][1],E[i+1][1],k)]};
-  const fin=(name,base,E,zf,n,fw)=>{let prev=null,pe=null;
-    for(let i=0;i<=n;i++){const s=i/n,b=base(s),e=edgeAt(E,s),B=[b[0],b[1],zf(b,0)],T=[e[0],e[1],zf(e,1)];
-      seg(B,T,S.fin(name,s,.5).map(v=>v*.9),fw);if(pe)seg(pe,T,S.fin(name,s,1),fw);
+  // fk: 0 for median fins, 1 pectoral, 3 pelvic. Paired fins carry fk+k per vertex (k = 0 at the base, 1 at the tip),
+  // so the shader hinges them at the body and only the outer part flutters. Every point's z follows zf, so the fin hugs the body.
+  const fin=(name,base,E,zf,n,fk)=>{let prev=null,pe=null;const W=k=>fk?fk+k:0,R=4;
+    for(let i=0;i<=n;i++){const s=i/n,b=base(s),e=edgeAt(E,s),at=k=>{const q=[lerp(b[0],e[0],k),lerp(b[1],e[1],k)];return[q[0],q[1],zf(q,k)]},B=at(0),T=at(1);
+      for(let r=0;r<R;r++)seg(at(r/R),at((r+1)/R),S.fin(name,s,.5).map(v=>v*.9),W(r/R),W((r+1)/R));if(pe)seg(pe,T,S.fin(name,s,1),W(1));
       if(prev)for(let k=0;k<60;k++){const v=rnd(),w=rnd(),a=prev[0].map((q,j)=>lerp(q,prev[1][j],v)),c=B.map((q,j)=>lerp(q,T[j],v)),p=a.map((q,j)=>lerp(q,c[j],w));
-        let col=S.fin(name,s,v);if(S.spots&&(name==='anal'||(name==='caudal'&&v>.55))&&hash(Math.floor(p[0]*70),Math.floor(p[1]*70),7)>.93&&v<.9)col=BLUE;dot(p,col.map(q=>q*(.6+rnd()*.3)),fw)}
+        p[2]=zf(p,v);let col=S.fin(name,s,v);if(S.spots&&(name==='anal'||(name==='caudal'&&v>.55))&&hash(Math.floor(p[0]*70),Math.floor(p[1]*70),7)>.93&&v<.9)col=BLUE;dot(p,col.map(q=>q*(.6+rnd()*.3)),W(v))}
       prev=[B,T];pe=T}};
   const F=S.fins,mid=()=>0,lp=(B,s)=>[lerp(B[0][0],B[1][0],s),lerp(B[0][1],B[1][1],s)];
   fin('dorsal',s=>{const x=lerp(F.dorsal.x[0],F.dorsal.x[1],s);return[x,top(x)-.004]},F.dorsal.edge,mid,34,0);
   fin('anal',s=>{const x=lerp(F.anal.x[0],F.anal.x[1],s);return[x,bot(x)+.004]},F.anal.edge,mid,14,0);
   fin('caudal',s=>[.83,lerp(top(.84)-.004,bot(.84)+.004,s)],F.caudal.edge,mid,28,0);
-  both(sd=>{fin('pect',s=>lp(F.pect.base,s),F.pect.edge,(p,k)=>sd*(sz(F.pect.base[0][0],p[1])*.95+k*.035),14,1);
-    fin('pelv',s=>lp(F.pelv.base,s),F.pelv.edge,(p,k)=>sd*(.018+k*.03),10,.4)});
+  // paired fins lie along the flank (pectoral) or hang under the belly (pelvic) instead of standing out sideways
+  both(sd=>{fin('pect',s=>lp(F.pect.base,s),F.pect.edge,(p,k)=>sd*(sz(p[0],p[1])+.004+k*.007),14,1);
+    fin('pelv',s=>lp(F.pelv.base,s),F.pelv.edge,(p,k)=>sd*(.008+k*.012),10,3)});
   // barcheek coral trout: scattered blue spots of mixed size on the body, elongated dark-edged bars on cheek and head
   if(S.spots){const placed=[],DK=[.12,.03,.03];
     const mark=(x,a,side,len,wid,phi)=>{const[tp,bt,w]=pf(x),h=(tp-bt)/2,aa=side>0?a:Math.PI-a,nrm=new V3(0,Math.sin(aa)/h,Math.cos(aa)/w).normalize(),
@@ -403,7 +467,7 @@ function steer(a,dt,t){const s=a.steps[a.i],tg=typeof s.to==='function'?s.to():s
   const yaw=dt>0?Math.sign(new V3().crossVectors(prev,a.h).y)*Math.acos(clamp(prev.dot(a.h),-1,1))/dt:0;a.bd=lerp(a.bd,clamp(yaw*.22,-.13,.13),.08);
   tmpM.lookAt(a.pos.clone().add(a.h),a.pos,up);a.g.quaternion.setFromRotationMatrix(tmpM);
   a.g.position.copy(a.pos);if(near)a.g.position.y+=Math.sin(t*1.3)*.04;
-  const sp=a.speed,U=a.g.userData.U;a.ph+=dt*(2.2+3*sp+Math.abs(yaw)*2);U.ph.value=a.ph;U.amp.value=(staring?.008:.018)+.045*Math.min(1,sp/2)+Math.min(.02,Math.abs(yaw)*.02);U.fl.value=sp<.5?1:.25;U.t.value=t;U.bd.value=a.bd;
+  const sp=a.speed,U=a.g.userData.U;a.ph+=dt*(2.2+3*sp+Math.abs(yaw)*2);U.ph.value=a.ph;U.amp.value=(staring?.008:.018)+.045*Math.min(1,sp/2)+Math.min(.02,Math.abs(yaw)*.02);U.fl.value=lerp(U.fl.value,sp<.5?1:.25,1-Math.exp(-dt*3));U.t.value=t;U.bd.value=a.bd;
   U.br.value=lerp(U.br.value,(sp<.5?1:.2)*(.5+.5*Math.sin(t*2.4)),.2);U.gp.value=lerp(U.gp.value,staring?Math.pow(Math.max(0,Math.sin(t*1.7)),.5):0,.12)}
 
 /* ---------- small reef fish: lidar-style dot clouds sampled from simple species silhouettes ---------- */
@@ -457,7 +521,21 @@ function swimSmall(t){swimmers.forEach(S=>{const{G,T,pos}=S;S.fish.forEach((f,i)
     pos[o]=pA.x+(d.x*lx+u2.x*ly+rt.x*lz)*s;pos[o+1]=pA.y+(d.y*lx+u2.y*ly+rt.y*lz)*s;pos[o+2]=pA.z+(d.z*lx+u2.z*ly+rt.z*lz)*s;o+=3}});
   S.g.attributes.position.needsUpdate=true})}
 
-const look=new V3(3.5,1.2,-3);let last=0;
+let last=0;
+/* camera pose per page, as an orbit around a look point: az = azimuth (radians, 0 = looking up the reef from +z), el = elevation, r = distance */
+const POSES={home:{az:-.112,el:.229,r:32,look:[3.5,1.2,-3]},features:{az:.7,el:.4,r:25,look:[3,1,-5]},'divers-fishers':{az:-.8,el:.14,r:20,look:[1.5,1.6,-4]},
+  pricing:{az:1.45,el:.6,r:30,look:[4,0,-6]},about:{az:2.75,el:.3,r:26,look:[2,1.2,-6]}};
+const pose0=p=>({az:p.az,el:p.el,r:p.r,look:v(p.look)});
+let camFrom=pose0(POSES[document.body.dataset.page]||POSES.home),camTo=camFrom,camT0=0,camDur=1;const camNow=pose0(POSES.home);
+const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+function poseAt(now){const k=ease(clamp((now-camT0)/camDur,0,1));let da=camTo.az-camFrom.az;da=Math.atan2(Math.sin(da),Math.cos(da));
+  camNow.az=camFrom.az+da*k;camNow.el=lerp(camFrom.el,camTo.el,k);camNow.r=lerp(camFrom.r,camTo.r,k)+Math.sin(Math.PI*k)*Math.min(4,Math.abs(da)*2);
+  camNow.look.lerpVectors(camFrom.look,camTo.look,k);return camNow}
+addEventListener('seaclear:page',e=>{const P=POSES[e.detail.page]||POSES.home,now=performance.now();
+  if(e.detail.instant||reduce){camFrom=camTo=pose0(P)}else{const c=poseAt(now);camFrom={az:c.az,el:c.el,r:c.r,look:c.look.clone()};camTo=pose0(P);
+    camDur=1700+Math.min(1,Math.abs(Math.atan2(Math.sin(camTo.az-camFrom.az),Math.cos(camTo.az-camFrom.az)))/2.5)*900}
+  camT0=now;if(!running){running=true;requestAnimationFrame(frame)}});
+const cR=new V3(),cO=new V3();
 // drop the resolution a step if frames run slow (checked over ~1.5 s), down to 0.75
 let fAcc=0,fN=0;function adapt(dt){if(!dt||dt>.2)return;fAcc+=dt;fN++;if(fAcc<1.5)return;const avg=fAcc/fN;fAcc=fN=0;
   if(avg>.024&&DPR>.75){DPR=Math.max(.75,DPR-.25);renderer.setPixelRatio(DPR);size();scene.traverse(o=>{const u=o.material&&o.material.uniforms;if(u&&u.px)u.px.value=DPR})}}
@@ -467,7 +545,10 @@ const ro=new ResizeObserver(size);ro.observe(canvas);size();
 const t0=performance.now();
 function frame(now){const t=reduce?6:Math.max(0,(now-t0)/1000),dt=reduce?0:Math.min(.2,Math.max(0,(now-last)/1000));last=now;adapt(dt);
   ptMat.uniforms.t.value=t;
-  if(!window.__camLock){cam.position.set(Math.sin(t*.04)*1.5+mx*2.2+(nar?3:0),8.5-my*1.5,27+Math.cos(t*.04));const lk=look.clone();if(nar)lk.x=4.5;cam.lookAt(lk);cam.updateMatrixWorld()}
+  if(!window.__camLock){const P=poseAt(now),ce=Math.cos(P.el);cO.set(ce*Math.sin(P.az),Math.sin(P.el),ce*Math.cos(P.az)).multiplyScalar(P.r);cR.set(Math.cos(P.az),0,-Math.sin(P.az));
+    // slow drift and mouse parallax ride on top of the orbit, sideways relative to the view
+    const lk=P.look.clone();if(nar)lk.addScaledVector(cR,1);cam.position.copy(lk).add(cO).addScaledVector(cR,Math.sin(t*.04)*1.5+mx*2.2+(nar?2:0));cam.position.y+=-my*1.5;
+    cam.lookAt(lk);cam.updateMatrixWorld()}
   {const n=Math.ceil(dt/.034)||1;for(let k=0;k<n;k++)agents.forEach(a=>steer(a,dt/n,t))}swimSmall(t);
   const sa=snowG.attributes.position;for(let i=0;i<sa.count;i++){let y=sa.getY(i)-.25*dt;if(y<0)y=14;sa.setY(i,y)}sa.needsUpdate=true;
   renderer.render(scene,cam);if(!reduce&&live)requestAnimationFrame(frame);else running=false}
