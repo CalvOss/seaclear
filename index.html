@@ -103,8 +103,46 @@ body[data-page="home"] footer{display:none}
 .foot nav{display:flex;gap:20px;flex-wrap:wrap}
 .foot a{text-decoration:none;color:#c9d6f0}
 @media(max-width:900px){.feat{grid-template-columns:repeat(2,minmax(0,1fr))}.tiers,.cover{grid-template-columns:minmax(0,1fr)}.about{grid-template-columns:minmax(0,1fr);gap:28px}}
-@media(max-width:760px){nav.top{flex-wrap:wrap;row-gap:10px;gap:14px}.tabs{order:3;flex-basis:100%;gap:20px;overflow-x:auto;scrollbar-width:none}nav a.l{font-size:15px;white-space:nowrap}.page:not(.home){padding-top:124px}.copy{bottom:84px}.shade{background:linear-gradient(0deg,rgba(2,4,9,1) 0%,rgba(2,4,9,.45) 55%,rgba(2,4,9,0) 80%)}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){nav.top{flex-wrap:wrap;row-gap:10px;gap:14px}.tabs{order:3;flex-basis:100%;gap:20px;overflow-x:auto;scrollbar-width:none}nav a.l{font-size:15px;white-space:nowrap;flex:none}.page:not(.home){padding-top:124px}.copy{bottom:84px}.shade{background:linear-gradient(0deg,rgba(2,4,9,1) 0%,rgba(2,4,9,.45) 55%,rgba(2,4,9,0) 80%)}.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.feat{grid-template-columns:minmax(0,1fr)}.panel{padding:22px}}
+/* aquarium: the reef becomes the page. The canvas takes the pointer (drag to orbit, wheel or pinch to zoom, tap a fish) and the UI floats over it */
+.shade{transition:opacity 1s ease}
+body[data-page="aquarium"] .shade,body[data-page="aquarium"] .veil{opacity:0}
+body[data-page="aquarium"] main{pointer-events:none}
+body[data-page="aquarium"] footer{display:none}
+body[data-page="aquarium"] .stage canvas{touch-action:none;cursor:grab}
+body[data-page="aquarium"] .stage canvas.grab{cursor:grabbing}
+body[data-page="aquarium"] .stage canvas.hot{cursor:pointer}
+.page.aquarium{height:100svh;min-height:0;padding-top:0;position:relative;overflow:hidden}
+.aq-head{position:absolute;left:0;top:calc(env(safe-area-inset-top,0px) + 84px);max-width:520px}
+.aq-head h2{font-size:clamp(26px,2.6vw,34px);margin:0 0 4px}
+.aq-head p{margin:0;color:#c9d6f0;font-size:15px;text-shadow:0 1px 8px #020409}
+.aq-list{position:absolute;left:0;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;flex-wrap:wrap;gap:8px;max-width:min(720px,100%);pointer-events:auto}
+.aq-chip{font:600 14px/1 Overpass,system-ui,sans-serif;color:#fff;background:rgba(2,6,20,.7);border:1.5px solid var(--line);border-radius:999px;padding:10px 14px 8px;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.aq-chip:hover{border-color:var(--cyan)}
+.aq-chip[aria-pressed="true"]{background:var(--blue);border-color:var(--blue)}
+.aq-chip:focus-visible,.aq-x:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.aq-tip{position:fixed;z-index:6;pointer-events:none;font:600 13px/1 Overpass,system-ui,sans-serif;background:rgba(2,6,20,.85);border:1px solid var(--cyan);border-radius:999px;padding:7px 11px 5px;transform:translate(14px,-130%);white-space:nowrap}
+.aq-card{position:absolute;right:max(5vw,16px);top:calc(env(safe-area-inset-top,0px) + 84px);width:min(390px,calc(100vw - 32px));max-height:calc(100svh - 120px);overflow:auto;pointer-events:auto;
+  border:1px solid var(--line);border-radius:18px;background:rgba(4,10,28,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:22px 24px 20px;box-shadow:0 20px 60px rgba(0,0,0,.5);transition:opacity .3s,transform .4s cubic-bezier(.2,.7,.2,1)}
+.aq-card[hidden]{display:block;opacity:0;transform:translateY(12px);pointer-events:none;visibility:hidden}
+.aq-x{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:transparent;color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.aq-kick{margin:0;color:var(--cyan);font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.aq-card h3{font-size:26px;line-height:1.1;margin:4px 40px 2px 0;letter-spacing:-.015em}
+.aq-sci{margin:0 0 16px;color:var(--mute);font-size:15px}
+.aq-facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
+.aq-facts div{border-left:2px solid var(--cyan);padding:2px 0 2px 12px}
+.aq-facts dt{color:var(--mute);font-size:13px}
+.aq-facts dd{margin:0;font-weight:800;font-size:17px;line-height:1.25}
+.aq-facts small{display:block;font-weight:400;color:#c3d0ea;font-size:13px}
+.aq-card h4{margin:14px 0 2px;font-size:15px;color:#fff}
+.aq-card p.t{margin:0;color:#d2ddf3;font-size:15px;line-height:1.5}
+.aq-fact{margin:16px 0 0;padding:12px 14px;border-radius:12px;background:rgba(31,91,255,.16);color:#dce7ff;font-size:15px;line-height:1.5}
+.aq-src{margin:14px 0 0;color:var(--mute);font-size:12.5px}
+.aq-src a{color:#c9d6f0}
+@media(max-width:760px){.aq-head{top:calc(env(safe-area-inset-top,0px) + 122px)}.aq-head p{font-size:14px}
+  .aq-list{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:none;right:0;padding-bottom:2px;top:calc(env(safe-area-inset-top,0px) + 196px);bottom:auto}.aq-chip{flex:none}
+  .aq-card{left:0;right:0;bottom:0;top:auto;width:auto;max-height:56svh;border-radius:18px 18px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}}
 </style>
 
 </head><body>
@@ -119,6 +157,7 @@ body[data-page="home"] footer{display:none}
     <a class="l" href="#divers-fishers" data-page="divers-fishers">Divers and fishers</a>
     <a class="l" href="#pricing" data-page="pricing">Pricing</a>
     <a class="l" href="#about" data-page="about">About</a>
+    <a class="l" href="#aquarium" data-page="aquarium">Aquarium</a>
   </div>
   <a class="btn p" href="map.html">Open the map</a>
 </nav>
@@ -222,11 +261,16 @@ body[data-page="home"] footer{display:none}
 </div></section>
 </div>
 
+<div class="page aquarium" data-page="aquarium" data-title="Aquarium">
+  <div class="aq-head g"><h2>Aquarium</h2><p>Drag to look around the reef, scroll or pinch to zoom, and tap a fish to meet it.</p></div>
+  <div class="aq-list g" role="group" aria-label="Animals on this reef"></div>
+  <aside class="aq-card" id="aqCard" hidden aria-live="polite" aria-label="Species details"></aside>
+</div>
 </main>
 
 <footer class="g"><div class="wrap foot">
   <div><b style="color:#fff">Sea<span style="color:var(--cyan)">Clear</span></b> · Seabed maps for diving and fishing · © 2026</div>
-  <nav aria-label="Footer"><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#about">About</a><a href="#faq">FAQ</a><a href="map.html">Map</a></nav>
+  <nav aria-label="Footer"><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#about">About</a><a href="#aquarium">Aquarium</a><a href="#faq">FAQ</a><a href="map.html">Map</a></nav>
   <div style="flex-basis:100%">Depths are relative to each survey's vertical datum and are not for navigation.</div>
 </div></footer>
 
@@ -234,7 +278,7 @@ body[data-page="home"] footer{display:none}
 /* tabs as pages: the hash names the page (#features, #pricing...), so links, back/forward and shared URLs all work.
    The old page fades out, the new one fades in, and the reef scene hears 'seaclear:page' and orbits the camera. */
 {
-const PAGES=['home','features','divers-fishers','pricing','about'],ALIAS={top:'home'};
+const PAGES=['home','features','divers-fishers','pricing','about','aquarium'],ALIAS={top:'home'};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pages=[...document.querySelectorAll('.page')],links=[...document.querySelectorAll('nav.top [data-page]')];
 let cur=null,T=0;
@@ -243,7 +287,7 @@ function parse(){const h=decodeURIComponent(location.hash.slice(1));if(!h)return
 function go(first){const{page,anchor}=parse();
   if(page===cur){if(anchor)anchor.scrollIntoView({behavior:reduce?'auto':'smooth'});else if(!first)scrollTo({top:0,behavior:reduce?'auto':'smooth'});return}
   const had=cur!==null;cur=page;document.body.dataset.page=page;
-  links.forEach(a=>a.dataset.page===page?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  links.forEach(a=>{if(a.dataset.page===page){a.setAttribute('aria-current','page');const t=a.closest('.tabs');if(t)t.scrollLeft+=a.getBoundingClientRect().right-t.getBoundingClientRect().right+(a.getBoundingClientRect().right>t.getBoundingClientRect().right?16:0)}else a.removeAttribute('aria-current')});
   const nw=pages.find(p=>p.dataset.page===page);document.title=page==='home'?'SeaClear':nw.dataset.title+' · SeaClear';
   dispatchEvent(new CustomEvent('seaclear:page',{detail:{page,instant:!had}}));
   const show=()=>{pages.forEach(p=>{if(p!==nw)p.classList.remove('on','hide')});nw.classList.add('on','hide');scrollTo({top:0,behavior:'instant'});
@@ -576,7 +620,7 @@ lob.group.scale.setScalar(S);lob.group.rotation.y=-Math.PI/2+.08;lob.group.posit
 {const pos=[],col=[],mw=toW([M[0],0,M[2]]);for(let i=0;i<Math.round(9000*Q);i++){const a=rnd()*6.2832,r=Math.sqrt(rnd())*4,x=mw[0]+Math.cos(a)*r,z=mw[2]+Math.sin(a)*r;
   if(Math.hypot(x-bx,z-bz)<R*1.02)continue;const rub=fbm(x*3,5,z*3)>.6,y=floorY(x,z)+(rub?rnd()*.05:0),c=rampAt(.22+(rub?.2:0)+(y+.3)/2.6);const k=(.45+rnd()*.35)*(1-r/4*.5);col.push(c[0]*k,c[1]*k,c[2]*k);pos.push(x,y,z)}
  cloud(pos,col)}
-crayfish={mouth:new THREE.Vector3(...toW([M[0],cave.floorY+.25,M[2]+.6])),tick:t=>{lm.tick(t);lob.update(t)}};
+crayfish={obj:lob.group,mouth:new THREE.Vector3(...toW([M[0],cave.floorY+.25,M[2]+.6])),tick:t=>{lm.tick(t);lob.update(t)}};
 }
 
 const snowG=new THREE.BufferGeometry();{const p=[];for(let i=0;i<600;i++)p.push((rnd()-.5)*60,rnd()*14,(rnd()-.5)*50-6);snowG.setAttribute('position',new THREE.Float32BufferAttribute(p,3))}
@@ -791,7 +835,7 @@ const swimmers=groups.map(G=>{const T=cloudOf(SIL[G.type],Math.round(G.pts*(Q<1?
 const fw=new V3(),rt=new V3(),u2=new V3(),pA=new V3(),pB=new V3();
 function swimSmall(t){swimmers.forEach(S=>{const{G,T,pos}=S;S.fish.forEach((f,i)=>{pA.set(...G.pos(f,t));pB.set(...G.pos(f,t+.06));
   fw.subVectors(pB,pA);const spd=fw.length()/.06;if(spd>.01){fw.normalize();fw.y*=.4;fw.normalize();f.dir.lerp(fw,.2).normalize()}
-  const d=f.dir;rt.crossVectors(d,up).normalize();u2.crossVectors(rt,d);const s=f.sz,wf=t*(8+Math.min(1,spd/2)*6)+f.ph,P=T.P;let o=i*T.n*3;
+  (f.p||(f.p=new V3())).copy(pA);const d=f.dir;rt.crossVectors(d,up).normalize();u2.crossVectors(rt,d);const s=f.sz,wf=t*(8+Math.min(1,spd/2)*6)+f.ph,P=T.P;let o=i*T.n*3;
   for(let k=0;k<T.n;k++){const lx=P[k*3],ly=P[k*3+1],tl=lx<-.1?(-.1-lx)*2.2:0,lz=P[k*3+2]+Math.sin(wf+lx*5)*.09*tl;
     pos[o]=pA.x+(d.x*lx+u2.x*ly+rt.x*lz)*s;pos[o+1]=pA.y+(d.y*lx+u2.y*ly+rt.y*lz)*s;pos[o+2]=pA.z+(d.z*lx+u2.z*ly+rt.z*lz)*s;o+=3}});
   S.g.attributes.position.needsUpdate=true})}
@@ -801,7 +845,7 @@ let last=0;
 // wide framing like the original hero on every tab; divers-fishers moves in a little on the bait ball circling its bombie;
 // pricing zooms in on the crayfish's cave, aimed so the cave sits up and right of the heading, clear of the plan cards
 const POSES={home:{az:-.112,el:.229,r:32,look:[3.5,1.2,-3]},features:{az:.75,el:.3,r:31,look:[3,1,-4]},'divers-fishers':{az:-.7,el:.2,r:25,look:[-5,1.8,-3]},
-  pricing:{az:CAVE_YAW+.5,el:.4,r:8.6,look:crayfish?crayfish.mouth.clone().addScaledVector(new THREE.Vector3(Math.cos(CAVE_YAW+.5),0,-Math.sin(CAVE_YAW+.5)),-3.1).add(new THREE.Vector3(0,-1.1,0)).toArray():[4,.8,-5]},about:{az:2.7,el:.27,r:31,look:[3,1.2,-6]}};
+  pricing:{az:CAVE_YAW+.5,el:.4,r:8.6,look:crayfish?crayfish.mouth.clone().addScaledVector(new THREE.Vector3(Math.cos(CAVE_YAW+.5),0,-Math.sin(CAVE_YAW+.5)),-3.1).add(new THREE.Vector3(0,-1.1,0)).toArray():[4,.8,-5]},about:{az:2.7,el:.27,r:31,look:[3,1.2,-6]},aquarium:{az:-.42,el:.2,r:22,look:[1,1.8,-2]}};
 const pose0=p=>({az:p.az,el:p.el,r:p.r,look:v(p.look)});
 let camFrom=pose0(POSES[document.body.dataset.page]||POSES.home),camTo=camFrom,camT0=0,camDur=1;const camNow=pose0(POSES.home);
 const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
@@ -809,9 +853,10 @@ function poseAt(now){const k=ease(clamp((now-camT0)/camDur,0,1));let da=camTo.az
   camNow.az=camFrom.az+da*k;camNow.el=lerp(camFrom.el,camTo.el,k);camNow.r=lerp(camFrom.r,camTo.r,k)+Math.sin(Math.PI*k)*Math.min(4,Math.abs(da)*2);
   camNow.look.lerpVectors(camFrom.look,camTo.look,k);return camNow}
 addEventListener('seaclear:page',e=>{const P=POSES[e.detail.page]||POSES.home,now=performance.now();
-  if(e.detail.instant||reduce){camFrom=camTo=pose0(P)}else{const c=poseAt(now);camFrom={az:c.az,el:c.el,r:c.r,look:c.look.clone()};camTo=pose0(P);
+  const fromAq=AQ.on&&AQ.user;AQ.on=e.detail.page==='aquarium';if(!AQ.on){if(AQ.sel)select(null);ring.visible=false;tip.hidden=true;AQ.ox=AQ.oy=0;if(cam.view&&cam.view.enabled)cam.clearViewOffset()}
+  if(e.detail.instant||reduce){camFrom=camTo=pose0(P)}else{const c=fromAq?{az:AQ.az,el:AQ.el,r:AQ.r,look:AQ.look}:poseAt(now);camFrom={az:c.az,el:c.el,r:c.r,look:c.look.clone()};camTo=pose0(P);
     camDur=1700+Math.min(1,Math.abs(Math.atan2(Math.sin(camTo.az-camFrom.az),Math.cos(camTo.az-camFrom.az)))/2.5)*900}
-  camT0=now;if(!running){running=true;requestAnimationFrame(frame)}});
+  camT0=now;AQ.user=false;if(!running){running=true;requestAnimationFrame(frame)}});
 const cR=new V3(),cO=new V3();
 // drop the resolution a step if frames run slow (checked over ~1.5 s), down to 0.75
 let fAcc=0,fN=0;function adapt(dt){if(!dt||dt>.2)return;fAcc+=dt;fN++;if(fAcc<1.5)return;const avg=fAcc/fN;fAcc=fN=0;
@@ -822,7 +867,7 @@ const ro=new ResizeObserver(size);ro.observe(canvas);size();
 const t0=performance.now();
 function frame(now){const t=reduce?6:Math.max(0,(now-t0)/1000),dt=reduce?0:Math.min(.2,Math.max(0,(now-last)/1000));last=now;adapt(dt);
   ptMat.uniforms.t.value=t;
-  if(!window.__camLock){const P=poseAt(now),ce=Math.cos(P.el);cO.set(ce*Math.sin(P.az),Math.sin(P.el),ce*Math.cos(P.az)).multiplyScalar(P.r);cR.set(Math.cos(P.az),0,-Math.sin(P.az));
+  if(AQ.on)aqCamera(now,dt);else if(!window.__camLock){const P=poseAt(now),ce=Math.cos(P.el);cO.set(ce*Math.sin(P.az),Math.sin(P.el),ce*Math.cos(P.az)).multiplyScalar(P.r);cR.set(Math.cos(P.az),0,-Math.sin(P.az));
     // slow drift and mouse parallax ride on top of the orbit, sideways relative to the view
     // parallax shrinks with the orbit radius so close-ups (pricing) stay steady
     const pk=Math.min(1,P.r/32),lk=P.look.clone();if(nar)lk.addScaledVector(cR,1*pk);cam.position.copy(lk).add(cO).addScaledVector(cR,(Math.sin(t*.04)*1.5+mx*2.2+(nar?2:0))*pk);cam.position.y+=-my*1.5*pk;
@@ -833,7 +878,123 @@ function frame(now){const t=reduce?6:Math.max(0,(now-t0)/1000),dt=reduce?0:Math.
 let live=true,running=true;requestAnimationFrame(frame);
 const wake=()=>{const on=vis&&!document.hidden;live=on;if(on&&!running&&!reduce){running=true;last=performance.now();requestAnimationFrame(frame)}};let vis=true;
 new IntersectionObserver(e=>{vis=e[0].isIntersecting;wake()}).observe(canvas);document.addEventListener('visibilitychange',wake);
-window.__seaclear={cam,agents,scene};
+/* ---------- aquarium: free orbit, tap a fish to follow it and read about it ---------- */
+// species facts from FishBase / SeaLifeBase species summaries and Fishes of Australia (checked Dec 2026)
+const FB='https://fishbase.se/summary/',FOA='https://fishesofaustralia.net.au/home/species/';
+const INFO={
+ trout:{name:'Barcheek coral trout',sci:'Plectropomus maculatus',aka:'Spotted coral grouper',family:'Groupers (Serranidae)',
+  depth:['5 to 100 m','Usually on shallow inshore reefs'],len:['Up to 125 cm','Total length'],wt:['Up to 25 kg','Heaviest recorded'],status:'Least Concern',statusYr:'IUCN 2018',
+  habitat:'Inshore coastal reefs with a mix of coral and algae, often in turbid water; it is common there but absent from clear offshore reefs. Juveniles live in shallow coral rubble.',
+  diet:'An ambush predator of small reef fish. Juveniles also take crustaceans and squid.',
+  range:'Western Pacific, from Thailand and Indonesia to the Solomon Islands. In Australia from the Houtman Abrolhos (WA) around the north to Gladstone, Queensland.',
+  fact:'Coral trout gather in aggregations to spawn around the new moon, then go back to a solitary life. Eggs float just under the surface.',
+  src:[['FishBase',FB+'4886'],['Reef Life Survey','https://reeflifesurvey.com/species/plectropomus-maculatus/']]},
+ emperor:{name:'Red emperor',sci:'Lutjanus sebae',aka:'Emperor red snapper',family:'Snappers (Lutjanidae)',
+  depth:['5 to 180 m','Larger fish live deeper'],len:['Up to 116 cm','Fork length; commonly about 60 cm'],wt:['Up to 32.7 kg','Lives to about 40 years'],status:'Least Concern',statusYr:'IUCN 2015',
+  habitat:'Coral and rocky reefs and the sand and gravel flats next to them, and trawled over flat bottoms in deeper water. Small juveniles shelter among sea urchin spines in turbid inshore water and mangroves, moving deeper as they grow.',
+  diet:'Fish, crabs, mantis shrimps and other crustaceans living on the bottom, and squid and octopus.',
+  range:'Indo-West Pacific, from the Red Sea and East Africa to New Caledonia, north to southern Japan and south to northern Australia.',
+  fact:'The three dark red bands on young red emperor form a broad arrow, which fades as the fish grows into its solid red adult colour.',
+  src:[['FishBase',FB+'178']]},
+ butterfly:{name:'Ovalspot butterflyfish',sci:'Chaetodon speculum',aka:'Mirror butterflyfish',family:'Butterflyfishes (Chaetodontidae)',
+  depth:['3 to 30 m','Coral-rich lagoons and outer reefs'],len:['Up to 18 cm','Total length'],wt:['Pairs for life','Monogamous'],status:'Least Concern',statusYr:'IUCN 2010',
+  habitat:'Coral-rich lagoons and outer reef slopes with plenty of hydroids and anemones. Adults are usually alone or in pairs and fairly uncommon; juveniles hide among branching coral.',
+  diet:'Coral polyps and other small invertebrates.',
+  range:'Indo-Pacific. In WA from the Houtman Abrolhos to the Dampier Archipelago and the Kimberley, and at the Rowley Shoals, Scott Reef and Ashmore Reef.',
+  fact:'The bright yellow body and single big black spot give it its name. A black bar hides the eye, which may help confuse predators about which end is the head.',
+  src:[['FishBase',FB+'chaetodon-speculum'],['Fishes of Australia',FOA+'2400']]},
+ idol:{name:'Moorish idol',sci:'Zanclus cornutus',aka:'',family:'Moorish idol (Zanclidae)',
+  depth:['1 to 182 m','Usually from 5 m down'],len:['Up to 23 cm','Total length'],wt:['Pairs or small groups','Sometimes large schools'],status:'Least Concern',statusYr:'IUCN 2015',
+  habitat:'Coastal and offshore coral and rocky reefs, from turbid inner lagoons and reef flats to clear seaward reefs.',
+  diet:'Mostly encrusting sponges, plus coral polyps, sea squirts and other small bottom-living animals, picked off with its tubular snout.',
+  range:'Indo-Pacific and the eastern Pacific, from East Africa to Hawaii and the Gulf of California. In WA from Rottnest Island north and on the offshore reefs.',
+  fact:'It is the only species in its family. The name Zanclus comes from the Greek for sickle, after its long trailing dorsal fin, and adults grow small bony horns above the eyes.',
+  src:[['FishBase',FB+'5950'],['Fishes of Australia',FOA+'1891']]},
+ bait:{name:'Blueback sprat',sci:'Spratelloides delicatulus',aka:'Delicate round herring',family:'Herrings (Clupeidae)',
+  depth:['0 to 50 m','Near the surface'],len:['Up to 7 cm','Standard length'],wt:['Lives 4 to 8 months','Very short-lived'],status:'Least Concern',statusYr:'IUCN 2017',
+  habitat:'Large schools in clear coastal water, lagoons and along reef edges, where the circling ball is a magnet for trevally, mackerel and tuna.',
+  diet:'Plankton near the surface, mostly tiny crustaceans.',
+  range:'Tropical Indo-West and Central Pacific, from the western Indian Ocean to Hawaii. In Australia from Geographe Bay (WA) around the north to Moreton Bay, Queensland.',
+  fact:'Blueback sprats are a classic live bait for tuna. Silvery blue above and white below, the school flashes as it turns to confuse predators.',
+  src:[['Fishes of Australia',FOA+'2068'],['FishBase',FB+'1457']]},
+ crayfish:{name:'Ornate rock lobster',sci:'Panulirus ornatus',aka:'Tropical rock lobster, painted cray',family:'Spiny lobsters (Palinuridae)',kick:'Not a fish',
+  depth:['1 to 50 m','Usually 1 to 8 m'],len:['Up to 50 cm','Total length; commonly 35 cm'],wt:['Night forager','Hides in a den by day'],status:'Least Concern',statusYr:'IUCN 2009',
+  habitat:'Shallow and sometimes turbid coastal water over sand, mud, rock and coral reef, often near river mouths. Juveniles shelter in holes partly covered by seagrass or algae.',
+  diet:'An omnivore, coming out at night to feed on shellfish, crustaceans, worms and other bottom-living animals.',
+  range:'Tropical Indo-West Pacific, from East Africa to Fiji and Japan. In Australia across the tropical north, from WA to Queensland.',
+  fact:'Spiny lobsters have no big claws. They defend their den with their spiny antennae and make a loud rasp by rubbing the antenna base against their head.',
+  src:[['SeaLifeBase','https://sealifebase.ca/summary/15035']]}
+};
+const ORDER=['trout','emperor','idol','butterfly','bait','crayfish'];
+const AQ={on:document.body.dataset.page==='aquarium',user:false,az:0,el:.25,r:24,look:new V3(),sel:null,follow:false,goalR:null,goalAz:null,goalEl:null};
+const card=document.getElementById('aqCard'),list=document.querySelector('.aq-list'),tip=document.createElement('div');tip.className='aq-tip';tip.hidden=true;document.body.appendChild(tip);
+// a soft scan ring that sits on the chosen animal
+const ring=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.strokeStyle='#4fd8ff';x.lineWidth=3;x.setLineDash([10,7]);x.beginPath();x.arc(64,64,58,0,7);x.stroke();
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false,depthWrite:false,opacity:.8}));s.renderOrder=10;s.visible=false;scene.add(s);return s})();
+function candidates(){const L=agents.map(a=>({kind:a.kind,obj:a.g}));if(crayfish)L.push({kind:'crayfish',obj:crayfish.obj});
+  swimmers.forEach(S=>S.fish.forEach(f=>{if(f.p)L.push({kind:S.G.type,f})}));return L}
+const box=new THREE.Box3(),sph=new THREE.Sphere(),tv=new V3();
+function sphereOf(c,out){if(c.obj){box.setFromObject(c.obj);box.getBoundingSphere(out);if(c.kind==='crayfish')out.radius=Math.min(out.radius,1.1)}else{out.center.copy(c.f.p);out.radius=c.f.sz*.5}return out}
+function pick(cx,cy){const R=canvas.getBoundingClientRect(),k=R.height/2/Math.tan(cam.fov*Math.PI/360);let best=null,bs=1e9;
+  for(const c of candidates()){sphereOf(c,sph);tv.copy(sph.center).project(cam);if(tv.z>1||tv.z<-1)continue;
+    const sx=(tv.x+1)/2*R.width+R.left,sy=(1-tv.y)/2*R.height+R.top,d=cam.position.distanceTo(sph.center),pr=Math.max(18,sph.radius*k/d*.9),dd=Math.hypot(sx-cx,sy-cy);
+    if(dd<pr){const sc=dd/pr+d*.02;if(sc<bs){bs=sc;best=c}}}
+  return best}
+const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+function showCard(kind){const I=INFO[kind],f=(l,v)=>`<div><dt>${l}</dt><dd>${esc(v[0])}<small>${esc(v[1])}</small></dd></div>`;
+  card.innerHTML=`<button class="aq-x" type="button" aria-label="Close">&times;</button><p class="aq-kick">${esc(I.kick||I.family)}</p><h3>${esc(I.name)}</h3>
+  <p class="aq-sci"><i>${esc(I.sci)}</i>${I.aka?' · '+esc(I.aka):''}${I.kick?' · '+esc(I.family):''}</p>
+  <dl class="aq-facts">${f('Typical depth',I.depth)}${f('Length',I.len)}${f(I.wt[0].startsWith('Up to')?'Weight':'Life',I.wt)}${f('Conservation',[I.status,I.statusYr])}</dl>
+  <h4>Habitat</h4><p class="t">${esc(I.habitat)}</p><h4>Diet</h4><p class="t">${esc(I.diet)}</p><h4>Where it lives</h4><p class="t">${esc(I.range)}</p>
+  <p class="aq-fact">${esc(I.fact)}</p><p class="aq-src">Sources: ${I.src.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(', ')}</p>`;
+  card.hidden=false;card.scrollTop=0;card.querySelector('.aq-x').addEventListener('click',()=>select(null))}
+function select(c){AQ.sel=c;tip.hidden=true;AQ.follow=!!c;AQ.goalAz=AQ.goalEl=null;
+  list.querySelectorAll('.aq-chip').forEach(b=>b.setAttribute('aria-pressed',String(!!c&&b.dataset.kind===c.kind)));
+  if(c){AQ.user=true;const s=sphereOf(c,new THREE.Sphere());AQ.goalR=clamp(s.radius*5,3.2,10);
+    if(c.kind==='crayfish'){AQ.goalAz=CAVE_YAW+.5;AQ.goalEl=.35;AQ.goalR=5.5}showCard(c.kind)}
+  else{card.hidden=true;AQ.goalR=null}kick()}
+ORDER.forEach(k=>{const b=document.createElement('button');b.type='button';b.className='aq-chip';b.dataset.kind=k;b.textContent=INFO[k].name;b.setAttribute('aria-pressed','false');
+  b.addEventListener('click',()=>{if(AQ.sel&&AQ.sel.kind===k){select(null);return}
+    // the nearest one of that kind to the camera
+    let best=null,bd=1e9;candidates().filter(c=>c.kind===k).forEach(c=>{const d=sphereOf(c,sph).center.distanceTo(cam.position);if(d<bd){bd=d;best=c}});if(best)select(best)});list.appendChild(b)});
+// pointer: one finger or mouse orbits, shift/right drag pans, two fingers pinch to zoom, a tap picks
+const ptrs=new Map();let moved=0,pinch0=0,hoverQ=null;
+function kick(){if(!running){running=true;last=performance.now();requestAnimationFrame(frame)}}
+function zoom(f){AQ.user=true;AQ.goalR=null;AQ.r=clamp(AQ.r*f,2.5,48);kick()}
+function pan(dx,dy){AQ.user=true;AQ.follow=false;const s=AQ.r*.0016,ca=Math.cos(AQ.az),sa=Math.sin(AQ.az);AQ.look.x+=(-dx*ca-dy*sa)*s;AQ.look.z+=(dx*sa-dy*ca)*s;
+  AQ.look.x=clamp(AQ.look.x,-35,35);AQ.look.z=clamp(AQ.look.z,-35,30);kick()}
+function orbit(dx,dy){AQ.user=true;AQ.goalAz=AQ.goalEl=null;AQ.az-=dx*.006;AQ.el=clamp(AQ.el+dy*.005,-.08,1.35);kick()}
+canvas.addEventListener('pointerdown',e=>{if(!AQ.on)return;canvas.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,b:e.button,sh:e.shiftKey});moved=0;tip.hidden=true;
+  if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y)}canvas.classList.add('grab')});
+canvas.addEventListener('pointermove',e=>{if(!AQ.on)return;const p=ptrs.get(e.pointerId);
+  if(!p){if(e.pointerType==='mouse'&&!hoverQ)hoverQ=requestAnimationFrame(()=>{hoverQ=null;const c=pick(e.clientX,e.clientY);canvas.classList.toggle('hot',!!c);
+    tip.hidden=!c;if(c){tip.textContent=INFO[c.kind].name;tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px'}});return}
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+  if(ptrs.size===1){if(p.sh||p.b===2)pan(dx,dy);else orbit(dx,dy)}
+  else if(ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0&&d)zoom(pinch0/d);pinch0=d}});
+const up_=e=>{if(!ptrs.has(e.pointerId))return;const multi=ptrs.size>1;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=0;
+  if(!ptrs.size){canvas.classList.remove('grab');if(e.type==='pointerup'&&!multi&&moved<7)select(pick(e.clientX,e.clientY))}};
+canvas.addEventListener('pointerup',up_);canvas.addEventListener('pointercancel',up_);
+canvas.addEventListener('pointerleave',()=>{tip.hidden=true});
+canvas.addEventListener('contextmenu',e=>{if(AQ.on)e.preventDefault()});
+canvas.addEventListener('wheel',e=>{if(!AQ.on)return;e.preventDefault();zoom(Math.exp(clamp(e.deltaY,-120,120)*.0015))},{passive:false});
+addEventListener('keydown',e=>{if(!AQ.on||e.target.closest&&e.target.closest('input,textarea'))return;const k=e.key;
+  if(k==='Escape'&&AQ.sel){select(null);return}
+  const m={ArrowLeft:[-14,0],ArrowRight:[14,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[k];if(m&&!e.target.closest('.aq-list,.aq-card,nav')){e.preventDefault();orbit(...m)}
+  if(k==='+'||k==='=')zoom(.88);if(k==='-'||k==='_')zoom(1.14)});
+// called each frame while the aquarium is open
+function aqCamera(now,dt){if(!AQ.user){const P=poseAt(now);AQ.az=P.az;AQ.el=P.el;AQ.r=P.r;AQ.look.copy(P.look)}
+  const k=dt>0?1-Math.exp(-dt*2.6):1;
+  if(AQ.sel){sphereOf(AQ.sel,sph);if(AQ.follow)AQ.look.lerp(sph.center,k);ring.visible=true;ring.position.copy(sph.center);ring.scale.setScalar(sph.radius*1.9)}else ring.visible=false;
+  if(AQ.goalR!=null){AQ.r=lerp(AQ.r,AQ.goalR,k);if(Math.abs(AQ.r-AQ.goalR)<.03)AQ.goalR=null}
+  if(AQ.goalAz!=null){const da=Math.atan2(Math.sin(AQ.goalAz-AQ.az),Math.cos(AQ.goalAz-AQ.az));AQ.az+=da*k;if(Math.abs(da)<.005)AQ.goalAz=null}
+  if(AQ.goalEl!=null){AQ.el=lerp(AQ.el,AQ.goalEl,k);if(Math.abs(AQ.el-AQ.goalEl)<.005)AQ.goalEl=null}
+  {const w=canvas.clientWidth,h=canvas.clientHeight,open=!card.hidden,ph=w<=760;
+   const tx=open&&!ph?Math.min(card.offsetWidth+24,w*.45)/2:0,ty=open&&ph?card.offsetHeight*.45:0;
+   AQ.ox=lerp(AQ.ox||0,tx,k);AQ.oy=lerp(AQ.oy||0,ty,k);if(Math.abs(AQ.ox)+Math.abs(AQ.oy)>.5)cam.setViewOffset(w,h,AQ.ox,AQ.oy,w,h);else if(cam.view&&cam.view.enabled)cam.clearViewOffset()}
+  const ce=Math.cos(AQ.el);cO.set(ce*Math.sin(AQ.az),Math.sin(AQ.el),ce*Math.cos(AQ.az)).multiplyScalar(AQ.r);cam.position.copy(AQ.look).add(cO);
+  if(cam.position.y<.35)cam.position.y=.35;cam.lookAt(AQ.look);cam.updateMatrixWorld()}
+window.__seaclear={cam,agents,scene,AQ,select,candidates};
 }
 </script>
 
