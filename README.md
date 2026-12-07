@@ -3,6 +3,10 @@
 Seabed depth maps for fishing and diving, built on Mapbox GL JS.
 
 - `index.html` - the homepage (static; animated reef hero uses three.js r128 from cdnjs).
+
+## Aquarium
+
+The **Aquarium** tab on the homepage (`index.html#aquarium`) hands the reef scene to the visitor: drag to orbit (shift or right drag pans), scroll or pinch to zoom, arrow keys and +/- work too. Tapping a fish (or its name in the species chips) follows it with the camera and opens a card with its common and scientific names, typical depth, length, habitat, diet, range and IUCN status. The facts live in `INFO` in `index.html`, taken from FishBase, SeaLifeBase and Fishes of Australia, with links on each card. Animals: barcheek coral trout, red emperor, Moorish idol, ovalspot butterflyfish, blueback sprat (the bait ball) and the ornate rock lobster in its cave.
 - `map.html` - the map app, built from `scripts/src.html` by `scripts/build.py`. Served by GitHub Pages.
 - `data/` - PG2016 (WA) depth grid, terrain tiles and contours that the page colours in the browser.
 - Hosted layers (NT depth, contours and survey outlines) come from Mapbox tilesets in the `calvoss` account.
