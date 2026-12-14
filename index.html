@@ -658,7 +658,7 @@ const SPECIES={
   body:(x,y)=>mix3([1,.34,.1],[.7,.12,.06],clamp(y*5+.1,0,.85)),
   fin:(f,s,v)=>f==='caudal'&&v>.93?BLUE:ORANGE,spots:1}
 };
-const VS=`attribute vec3 col;attribute float fw;attribute float jw;uniform float ph,amp,t,fl,px,br,gp,bd;varying vec3 vC;varying float vY;varying float vK;
+const VS=`attribute vec3 col;attribute float fw;attribute float jw;uniform float ph,amp,t,fl,px,br,gp,bd,tl;varying vec3 vC;varying float vY;varying float vK;
   void main(){vec3 p=position;float u=clamp(p.x,0.,1.);
   float isF=step(.5,fw),pel=step(2.5,fw),k=clamp(fw-1.-2.*pel,0.,1.)*isF,sd=sign(p.z),kk=k*k;
   float tU=step(jw,-.5),tL=step(1.5,jw),jm=tL>.5?jw-2.:(tU>.5?0.:jw);vK=tU+tL>.5?smoothstep(.15,.6,gp):1.;
@@ -666,7 +666,7 @@ const VS=`attribute vec3 col;attribute float fw;attribute float jw;uniform float
   float fp=t*(5.5+pel)+sd*1.57-k*1.3;
   p.z+=sd*kk*fl*mix(.016,.006,pel)*(.5+.5*sin(fp))-sd*k*(1.-fl)*.004;
   p.x+=kk*fl*.009*sin(fp+1.57)+k*(1.-fl)*mix(.022,.01,pel);
-  p.z+=amp*(u*u*sin(7.*u-ph)+.12*sin(-ph))+bd*((u-.42)*(u-.42)-.06)*2.;
+  p.z+=amp*(u*u*sin(7.*u-ph)+.12*sin(-ph))+bd*((u-.42)*(u-.42)-.06)*2.+tl*pow(smoothstep(.55,1.,u),2.)*.6;
   vec4 w=modelMatrix*vec4(p,1.);vY=w.y;vC=col;vec4 mv=viewMatrix*w;gl_PointSize=px*clamp(60./-mv.z,1.3,3.);gl_Position=projectionMatrix*mv;}`;
 const FS=`uniform float pt,t,a,mode;varying vec3 vC;varying float vY;varying float vK;
   void main(){if(mode>.5){gl_FragColor=vec4(.008,.02,.06,a);return;}
@@ -746,7 +746,7 @@ function buildFish(S){
         const r=.0028+Math.pow(rnd(),1.6)*.0055;mark(x,a,side,r,r,0)}
       for(let k=0;k<20;k++){const x=.035+rnd()*.2,a=-1.05+rnd()*2;if(x<.14&&a<-.05)continue;if(Math.abs(x-S.eye.x)<.035&&a>.4)continue;const len=.008+rnd()*.012;mark(x,a,side,len,.0032,(rnd()-.5)*1.1+(x>.15?.25:0))}
       for(let k=0;k<10;k++){const x=.03+rnd()*.17,a=-1+rnd()*1.9,r=.0025+rnd()*.002;if(Math.abs(x-S.eye.x)<.035&&a>.4)continue;mark(x,a,side,r,r,0)}})}
-  const U={ph:{value:0},amp:{value:.05},t:{value:0},fl:{value:.3},px:{value:DPR},br:{value:0},gp:{value:0},bd:{value:0}};
+  const U={ph:{value:0},amp:{value:.05},t:{value:0},fl:{value:.3},px:{value:DPR},br:{value:0},gp:{value:0},bd:{value:0},tl:{value:0}};
   const mat=(pt,a,mode)=>new THREE.ShaderMaterial({transparent:true,depthWrite:mode>0,vertexShader:VS,fragmentShader:FS,uniforms:Object.assign({},U,{pt:{value:pt},a:{value:a},mode:{value:mode}}),polygonOffset:mode>0,polygonOffsetFactor:2,polygonOffsetUnits:2});
   const geo=(a,c,f)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));g.setAttribute('col',new THREE.Float32BufferAttribute(c,3));g.setAttribute('fw',new THREE.Float32BufferAttribute(f,1));const jw=[];for(let i=0;i<a.length;i+=3){const x=a[i],y=a[i+1];const ci=i;const isT=c[ci]==1&&c[ci+1]==1,up=isT&&Math.abs(c[ci+2]-.961)<.0003,lo=isT&&Math.abs(c[ci+2]-.962)<.0003;
     jw.push(up?-1:lo?2+1-Math.max(0,x)/.15:S.gape&&x<.15&&y<S.gapeLine(x)?1-Math.max(0,x)/.15:0)}g.setAttribute('jw',new THREE.Float32BufferAttribute(jw,1));return g};
@@ -769,20 +769,31 @@ const agents=[
  {kind:'emperor',maxV:1.9,steps:[[-10,3.8,-2],[-3,3.6,-.5],[2.5,3.4,-5],[9,4.2,-6],[14,3.6,-3],[20,4,-1],[28,4.5,-8],[14,5.2,-20],[-6,4.6,-12],[-16,4,-8],[-30,4.5,-10],[-24,4,-4]].map(p=>({to:v(p),r:1.6})),start:reduce?[-3,3.6,-.5]:[-24,4,-4]}
 ].map(a=>{const g=buildFish(SPECIES[a.kind]);scene.add(g);return Object.assign(a,{g,i:0,timer:0,pos:v(a.start),vel:new V3(),ph:0,first:true})});
 agents[1].i=reduce?2:0;
+// Heading is kept as yaw + pitch so turns stay level (no rolling over through the vertical). Yaw is driven by a turn rate that
+// eases in and out (a critically damped follow of the heading error), so a turn never snaps on or off.
+// The body bend leads the yaw: it is set from the turn rate plus the turn acceleration, so the head swings into a turn before the body
+// rotates (a C-bend), and as the turn stops the bend relaxes past straight. The tail lags the bend (tl) and sweeps through after it.
+// The fish banks a little into the turn and keeps swimming forward while it turns, so it arcs round instead of spinning in place.
+const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a)),rollQ=new THREE.Quaternion(),fwdZ=new V3(0,0,1);
 function steer(a,dt,t){const s=a.steps[a.i],tg=typeof s.to==='function'?s.to():s.to,d=tg.clone().sub(a.pos),dist=d.length();
   if(s.hold){a.timer+=dt;if(a.timer>s.hold){a.timer=0;a.i=(a.i+1)%a.steps.length}}else if(dist<s.r)a.i=(a.i+1)%a.steps.length;
-  if(!a.h){a.h=(a.kind==='trout'?hoverDir.clone():d.clone().normalize());a.speed=0;a.bd=0}
+  if(!a.h){a.h=(a.kind==='trout'?hoverDir.clone():d.clone().normalize());a.speed=0;a.bd=0;a.bs=0;a.yr=0;a.ya=0;a.yaw=Math.atan2(a.h.x,a.h.z);a.pit=Math.asin(clamp(a.h.y,-1,1))}
   const near=s.hold&&dist<1.3,staring=near&&s.face==='cam',dn=d.clone().normalize();
   const des=near?(staring?cam.position.clone().add(new V3(mx*1.5,-my,0)).sub(a.pos):s.face.clone()).normalize():dn.clone();
   des.y=clamp(des.y,staring?-.25:-.3,staring?.25:.3);des.normalize();
-  const prev=a.h.clone(),ang=Math.acos(clamp(a.h.dot(des),-1,1)),rate=(near?.7:.75+.45*Math.min(1,a.speed/1.5));
-  if(ang>1e-4){let ax=new V3().crossVectors(a.h,des);if(ax.lengthSq()<1e-8)ax.copy(up);ax.normalize();a.h.applyAxisAngle(ax,Math.min(ang,rate*dt)).normalize()}
-  const nx=a.steps[(a.i+1)%a.steps.length],slow=(!s.hold&&nx.hold)?clamp(dist/4,.3,1):1,align=Math.max(0,a.h.dot(dn)),tgtV=s.hold?Math.min(a.maxV,dist*.6)*align:a.maxV*(align>.05?.12+.88*align*align:.04)*slow;
-  a.speed=lerp(a.speed,near?0:tgtV,1-Math.exp(-dt*1.1));a.pos.addScaledVector(a.h,a.speed*dt);if(near)a.pos.lerp(tg,1-Math.exp(-dt*.9));
-  const yaw=dt>0?Math.sign(new V3().crossVectors(prev,a.h).y)*Math.acos(clamp(prev.dot(a.h),-1,1))/dt:0;a.bd=lerp(a.bd,clamp(yaw*.22,-.13,.13),.08);
-  tmpM.lookAt(a.pos.clone().add(a.h),a.pos,up);a.g.quaternion.setFromRotationMatrix(tmpM);
+  // turn rate: chase gain*error, capped, through a first-order lag (gain*lag ~ 1/4 gives a critically damped ease in and out)
+  let err=wrapA(Math.atan2(des.x,des.z)-a.yaw);if(Math.abs(err)>2.4&&a.yr*err<0&&Math.abs(a.yr)>.15)err-=Math.sign(err)*6.2832;// keep turning the same way through a near-180 target
+  const cap=near?.9:1.1+.5*Math.min(1,a.speed/1.5),want=clamp(err*1.1,-cap,cap),yr0=a.yr;
+  a.yr+=(want-a.yr)*(1-Math.exp(-dt/.24));a.ya=lerp(a.ya,dt>0?(a.yr-yr0)/dt:0,1-Math.exp(-dt/.12));
+  a.yaw=wrapA(a.yaw+a.yr*dt);a.pit=lerp(a.pit,Math.asin(des.y),1-Math.exp(-dt*(near?1.4:1.8)));
+  const cp=Math.cos(a.pit);a.h.set(cp*Math.sin(a.yaw),Math.sin(a.pit),cp*Math.cos(a.yaw));
+  const nx=a.steps[(a.i+1)%a.steps.length],slow=(!s.hold&&nx.hold)?clamp(dist/4,.3,1):1,align=Math.max(0,a.h.dot(dn)),
+    turnV=.55*Math.min(1,Math.abs(a.yr)/.9),tgtV=s.hold?Math.min(a.maxV,dist*.6)*align:Math.max(a.maxV*(align>.05?.12+.88*align*align:.04),turnV)*slow;
+  a.speed=lerp(a.speed,near?0:tgtV,1-Math.exp(-dt*1.4));a.pos.addScaledVector(a.h,a.speed*dt);if(near)a.pos.lerp(tg,1-Math.exp(-dt*.9));
+  const yaw=a.yr;a.bd=lerp(a.bd,clamp(yaw*.11+a.ya*.05,-.22,.22),1-Math.exp(-dt/.1));a.bs=lerp(a.bs,a.bd,1-Math.exp(-dt/.28));
+  tmpM.lookAt(a.pos.clone().add(a.h),a.pos,up);a.g.quaternion.setFromRotationMatrix(tmpM);a.g.quaternion.multiply(rollQ.setFromAxisAngle(fwdZ,-clamp(yaw*.16,-.22,.22)));
   a.g.position.copy(a.pos);if(near)a.g.position.y+=Math.sin(t*1.3)*.04;
-  const sp=a.speed,U=a.g.userData.U;a.ph+=dt*(2.2+3*sp+Math.abs(yaw)*2);U.ph.value=a.ph;U.amp.value=(staring?.008:.018)+.045*Math.min(1,sp/2)+Math.min(.02,Math.abs(yaw)*.02);U.fl.value=lerp(U.fl.value,sp<.5?1:.25,1-Math.exp(-dt*3));U.t.value=t;U.bd.value=a.bd;
+  const sp=a.speed,U=a.g.userData.U;a.ph+=dt*(2.2+3*sp+Math.abs(yaw)*2);U.ph.value=a.ph;U.amp.value=(staring?.008:.018)+.045*Math.min(1,sp/2)+Math.min(.02,Math.abs(yaw)*.02);U.fl.value=lerp(U.fl.value,sp<.5?1:.25,1-Math.exp(-dt*3));U.t.value=t;U.bd.value=a.bd;U.tl.value=a.bs-a.bd;
   U.br.value=lerp(U.br.value,(sp<.5?1:.2)*(.5+.5*Math.sin(t*2.4)),.2);a.st=staring?(a.st||0)+dt:0;const g=a.st,gt=g<1.2?0:g<2.6?fade((g-1.2)/1.4):g<7?.92+.08*Math.sin((g-2.6)*1.4):g<8.6?1-fade((g-7)/1.6):0;U.gp.value=lerp(U.gp.value,gt,1-Math.exp(-dt*6))}
 
 /* ---------- small reef fish: lidar-style dot clouds sampled from simple species silhouettes ---------- */
