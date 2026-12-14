@@ -1058,7 +1058,7 @@ const SM={lines:new THREE.ShaderMaterial({transparent:true,depthWrite:false,blen
 const SUIT=[.42,.68,1],SUIT2=[.28,.5,.95],BELT=[1,.72,.25],SKIN=[.75,.85,1],LENS=[.55,1,1],FINC=[.25,1,.45],FINR=[.5,1,.6],GUNC=[1,.72,.32],RUB=[1,.28,.34],SPR=[.95,.97,1],
   MONO=[.5,.65,.85],LEAD=[.75,.8,.9],HOOKC=[1,1,1],BAITC=[.9,.97,1],BAITB=[.35,.65,1];
 // fish-local points on the emperor's group (scale 1: snout at z=+1.22, tail near z=-1.7)
-const MOUTH=new V3(0,-.09,1.22),HIT=new V3(0,.12,.3),GILL=new V3(0,-.05,.6);
+const MOUTH=new V3(0,-.09,1.22),HIT=new V3(0,.08,.62),GILL=new V3(0,-.05,.6);
 const fishPt=(L,o=new V3())=>{emp.g.updateMatrixWorld();return o.copy(L).applyMatrix4(emp.g.matrixWorld)};
 const frameOf=T=>{const U=Math.abs(T.y)<.9?UPV:new V3(1,0,0),N=new V3().crossVectors(T,U).normalize();return[N,new V3().crossVectors(N,T)]};
 // a tube between two points: K lines along it and a few rings
@@ -1088,27 +1088,38 @@ const diver=(()=>{
   // neck: a short dotted tube from the shoulders to the head, fixed
   const GH=new V3(-.11,-.12,1.0),SR=new V3(-.19,.04,.46),SL=new V3(.19,.04,.46),UA=.3,FA=.29;
   const gun=(()=>{const y=GH.y+.07,x=GH.x;return{x,y,butt:GH.z-.24,muz:GH.z+.95}})();
-  const ell=(c,ax,ay,rx,ry,col,n=24,a0=0,a1=6.2832)=>{let q=null;for(let i=0;i<=n;i++){const a=lerp(a0,a1,i/n),p=c.clone().addScaledVector(ax,Math.cos(a)*rx).addScaledVector(ay,Math.sin(a)*ry).toArray();if(q)D.seg(q,p,col);q=p}};
-  const pl=(pts,col)=>{for(let i=1;i<pts.length;i++)D.seg(pts[i-1].toArray(),pts[i].toArray(),col)};
+  const ell=(c,ax,ay,rx,ry,col,n=24,a0=0,a1=6.2832)=>{let q=null;for(let i=0;i<=n;i++){const a=lerp(a0,a1,i/n),p=Ba(c.clone().addScaledVector(ax,Math.cos(a)*rx).addScaledVector(ay,Math.sin(a)*ry).toArray());if(q)D.seg(q,p,col);q=p}};
+  // mask and gun outlines belong to the upper body, so they bend with it
+  const pl=(pts,col)=>{for(let i=1;i<pts.length;i++)D.seg(Ba(pts[i-1].toArray()),Ba(pts[i].toArray()),col)};
   // dots over a tapered tube from A to B, from the fixed random table so they ride the limb instead of fizzing
   function tubeDots(A,B,r0,r1,n,c){const tx=B.x-A.x,ty=B.y-A.y,tz=B.z-A.z,L=Math.hypot(tx,ty,tz)||1,T=new V3(tx/L,ty/L,tz/L),[N,Bn]=frameOf(T);
     for(let i=0;i<n;i++){const u=RR[rp++&4095],f=RR[rp++&4095]*6.2832,j=RR[rp++&4095],r=lerp(r0,r1,u),cs=Math.cos(f)*r,sn=Math.sin(f)*r,up=N.y*Math.cos(f)+Bn.y*Math.sin(f);
       D.dot([A.x+tx*u+N.x*cs+Bn.x*sn,A.y+ty*u+N.y*cs+Bn.y*sn,A.z+tz*u+N.z*cs+Bn.z*sn],shade(c,up,j))}}
-  function draw(P){D.begin();rp=0;
-    for(let i=0;i<TD.length;i+=2)D.dot(TD[i],TD[i+1]);
-    for(let i=0;i<HD.length;i+=2)D.dot(HD[i],HD[i+1]);
-    tubeDots(new V3(0,.02,.5),HC.clone().add(new V3(0,-.02,-.07)),.055,.05,60,SUIT);
+  /* The body bends instead of moving as one rigid piece. The spine curves from the hips up: arch lifts the chest and head
+     (to look ahead, rocking a little with each kick) and side swings the chest into a turn. The legs counter-rotate at the hips,
+     trailing the turn, and the knees and ankles flex through the kick. Bk bends a point of the upper body, BL a point of the legs. */
+  let ca=1,sa=0,cs=1,ss=0,cl=1,sl=0,cls=1,sls=0;
+  function setBend(P){ca=Math.cos(P.arch);sa=Math.sin(P.arch);cs=Math.cos(P.side);ss=Math.sin(P.side);cl=Math.cos(-P.arch*.45);sl=Math.sin(-P.arch*.45);cls=Math.cos(-P.side*.7);sls=Math.sin(-P.side*.7)}
+  function Bk(x,y,z){if(z<=0)return[x,y,z];const k=Math.min(z,.55)/.55,c1=lerp(1,ca,k),s1=lerp(0,sa,k),c2=lerp(1,cs,k),s2=lerp(0,ss,k),
+      y1=y*c1+z*s1,z1=-y*s1+z*c1;return[x*c2+z1*s2,y1,-x*s2+z1*c2]}
+  const B=v=>{const r=Bk(v.x,v.y,v.z);return new V3(r[0],r[1],r[2])},Ba=a=>Bk(a[0],a[1],a[2]);
+  const BL=v=>{const y=v.y,z=v.z+.05,y1=y*cl+z*sl,z1=-y*sl+z*cl;return new V3(v.x*cls+z1*sls,y1,-v.x*sls+z1*cls-.05)};
+  function draw(P){D.begin();rp=0;setBend(P);
+    for(let i=0;i<TD.length;i+=2)D.dot(Ba(TD[i]),TD[i+1]);
+    for(let i=0;i<HD.length;i+=2)D.dot(Ba(HD[i]),HD[i+1]);
+    tubeDots(B(new V3(0,.02,.5)),B(HC.clone().add(new V3(0,-.02,-.07))),.055,.05,60,SUIT);
     // mask: two lenses in a frame; snorkel up the left side of the head
     const MC=HC.clone().addScaledVector(FD,.1);
     for(const s of[-1,1])ell(MC.clone().addScaledVector(X,s*.038).addScaledVector(FD,.008),X,MY,.032,.028,LENS,14);
-    ell(MC,X,MY,.085,.042,SUIT2,18);D.dot(MC.clone().addScaledVector(X,-.045).addScaledVector(MY,.012).addScaledVector(FD,.012).toArray(),[1,1,1]);
+    ell(MC,X,MY,.085,.042,SUIT2,18);D.dot(Ba(MC.clone().addScaledVector(X,-.045).addScaledVector(MY,.012).addScaledVector(FD,.012).toArray()),[1,1,1]);
     const sn=[[.03,-.105,.06],[.08,-.075,.07],[.1,0,.06],[.105,.1,.02],[.095,.2,-.07]].map(q=>HC.clone().add(new V3(...q)));
-    for(let i=1;i<sn.length;i++)tubeDots(sn[i-1],sn[i],.014,.014,14,LENS);
+    for(let i=1;i<sn.length;i++)tubeDots(B(sn[i-1]),B(sn[i]),.014,.014,14,LENS);
     // arms: the right one out front on the gun, the left free or on the line
-    const GHn=GH.clone();if(P.recoil)GHn.z-=P.recoil*.08;
-    const[er]=ik(SR,GHn,UA,FA,new V3(-1,-.6,0));tubeDots(SR,er,.052,.045,110,SUIT);tubeDots(er,GHn,.045,.034,90,SUIT);
-    const lh=P.lHand||new V3(.25,-.04,.04),[el,lhC]=ik(SL,lh,UA,FA,P.lHand?new V3(1,-.4,-.2):new V3(1,.5,0));tubeDots(SL,el,.052,.045,110,SUIT);tubeDots(el,lhC,.045,.034,90,SUIT);
-    for(const[h,e]of[[GHn,er],[lhC,el]]){const d=h.clone().sub(e).normalize();tubeDots(h,h.clone().addScaledVector(d,.09),.038,.03,30,SKIN)}
+    const GHn=GH.clone();if(P.recoil)GHn.z-=P.recoil*.08;const SRb=B(SR),SLb=B(SL),GHb=B(GHn);
+    const[er]=ik(SRb,GHb,UA,FA,new V3(-1,-.6,0));tubeDots(SRb,er,.052,.045,110,SUIT);tubeDots(er,GHb,.045,.034,90,SUIT);
+    // the free arm hangs loose along the side and drifts a little with the kick
+    const lh=P.lHand||new V3(.25,-.05+.03*Math.sin(P.kph*.5),.05+.04*Math.cos(P.kph*.5)),[el,lhC]=ik(SLb,lh,UA,FA,P.lHand?new V3(1,-.4,-.2):new V3(1,.5,0));tubeDots(SLb,el,.052,.045,110,SUIT);tubeDots(el,lhC,.045,.034,90,SUIT);
+    for(const[h,e]of[[GHb,er],[lhC,el]]){const d=h.clone().sub(e).normalize();tubeDots(h,h.clone().addScaledVector(d,.09),.038,.03,30,SKIN)}
     // speargun: barrel, muzzle, a reel under the grip, rubbers and spear (fired = rubbers hang slack, no spear)
     {const{x,y,butt,muz}=gun,gz=GHn.z-GH.z;for(const o of[-.012,.012])pl([new V3(x+o,y,butt+gz),new V3(x+o,y,muz+gz)],GUNC);ell(new V3(x,y,muz+gz),X,UPV,.03,.03,GUNC,10);
      pl([new V3(x,y,GHn.z-.03),GHn.clone().add(new V3(0,-.03,-.03))],GUNC);
@@ -1117,76 +1128,117 @@ const diver=(()=>{
        for(const s of[-1,1])pl([new V3(x+s*.032,y+.01,muz+gz),new V3(x+s*.022,y+.03,GHn.z+.32),new V3(x,y+.036,GHn.z+.3)],RUB)}
      else for(const s of[-1,1])pl([new V3(x+s*.032,y+.01,muz+gz),new V3(x+s*.04,y-.06,muz+gz-.12),new V3(x+s*.02,y-.1,muz+gz-.22)],RUB)}
     // legs: flutter kick from the hips, knees soft, toes pointed into long green blade fins that whip behind the stroke
-    for(const s of[-1,1]){const ph=P.kph+(s>0?Math.PI:0),A=P.kamp*.3,th=.06+A*Math.sin(ph),kn=.12+P.kamp*.3*Math.max(0,Math.sin(ph+1.3)),
+    for(const s of[-1,1]){const ph=P.kph+(s>0?Math.PI:0),A=P.kamp*.3,th=.06+A*Math.sin(ph),kn=.1+P.kamp*.45*Math.max(0,Math.sin(ph+1.3)),
       dir=a=>new V3(s*.05,Math.sin(a),-Math.cos(a)).normalize(),H=new V3(s*.09,-.01,-.08),Kn=H.clone().addScaledVector(dir(th),.44),An=Kn.clone().addScaledVector(dir(th+kn),.42);
-      tubeDots(H,Kn,.078,.06,190,SUIT);tubeDots(Kn,An,.058,.042,150,SUIT);
-      const tf=th+kn+.18,bend=-P.kamp*.55*Math.cos(ph-.6)-.06,C=[],N=12;let p=An.clone(),a=tf;
-      for(let i=0;i<=N;i++){const u=i/N;C.push([p.clone(),u,a]);a=tf+bend*u*u;p=p.clone().addScaledVector(dir(a),.92/N)}
+      const Hb=BL(H),Kb=BL(Kn),Ab=BL(An);tubeDots(Hb,Kb,.078,.06,190,SUIT);tubeDots(Kb,Ab,.058,.042,150,SUIT);
+      // the ankle stays pointed but gives with each stroke, and the blade bends behind it
+      const tf=th+kn+.18-P.kamp*.12*Math.sin(ph-.3),bend=-P.kamp*.7*Math.cos(ph-.6)-.06,C=[],N=12;let p=An.clone(),a=tf;
+      for(let i=0;i<=N;i++){const u=i/N;C.push([BL(p),u,a]);a=tf+bend*u*u;p=p.clone().addScaledVector(dir(a),.92/N)}
       const w=u=>u<.2?lerp(.045,.06,u/.2):lerp(.06,.105,clamp((u-.2)/.35,0,1)),Xs=new V3(1,0,0);
-      tubeDots(An,C[3][0],.045,.052,60,FINC);
+      tubeDots(Ab,C[3][0],.045,.052,60,FINC);
       // blade: green rails and tip as lines, the blade itself as dots
       for(let i=1;i<C.length;i++){const[p0,u0]=C[i-1],[p1,u1]=C[i];if(u1>.22)for(const e of[-1,1])D.seg(p0.clone().addScaledVector(Xs,e*w(u0)).toArray(),p1.clone().addScaledVector(Xs,e*w(u1)).toArray(),FINC)}
       {const[pe,ue]=C[C.length-1];D.seg(pe.clone().addScaledVector(Xs,-w(ue)).toArray(),pe.clone().addScaledVector(Xs,w(ue)).toArray(),FINC)}
       for(let i=0;i<150;i++){const f=.22+RR[rp++&4095]*.78,k=Math.min(N-1,Math.floor(f*N)),q=f*N-k,pp=C[k][0].clone().lerp(C[k+1][0],q),e=(RR[rp++&4095]*2-1)*w(f);D.dot(pp.addScaledVector(Xs,e).toArray(),shade(FINC,.5,RR[rp++&4095]))}}
     D.end()}
-  const st={pos:new V3(),yaw:0,pit:0,speed:0,yr:0,kph:0,kamp:0,lHand:null,loaded:true,recoil:0};
+  const st={pos:new V3(),yaw:0,pit:0,speed:0,yr:0,pr:0,kph:0,kamp:0,lHand:null,loaded:true,recoil:0,arch:0,side:0,look:.05};
+  // body shape from motion: the chest leads turns and pitch changes, rocks with the kick, and lifts to look (st.look)
+  function flex(dt){const k=1-Math.exp(-dt*4);st.side=lerp(st.side,clamp(st.yr*.45,-.35,.35),k);
+    st.arch=lerp(st.arch,clamp(st.look+st.pr*.35+.06*st.kamp*Math.sin(st.kph+1.2),-.95,.45),k)}
   const fw=new V3();
   // swim toward a point; face (a point) takes over the heading once close; kick 0 = glide, 1 = hard finning
   function swim(dt,target,vmax,kick,face,rate=1){const d=target.clone().sub(st.pos),dist=d.length();
     const look=(face&&dist<2?face.clone().sub(st.pos):d.clone()).normalize();
     if(Math.abs(look.y)<.985){let e=wrapA(Math.atan2(look.x,look.z)-st.yaw);st.yr=lerp(st.yr,clamp(e*1.3,-.9,.9)*rate,1-Math.exp(-dt/.35));st.yaw=wrapA(st.yaw+st.yr*dt)}
-    st.pit=lerp(st.pit,clamp(Math.asin(clamp(look.y,-1,1)),-1.3,1.3),1-Math.exp(-dt*1.1*rate));
+    const p0=st.pit;st.pit=lerp(st.pit,clamp(Math.asin(clamp(look.y,-1,1)),-1.3,1.3),1-Math.exp(-dt*1.1*rate));st.pr=dt>0?(st.pit-p0)/dt:0;
     fwdOf(st.yaw,st.pit,fw);const align=Math.max(0,fw.dot(d.clone().normalize())),tgt=Math.min(vmax,dist*.7)*(.2+.8*align);
     st.speed=lerp(st.speed,tgt,1-Math.exp(-dt*1.3));st.pos.addScaledVector(fw,st.speed*dt*.8);if(dist>.01)st.pos.addScaledVector(d,st.speed*dt*.2/dist);
-    st.kamp=lerp(st.kamp,kick,1-Math.exp(-dt*2.2));st.kph+=dt*(1+5.5*st.kamp)}
-  function place(){grp.position.copy(st.pos);grp.rotation.set(-st.pit,st.yaw,0,'YXZ');grp.updateMatrixWorld()}
-  const L=(x,y,z)=>new V3(x,y,z).applyMatrix4(grp.matrixWorld);
-  return{grp,st,swim,place,draw:()=>draw(st),muzzle:()=>L(gun.x,gun.y,gun.muz+.02-st.recoil*.08),head:()=>L(0,.05,.75),fwd:()=>fwdOf(st.yaw,st.pit)}
+    st.kamp=lerp(st.kamp,kick,1-Math.exp(-dt*2.2));st.kph+=dt*(1+5.5*st.kamp);flex(dt)}
+  function place(){setBend(st);grp.position.copy(st.pos);grp.rotation.set(-st.pit,st.yaw,0,'YXZ');grp.updateMatrixWorld()}
+  const L=(x,y,z)=>{const r=Bk(x,y,z);return new V3(r[0],r[1],r[2]).applyMatrix4(grp.matrixWorld)};
+  return{grp,st,swim,place,flex,draw:()=>draw(st),muzzle:()=>L(gun.x,gun.y,gun.muz+.02-st.recoil*.08),aim:()=>L(gun.x,gun.y,gun.muz).sub(L(gun.x,gun.y,gun.butt)).normalize(),head:()=>L(0,.05,.75),fwd:()=>fwdOf(st.yaw,st.pit)}
 })();
 
 /* ---------- spear and tackle, drawn in world space ---------- */
 const W=KIT.dynWriter(SM,3000,2500);W.objects.forEach(o=>scene.add(o));
-const spear={state:'off',tip:new V3(),dir:new V3(),dirL:new V3(),off:0,line:false,slack:0};
-const hook={on:false,pos:new V3(),fw:new V3(0,1,0),vy:0,top:new V3(),state:'jig'};
+const spear={state:'off',tip:new V3(),dir:new V3(),dirL:new V3(),off:0,line:false,slack:0,flop:0};
+const hook={on:false,pos:new V3(),fw:new V3(0,1,0),vy:0,top:new V3(),state:'jig',root:null};
 const SPEAR=3.3;
 /* Tai rubber (slider) jig after the user's reference photo: a purple sinker head with an orange flame pattern and a big eye,
    a skirt of fine orange and barred white strands, a long orange curly tail with a diamond scale print and a white one beside it,
    and two assist hooks on short leaders from the head's eye. Drawn about twice life size so it reads at this distance.
    H is the eye where the line ties on; fw points from the tail to the head (toward the line). */
 const PURP=[.62,.22,1],ORNG=[1,.42,.1],SKO=[1,.55,.2],SKW=[.92,.94,1],JEYE=[1,1,.8],TAILW=[.85,.9,1];
-function drawJig(H,fw,t,mouth){const seg=(a,b,c)=>W.seg(a.toArray(),b.toArray(),c);
-  const s1=new V3().crossVectors(fw,Math.abs(fw.y)>.9?new V3(1,0,0):UPV).normalize(),s2=new V3().crossVectors(fw,s1),C=H.clone().addScaledVector(fw,-.15);
-  if(!mouth){// head: dots on an egg shape, purple with an orange flame across the top
-    for(let i=0;i<560;i++){const u=RR[i*3&4095]*2-1,a=RR[i*3+1&4095]*6.2832,r=Math.sqrt(1-u*u)*(u>0?.11:.12),p=C.clone().addScaledVector(fw,u*.15).addScaledVector(s1,Math.cos(a)*r).addScaledVector(s2,Math.sin(a)*r),
-      fl=Math.sin(a)>-.1&&Math.sin(u*7+Math.cos(a)*3.5)>.1,k=.75+.4*RR[i*3+2&4095];W.dot(p.toArray(),(fl?ORNG:PURP).map(v=>v*k))}
-    for(const e of[-1,1]){const ec=C.clone().addScaledVector(fw,.04).addScaledVector(s1,e*.1);let q=null;for(let j=0;j<=12;j++){const a=j/12*6.2832,p=ec.clone().addScaledVector(fw,Math.cos(a)*.045).addScaledVector(s2,Math.sin(a)*.045);if(q)seg(q,p,JEYE);q=p}for(let j=0;j<14;j++){const a=RR[j*5&4095]*6.2832,r=RR[j*5+1&4095]*.035;W.dot(ec.clone().addScaledVector(fw,Math.cos(a)*r).addScaledVector(s2,Math.sin(a)*r).toArray(),r<.015?[.25,.2,.1]:[1,.85,.3])}}
-    seg(H,H.clone().addScaledVector(fw,.05),LEAD)}
-  // skirt and tails stream back from the rear of the head, waving
-  const R0=C.clone().addScaledVector(fw,-.13);
-  for(let i=0;i<22;i++){const th=i/22*6.2832,white=i%3===1,L=.4+.1*Math.sin(i*2.3);let q=R0.clone().addScaledVector(s1,Math.cos(th)*.06).addScaledVector(s2,Math.sin(th)*.06);
-    for(let k=1;k<=7;k++){const u=k/7,w=.06+.09*u,p=R0.clone().addScaledVector(fw,-L*u).addScaledVector(s1,Math.cos(th)*w+Math.sin(t*6+i+u*4)*.035*u).addScaledVector(s2,Math.sin(th)*w+Math.cos(t*5.3+i*1.7+u*3)*.03*u);
-      if(!(white&&k%2===0))seg(q,p,white?SKW:SKO);q=p}}
-  [[ORNG,.9,.085,0],[TAILW,.75,.065,2.1]].forEach(([col,L,hw,ph],ti)=>{const off=ti?-.03:.03,E=[[],[]];
-    for(let k=0;k<=14;k++){const u=k/14,wv=Math.sin(t*5.2+ph-u*6.5)*.13*u,cen=R0.clone().addScaledVector(fw,-L*u).addScaledVector(s1,wv+off).addScaledVector(s2,off),w=hw*(u<.15?u/.15:1-.65*Math.pow((u-.15)/.85,2)),
-      tw=Math.cos(t*4+ph-u*5)*.6,ax=s2.clone().multiplyScalar(Math.cos(tw)).addScaledVector(s1,Math.sin(tw));
-      E[0].push(cen.clone().addScaledVector(ax,w));E[1].push(cen.clone().addScaledVector(ax,-w));
-      for(let d=0;d<(ti?14:26);d++){const v=RR[(k*13+d*7+ti*300)&4095]*2-1,p=cen.clone().addScaledVector(ax,v*w),dia=!ti&&Math.abs(((u*14+v*2)%1+1)%1-.5)<.12;W.dot(p.toArray(),col.map(c=>c*(dia?1.3:.85)))}}
-    for(const e of E)for(let k=1;k<e.length;k++)seg(e[k-1],e[k],col)});
-  // assist hooks: short leaders from the eye to two small hooks riding beside the head
-  if(!mouth)for(const e of[-1,1]){const eye=H.clone().addScaledVector(s1,e*.03),hk=C.clone().addScaledVector(s2,.13).addScaledVector(s1,e*.06).addScaledVector(fw,-.04);seg(eye,hk,ORNG);
-    const sh=hk.clone().addScaledVector(fw,-.1);seg(hk,sh,HOOKC);let q=sh;for(let j=1;j<=8;j++){const a=j/8*Math.PI,p=sh.clone().addScaledVector(s2,(1-Math.cos(a))*.03).addScaledVector(fw,-Math.sin(a)*.03);seg(q,p,HOOKC);q=p}
-    seg(q,q.clone().addScaledVector(fw,.045),HOOKC)}}
+/* The jig's weight: the head is lead and goes wherever the line and the angler put it. The skirt strands and the two curly tails are
+   soft silicone that floats, so each is a chain of points: a point keeps its momentum, is slowed by the water, drifts gently upward,
+   stiffens a little against bending, and stays a fixed distance from the point before it. The assist hooks are steel and hang down on
+   their leaders. The same rules run all the time (on the bottom, sinking, lifted, in the mouth of a fighting fish, being hauled up),
+   so the rubber always moves the same way. On a hooked fish the points can't pass through its body: as the line drags the fish up
+   head first, the water pushes the skirt and tails back along it and they lie wrapped round its head.
+   It's a slider: once the fish has the hooks, the head slides a little way up the line and the skirt and hooks stay in the jaw. */
+const NS=16,BUOY=.75,DRAG=4.5,JSK=[],JTL=[[ORNG,.9,.085,.03,0,26],[TAILW,.75,.065,-.03,2.1,14]].map(([col,L,hw,off,ph,dots])=>({col,L,hw,off,ph,dots,n:12,P:null,Q:null})),
+  JHK=[-1,1].map(e=>({e,p:null,q:null}));
+for(let i=0;i<NS;i++)JSK.push({th:i/NS*6.2832,white:i%3===1,L:.4+.08*Math.sin(i*2.3),n:6,P:null,Q:null});
+const jm=new THREE.Matrix4(),jv=new V3(),jd=new V3(),jc=new V3();let jT=null,jR=null;
+// push a point out of the hooked emperor's body (an ellipsoid in the fish's own frame)
+function offFish(p){jv.copy(p).applyMatrix4(jm);const x=jv.x/.31,y=(jv.y-.12)/.67,z=(jv.z+.02)/1.26,r=Math.hypot(x,y,z);
+  if(r<1){const k=1/Math.max(r,.01);jv.set(jv.x*k,(jv.y-.12)*k+.12,(jv.z+.02)*k-.02);p.copy(jv.applyMatrix4(emp.g.matrixWorld))}}
+function chain(c,root,back,dt,t,stiff,flut,i,onFish){const seg=c.L/c.n;
+  if(!c.P){c.P=[];c.Q=[];for(let k=0;k<=c.n;k++){const p=root.clone().addScaledVector(back,seg*k);c.P.push(p);c.Q.push(p.clone())}}
+  const P=c.P,Q=c.Q,damp=Math.exp(-DRAG*dt),dt2=dt*dt;P[0].copy(root);Q[0].copy(root);
+  for(let k=1;k<=c.n;k++){const p=P[k],q=Q[k];jd.subVectors(p,q).multiplyScalar(damp);q.copy(p);
+    // buoyancy, a faint swirl of current, and the curly tail's flutter in the flow past it
+    jd.y+=BUOY*dt2;jd.x+=Math.sin(t*1.3+i*1.7+k*.5)*.12*dt2;jd.z+=Math.cos(t*1.1+i*.9+k*.4)*.12*dt2;
+    if(flut){const sp=Math.min(3,jd.length()/dt);jc.subVectors(p,P[k-1]).cross(UPV);if(jc.lengthSq()<1e-6)jc.set(1,0,0);jc.normalize();jd.addScaledVector(jc,Math.sin(t*9+c.ph-k*.9)*sp*flut*dt2*(k/c.n))}
+    p.add(jd)}
+  for(let k=1;k<=c.n;k++){const a=P[k-1],p=P[k],pr=k>1?P[k-2]:a.clone().addScaledVector(back,-seg);
+    p.lerp(jv.copy(a).multiplyScalar(2).sub(pr),stiff);jd.subVectors(p,a);const L=jd.length()||1;p.copy(a).addScaledVector(jd,seg/L);if(onFish)offFish(p)}}
+function stepJig(rootC,fw,s1,s2,eye,t,onFish){const dt0=jT==null?0:Math.min(.05,Math.max(0,t-jT));jT=t;
+  // a jump (a new drop or a jump cut) lays the rubber out fresh instead of whipping it across the scene
+  if(!jR||jR.distanceTo(rootC)>2.5){JSK.forEach(c=>c.P=null);JTL.forEach(c=>c.P=null);JHK.forEach(h=>h.p=null)}jR=(jR||new V3()).copy(rootC);
+  if(onFish){emp.g.updateMatrixWorld();jm.copy(emp.g.matrixWorld).invert()}
+  const n=dt0>.026?2:1,dt=dt0/n,back=fw.clone().negate();
+  for(let s=0;s<n;s++){
+    JSK.forEach((c,i)=>{const r=rootC.clone().addScaledVector(s1,Math.cos(c.th)*.05).addScaledVector(s2,Math.sin(c.th)*.05);
+      chain(c,r,back.clone().addScaledVector(s1,Math.cos(c.th)*.5).addScaledVector(s2,Math.sin(c.th)*.5).normalize(),dt,t,.25,0,i,onFish)});
+    JTL.forEach((c,i)=>chain(c,rootC.clone().addScaledVector(s1,c.off).addScaledVector(s2,c.off),back,dt,t,.35,.9,i+20,onFish));
+    if(!onFish)JHK.forEach(h=>{const a=eye.clone().addScaledVector(s1,h.e*.03);if(!h.p){h.p=a.clone().addScaledVector(s2,.1).addScaledVector(back,.13);h.q=h.p.clone()}
+      jd.subVectors(h.p,h.q).multiplyScalar(Math.exp(-DRAG*dt));h.q.copy(h.p);jd.y-=2.2*dt*dt;h.p.add(jd);jd.subVectors(h.p,a);h.p.copy(a).addScaledVector(jd,.17/(jd.length()||1))})}}
+function drawJig(eye,fw,t,onFish,rootC){const seg=(a,b,c)=>W.seg(a.toArray(),b.toArray(),c);
+  const s1=new V3().crossVectors(fw,Math.abs(fw.y)>.9?new V3(1,0,0):UPV).normalize(),s2=new V3().crossVectors(fw,s1),C=eye.clone().addScaledVector(fw,-.15);
+  rootC=rootC||eye.clone().addScaledVector(fw,-.28);stepJig(rootC,fw,s1,s2,eye,t,onFish);
+  // head: dots on an egg shape, purple with an orange flame across the top, and a big eye each side
+  for(let i=0;i<560;i++){const u=RR[i*3&4095]*2-1,a=RR[i*3+1&4095]*6.2832,r=Math.sqrt(1-u*u)*(u>0?.11:.12),p=C.clone().addScaledVector(fw,u*.15).addScaledVector(s1,Math.cos(a)*r).addScaledVector(s2,Math.sin(a)*r),
+    fl=Math.sin(a)>-.1&&Math.sin(u*7+Math.cos(a)*3.5)>.1,k=.75+.4*RR[i*3+2&4095];W.dot(p.toArray(),(fl?ORNG:PURP).map(v=>v*k))}
+  for(const e of[-1,1]){const ec=C.clone().addScaledVector(fw,.04).addScaledVector(s1,e*.1);let q=null;for(let j=0;j<=12;j++){const a=j/12*6.2832,p=ec.clone().addScaledVector(fw,Math.cos(a)*.045).addScaledVector(s2,Math.sin(a)*.045);if(q)seg(q,p,JEYE);q=p}for(let j=0;j<14;j++){const a=RR[j*5&4095]*6.2832,r=RR[j*5+1&4095]*.035;W.dot(ec.clone().addScaledVector(fw,Math.cos(a)*r).addScaledVector(s2,Math.sin(a)*r).toArray(),r<.015?[.25,.2,.1]:[1,.85,.3])}}
+  seg(eye,eye.clone().addScaledVector(fw,.05),LEAD);
+  // skirt: fine orange strands and barred white ones
+  JSK.forEach(c=>{for(let k=1;k<=c.n;k++)if(!(c.white&&k%2===0))seg(c.P[k-1],c.P[k],c.white?SKW:SKO)});
+  // tails: flat ribbons that twist as they wave; the orange one carries a diamond scale print
+  JTL.forEach((c,ti)=>{const E=[[],[]],P=c.P;
+    for(let k=0;k<=c.n;k++){const u=k/c.n,d=(k<c.n?jd.subVectors(P[k+1],P[k]):jd.subVectors(P[k],P[k-1])).clone().normalize(),
+      b1=new V3().crossVectors(d,Math.abs(d.y)>.9?new V3(1,0,0):UPV).normalize(),b2=new V3().crossVectors(d,b1),tw=Math.cos(t*4+c.ph-u*5)*.6,ax=b2.multiplyScalar(Math.cos(tw)).addScaledVector(b1,Math.sin(tw)),
+      w=c.hw*(u<.15?u/.15:1-.65*Math.pow((u-.15)/.85,2));E[0].push(P[k].clone().addScaledVector(ax,w));E[1].push(P[k].clone().addScaledVector(ax,-w));
+      for(let q=0;q<c.dots;q++){const v=RR[(k*13+q*7+ti*300)&4095]*2-1,dia=!ti&&Math.abs(((u*14+v*2)%1+1)%1-.5)<.12;W.dot(P[k].clone().addScaledVector(ax,v*w).toArray(),c.col.map(x=>x*(dia?1.3:.85)))}}
+    for(const e of E)for(let k=1;k<e.length;k++)seg(e[k-1],e[k],c.col)});
+  // assist hooks: on short leaders from the eye, hanging under their own weight; once the fish has them they are in its jaw
+  if(!onFish)JHK.forEach(h=>{const a=eye.clone().addScaledVector(s1,h.e*.03),d=h.p.clone().sub(a).normalize(),[N]=frameOf(d);seg(a,h.p,ORNG);
+    const sh=h.p.clone().addScaledVector(d,.1);seg(h.p,sh,HOOKC);let q=sh;for(let j=1;j<=8;j++){const g=j/8*Math.PI,p=sh.clone().addScaledVector(N,(1-Math.cos(g))*.03).addScaledVector(d,Math.sin(g)*.03);seg(q,p,HOOKC);q=p}
+    seg(q,q.clone().addScaledVector(d,-.045),HOOKC)})
+  else seg(eye,rootC,MONO)}
 function drawWorld(t){W.begin();const seg=(a,b,c)=>W.seg(a.toArray(),b.toArray(),c);
   if(spear.state==='fly'||spear.state==='stuck'){
     if(spear.state==='stuck'){spear.dir.copy(spear.dirL).applyQuaternion(emp.g.quaternion);fishPt(HIT,spear.tip).addScaledVector(spear.dir,spear.off)}
-    const tail=spear.tip.clone().addScaledVector(spear.dir,-SPEAR),[N,B]=frameOf(spear.dir);seg(tail,spear.tip,SPR);
-    seg(spear.tip,spear.tip.clone().addScaledVector(spear.dir,-.22).addScaledVector(N,.07),SPR);seg(spear.tip.clone().addScaledVector(spear.dir,-.12),spear.tip.clone().addScaledVector(spear.dir,-.5).addScaledVector(B,.09),SPR);
+    const tail=spear.tip.clone().addScaledVector(spear.dir,-SPEAR),[N,B]=frameOf(spear.dir);for(const o of[0,-.018,.018])seg(tail.clone().addScaledVector(N,o),spear.tip.clone().addScaledVector(N,o*.4),SPR);
+    // tip: a short cone; flopper: a barb hinged behind the tip that lies flat in flight and swings open once it is through the fish
+    for(const s of[-1,1])seg(spear.tip,spear.tip.clone().addScaledVector(spear.dir,-.12).addScaledVector(N,s*.035),SPR);
+    const fo=spear.flop||0,hinge=spear.tip.clone().addScaledVector(spear.dir,-.16);seg(hinge,hinge.clone().addScaledVector(spear.dir,-.3*Math.cos(fo)).addScaledVector(B,.3*Math.sin(fo)+.015),SPR);
     // shooting line from the gun's reel to the spear's tail: sags when slack, straight when it is towing the fish
     if(spear.line){const m=diver.muzzle(),sag=Math.max(.03,spear.slack*.5);let q=m;
       for(let i=1;i<=20;i++){const u=i/20,p=m.clone().lerp(tail,u);p.y-=Math.sin(Math.PI*u)*sag;seg(q,p,MONO);q=p}}}
   if(hook.on){const H=hook.pos,mouth=hook.state==='fish';let q=hook.top;
     for(let i=1;i<=24;i++){const u=i/24,p=hook.top.clone().lerp(H,u);if(!mouth)p.x+=Math.sin(Math.PI*u)*(.9+.2*Math.sin(t*.4));seg(q,p,MONO);q=p}
-    drawJig(H,hook.fw,t,mouth)}
+    drawJig(H,hook.fw,t,mouth,mouth?hook.root:null)}else jT=null
   W.end()}
 
 /* ---------- the shared fish ---------- */
@@ -1200,67 +1252,96 @@ const SPAWN=[[-40,4.2,-6],[40,4.4,-4],[6,4.6,-42],[-28,4.4,-36],[32,4.6,-32],[-3
 function respawn(){const out=SPAWN.filter(p=>!inView(p,3.5)),L=out.length?out:SPAWN;let p=L[0],bd=out.length?1e9:-1;
   L.forEach(q=>{const d=q.distanceTo(cam.position);if(out.length?d<bd:d>bd){bd=d;p=q}});
   emp.pos.copy(p);emp.ctl=null;resumePatrol();if(emp.h){const h=PATROL[emp.i].to.clone().sub(p).normalize();emp.h.copy(h);emp.yaw=Math.atan2(h.x,h.z);emp.pit=Math.asin(h.y);emp.yr=emp.ya=emp.bd=emp.bs=0;emp.speed=emp.maxV}}
-// follow a loop of points at a cruising speed
-function route(pts,v){let i=0,bd=1e9;pts.forEach((p,k)=>{const d=p.distanceTo(emp.pos);if(d<bd){bd=d;i=k}});return a=>{if(a.pos.distanceTo(pts[i])<2.2)i=(i+1)%pts.length;return{to:pts[i],v}}}
+// follow a loop of points at a cruising speed, from the nearest point or from point i0
+function route(pts,v,i0){let i=0,bd=1e9;pts.forEach((p,k)=>{const d=p.distanceTo(emp.pos);if(d<bd){bd=d;i=k}});if(i0!=null)i=i0;return a=>{if(a.pos.distanceTo(pts[i])<2.2)i=(i+1)%pts.length;return{to:pts[i],v}}}
 
-/* ---------- Divers: a freediver comes down in full view, settles in behind a bombie with only the head, arms and gun showing,
-   tracks the emperor as it swims past, shoots, and kicks straight back up. The speared fish thrashes, then is towed up after the
-   diver on the shooting line, lagging behind while the reel pays out line ---------- */
+/* ---------- Divers: a freediver glides down into view from the distance, kicking lightly, and eases in behind a bombie, hanging in
+   the water with the body angled down behind the coral so only the head, arms and gun show over the top. The gun follows the emperor
+   as it swims past, the diver bends at the waist to aim, shoots, and kicks straight back up. The spear goes through the fish's head,
+   which thrashes, then is towed up after the diver on the shooting line, lagging behind while the reel pays out line ---------- */
 // The hide is bombie 0, seen from the Divers camera (VW points from the reef toward the camera, CR to screen right).
-// The diver lies on the sand behind its left flank, facing the camera side, so the bombie hides the legs and body while the head,
-// arm and gun show round its edge. The emperor's loop brings it across in front of the bombie, a few metres ahead of the gun.
+// The emperor's loop brings it across in front of the bombie, a few metres ahead of the gun.
 const B0=bombies[0],HIDE=new V3(B0[0],0,B0[1]),VW=new V3(Math.sin(-.2),0,Math.cos(-.2)),CR=new V3(Math.cos(-.2),0,Math.sin(.2));
 const rel=(f,r,y)=>HIDE.clone().addScaledVector(VW,f).addScaledVector(CR,r).setY(y);
-const DIR=VW.clone().addScaledVector(CR,-.25).normalize(),PARK=rel(-3.4,-2.7,1.3),PARK_YAW=Math.atan2(DIR.x,DIR.z),AIM0=rel(4.6,-3.2,1.5);
-const DROUTE=[rel(4.4,-11,1.8),rel(4.7,-3.2,1.6),rel(4.2,3.5,1.9),rel(-1,6.5,2.8),rel(-7,3,3.2),rel(-7.5,-6,3),rel(-2,-11,2.4)];
+// The diver faces three-quarters toward screen right and waits to shoot until the fish is out to that side and broadside on, so the
+// spear crosses the view and goes through the head sideways, and the head, mask and gun read in profile; the head sits just behind the
+// crest, the body angles down behind the coral, and HEAD sets where the head peeks over (the hips are worked back from it)
+const HC0=window.__hideCfg||{f:.75,r:.66,head:[-1.8,1.6,3.35],pit:.6},DIR=VW.clone().multiplyScalar(HC0.f).addScaledVector(CR,HC0.r).normalize(),PARK_YAW=Math.atan2(DIR.x,DIR.z),HPIT=HC0.pit,
+  HEADP=rel(...HC0.head),PARK=HEADP.clone().addScaledVector(fwdOf(PARK_YAW,HPIT),-1.8),AIM0=HEADP.clone().addScaledVector(DIR,5).setY(2.2);
+// the loop crosses six metres out in front of the gun, coming toward the camera, and goes back round well behind the coral
+const DROUTE=[rel(-1,10.5,2.8),rel(1.8,7.4,2.4),rel(4.2,4.4,2.3),rel(6.8,1,2.3),rel(7,-4.5,2.6),rel(2,-9.5,3),rel(-6,-7,3.4),rel(-8.5,1,3.4),rel(-5.5,9,3.2)];
+// the way in: from high up in the distance behind the reef, a long falling curve that flattens out and slides in behind the coral
+// (it stays over the reef side of the screen, clear of the copy)
+const APPROACH=[PARK.clone().addScaledVector(DIR,-13).addScaledVector(CR,7).add(new V3(0,12,0)),PARK.clone().addScaledVector(DIR,-7).addScaledVector(CR,3.5).add(new V3(0,5.5,0)),
+  PARK.clone().addScaledVector(DIR,-3.2).addScaledVector(CR,.8).add(new V3(0,1.2,0)),PARK.clone().addScaledVector(DIR,-1.2).add(new V3(0,.15,0)),PARK.clone()];
 function divers(){
   const S={name:'divers',phase:'descend',T:0,leaving:false,done:false,caught:false,hurry:1,hold:0};
-  const st=diver.st,f=emp.pos;
-  st.pos.copy(PARK).addScaledVector(DIR,-1).setY(19);st.yaw=PARK_YAW;st.pit=-1.25;st.speed=1.6;st.kamp=.9;st.loaded=true;st.lHand=null;st.recoil=0;diver.grp.visible=true;
-  spear.state='off';spear.line=false;emp.ctl=route(DROUTE,.9);
+  const st=diver.st,f=emp.pos;let path=null,len=1,s=0;
+  const plan=from=>{const pts=APPROACH.filter((p,i)=>i===0?false:p.distanceTo(PARK)<from.distanceTo(PARK)-1);path=new THREE.CatmullRomCurve3([from.clone(),...pts],false,'centripetal');len=path.getLength();s=0};
+  // start out of sight (raised above the top of the view if need be), so the diver swims in rather than appearing
+  const p0=APPROACH[0].clone();while(inView(p0,3)&&p0.y<60)p0.y+=1.5;
+  plan(p0);{const T=path.getTangentAt(0);st.pos.copy(p0);st.yaw=Math.atan2(T.x,T.z);st.pit=Math.asin(T.y);st.yr=st.pr=0;st.speed=2.1;st.kamp=.35}
+  st.loaded=true;st.lHand=null;st.recoil=0;st.look=.05;st.arch=st.side=0;diver.grp.visible=true;
+  spear.state='off';spear.line=false;spear.flop=0;emp.ctl=route(DROUTE,1.1,0);
   const go=p=>{S.phase=p;S.T=0};
   const inFront=()=>{const d=f.clone().sub(diver.head());return d.dot(DIR)>.45*d.length()};
+  // turn the body by eased rates so it never snaps round, and feed the turn into the spine bend
+  const orient=(dt,yaw,pit,rate)=>{const e=wrapA(yaw-st.yaw);st.yr=lerp(st.yr,clamp(e*rate,-.8,.8),1-Math.exp(-dt/.3));st.yaw=wrapA(st.yaw+st.yr*dt);
+    const p0=st.pit;st.pit=lerp(st.pit,pit,1-Math.exp(-dt*rate*.8));st.pr=dt?(st.pit-p0)/dt:0};
+  const kick=(dt,k)=>{st.kamp=lerp(st.kamp,k,1-Math.exp(-dt*1.5));st.kph+=dt*(1+5.5*st.kamp);diver.flex(dt)};
+  // hanging behind the coral: the hips stay put, a slow scull of the fins holds the depth, the body turns a little to follow the
+  // target, and the chest bends down or up from the waist to point the gun at it
+  const hold=(dt,t,aim)=>{const d=aim.clone().sub(st.pos);orient(dt,PARK_YAW+clamp(wrapA(Math.atan2(d.x,d.z)-PARK_YAW),-.6,.6),HPIT,1.6);
+    const g=aim.clone().sub(diver.head());st.look=clamp(Math.atan2(g.y,Math.hypot(g.x,g.z))-st.pit,-.95,.3);kick(dt,.08);st.speed=0;
+    st.pos.lerp(PARK.clone().add(new V3(0,Math.sin(t*.7)*.05,0)),1-Math.exp(-dt*2))};
   S.update=(dt,t)=>{S.T+=dt;const hz=S.hurry;
     switch(S.phase){
-     case'descend':{// head first, a few strong kicks then a glide, down onto the back of the bombie
-       const tg=PARK.clone().add(new V3(0,1.4,0)).addScaledVector(DIR,-1.2);diver.swim(dt,tg,2.3,S.T<2.2?.9:.08,null,1);if(st.pos.distanceTo(tg)<1.3)go('settle');break}
-     case'settle':{// glides in low and lies down on the sand behind the coral
-       diver.swim(dt,PARK,.8,.15,AIM0,1.1);st.pos.lerp(PARK,1-Math.exp(-dt*fade(Math.min(1,S.T/2.5))*1.5));if(S.T>2.8)go('track');break}
-     case'track':{// lying still behind the coral; the gun follows the fish while it is out in front, and fires once it holds steady in range
-       const front=inFront(),aim=front?f.clone().add(new V3(0,.1,0)):AIM0;diver.swim(dt,PARK,.25,.06,aim,.8);st.pos.lerp(PARK,1-Math.exp(-dt*1.5));
-       const d=f.clone().sub(diver.head()),ok=front&&d.length()<6.5&&diver.fwd().dot(d.normalize())>.965;S.hold=ok?S.hold+dt:Math.max(0,S.hold-dt*2);
-       if(S.hold>.7&&S.T>1.5){go('fly');st.loaded=false;st.recoil=1;spear.state='fly';spear.tip.copy(diver.muzzle()).addScaledVector(diver.fwd(),SPEAR);spear.dir.copy(diver.fwd());spear.line=true;spear.slack=.6}
+     case'descend':{// glide down the curve: steady light kicks on the way down, then the kicks stop and the diver coasts to a stop in the hide
+       const rem=len-s,v=clamp(rem*.45,.1,2.6);st.speed=lerp(st.speed,v,1-Math.exp(-dt*2));s=Math.min(len,s+st.speed*dt);const u=s/len;
+       st.pos.copy(path.getPointAt(u));const T=path.getTangentAt(Math.min(u,.999)),k=fade(clamp((u-.55)/.45,0,1));
+       orient(dt,PARK_YAW+wrapA(Math.atan2(T.x,T.z)-PARK_YAW)*(1-k),lerp(Math.asin(clamp(T.y,-1,1)),HPIT,k),2);
+       st.look=lerp(.05,-HPIT*.9,k);kick(dt,u<.6?.35:.1);if(rem<.01)go('track');break}
+     case'track':{// the gun follows the fish while it is out in front, and fires once it holds steady in range
+       const front=inFront(),aim=front?f.clone().add(new V3(0,.1,0)):AIM0;hold(dt,t,aim);
+       const d=f.clone().sub(diver.muzzle()),ok=front&&d.length()<7.5&&d.dot(CR)>.6*d.length()&&Math.abs(d.clone().normalize().dot(emp.h))<.5&&diver.aim().dot(d.normalize())>.965;S.hold=ok?S.hold+dt:Math.max(0,S.hold-dt*2);
+       if(S.hold>.7&&S.T>1.5){go('fly');st.loaded=false;st.recoil=1;spear.state='fly';spear.flop=0;spear.tip.copy(diver.muzzle()).addScaledVector(diver.aim(),SPEAR);spear.dir.copy(diver.aim());spear.line=true;spear.slack=.6}
        break}
-     case'fly':{diver.swim(dt,PARK,.2,.05,f);st.pos.lerp(PARK,1-Math.exp(-dt*1.5));st.recoil=Math.max(0,st.recoil-dt*3);
-       const hp=fishPt(HIT),d=hp.clone().sub(spear.tip),L=d.length(),step=34*dt;spear.dir.lerp(d.clone().normalize(),.6).normalize();
-       if(L<=step+.4){// it goes through behind the head and stays in
-         spear.state='stuck';spear.off=.6;spear.dirL.copy(spear.dir).applyQuaternion(emp.g.quaternion.clone().invert());
-         S.L=diver.muzzle().distanceTo(spear.tip.clone().addScaledVector(spear.dir,-SPEAR))+.3;S.tens=0;S.sp=f.clone();go('tow');
+     case'fly':{hold(dt,t,f);st.recoil=Math.max(0,st.recoil-dt*3);
+       // the spear flies straight; only its line is nudged sideways onto the fish's head, so it goes in at the angle it was shot from
+       const hp=fishPt(HIT),step=34*dt,ahead=hp.clone().sub(spear.tip).dot(spear.dir),side=hp.clone().sub(spear.tip).addScaledVector(spear.dir,-ahead);
+       spear.tip.addScaledVector(side,clamp(step/Math.max(ahead,.01),0,1));
+       if(ahead<=step+.3){// into the head behind the eye: it punches through, then the flopper opens and it slides back against it
+         spear.state='stuck';spear.off=-.3;spear.dirL.copy(spear.dir).applyQuaternion(emp.g.quaternion.clone().invert());
+         S.L=diver.muzzle().distanceTo(fishPt(HIT).addScaledVector(spear.dir,.5-SPEAR))+.3;S.tens=0;S.sp=f.clone();go('tow');
          emp.ctl=(a,dt2)=>{// spasms: short darts in random directions, strongest at first and dying down, the head pulled toward the line when it is tight
            const u=S.T,sh=clamp(1.1-u*.09,.45,1),line=diver.muzzle().sub(fishPt(HIT)).normalize(),dir=S.sp.clone().sub(f).normalize().lerp(line,clamp(S.tens,0,1)*.7).normalize();
            return{to:f.clone().addScaledVector(dir,3),face:dir,v:2.4*sh,acc:3,shake:sh*Math.min(1,u*4),turn:2.4,raw:true,pitch:.85}}}
        else spear.tip.addScaledVector(spear.dir,step);break}
      case'tow':{st.recoil=Math.max(0,st.recoil-dt*3);
+       spear.off=S.T<.1?lerp(-.3,1.2,S.T/.1):lerp(1.2,.5,fade(clamp((S.T-.1)/.4,0,1)));spear.flop=clamp((S.T-.08)/.15,0,1)*.7;
        if(S.T%0.7<dt)S.sp=f.clone().add(new V3(RR[(S.T*97|0)&4095]*6-3,RR[(S.T*53|0)&4095]*2.5-2,RR[(S.T*31|0)&4095]*6-3));
        // the diver goes straight back up for air; the reel pays out line freely at first, then the drag bites and the fish comes too
+       st.look=lerp(st.look,.1,1-Math.exp(-dt*2));
        const up=st.pos.clone().add(new V3(diver.fwd().x,6,diver.fwd().z));diver.swim(dt,up,2.4*Math.min(hz,1.5),.95,null,1.2);
        S.L+=(S.T<6?1.8:0)*dt/Math.min(hz,1.5);
        if(diver.grp.visible&&st.pos.y>14&&!inView(st.pos,4))diver.grp.visible=false;
        if(!diver.grp.visible&&f.y>12&&!inView(f,3)){diver.grp.visible=false;spear.state='off';spear.line=false;respawn();S.done=true;S.caught=true}
        break}
-     case'abort':{const up=st.pos.clone().add(new V3(diver.fwd().x*2,8,diver.fwd().z*2));diver.swim(dt,up,2.6,.95,null,1.3);
+     case'abort':{st.look=lerp(st.look,.1,1-Math.exp(-dt*2));const up=st.pos.clone().add(new V3(diver.fwd().x*2,8,diver.fwd().z*2));diver.swim(dt,up,2.6,.95,null,1.3);
        if(st.pos.y>13&&!inView(st.pos,4)){diver.grp.visible=false;S.done=true}break}
     }
     diver.place()};
   // the line can't stretch: once it is all paid out, the fish is dragged along behind the diver by the spear
   S.draw=()=>{if(diver.grp.visible)diver.draw();if(S.phase!=='tow'||S.done)return;
-    const m=diver.muzzle(),tail=spear.tip.clone().addScaledVector(spear.dir,-SPEAR),d=m.distanceTo(tail),ex=d-S.L;
+    // measured to where the spear's tail sits once it has settled, so its punch through and slide back don't tug the fish
+    const m=diver.muzzle(),tail=fishPt(HIT).addScaledVector(spear.dir,.5-SPEAR),d=m.distanceTo(tail),ex=d-S.L;
     S.tens=lerp(S.tens,ex>0?1:0,.15);spear.slack=Math.max(0,-ex);
-    if(ex>0){const mv=m.sub(tail).normalize().multiplyScalar(ex);emp.pos.add(mv);emp.g.position.copy(emp.pos);spear.tip.add(mv)}
+    if(ex>0){const mv=m.sub(tail).normalize().multiplyScalar(ex);emp.pos.add(mv);emp.g.position.copy(emp.pos)}
     if(emp.pos.y<1.2){emp.pos.y=1.2;emp.g.position.y=1.2}};
-  S.leave=()=>{S.leaving=true;if(['descend','settle','track'].includes(S.phase)){const near=f.distanceTo(st.pos)<9;go('abort');release(near?st.pos:null)}else S.hurry=2};
+  S.leave=()=>{S.leaving=true;if(['descend','track'].includes(S.phase)){const near=f.distanceTo(st.pos)<9;go('abort');release(near?st.pos:null)}else S.hurry=2};
   S.canResume=()=>S.phase==='abort';
-  S.resume=()=>{S.leaving=false;go('descend');emp.ctl=route(DROUTE,.9)};
+  // back on the tab while the diver is still going up: turn round and glide back down into the hide from where they are
+  S.resume=()=>{S.leaving=false;plan(st.pos);go('descend');emp.ctl=route(DROUTE,1.1,0)};
   return S}
 
 /* ---------- Fishos: a tai rubber jig sinks beside a bombie and is worked slowly up and down; the emperor comes up to it, backs off,
@@ -1272,7 +1353,7 @@ function fishos(){
   hook.on=true;hook.state='jig';hook.top.set(BAIT.x+1.5,46,BAIT.z-2);hook.pos.set(BAIT.x,23,BAIT.z);hook.fw.set(0,-1,0);hook.vy=-3;spear.state='off';
   emp.ctl=route(FROUTE,1.1);
   const go=p=>{S.phase=p;S.T=0};const f=emp.pos;let side=new V3(),jig=0;
-  const jigAt=()=>hook.pos.clone();
+  const jigAt=()=>hook.pos.clone().addScaledVector(hook.fw,-.28);
   // the jig's head points where it is going: down while it sinks, up toward the line while it is lifted, tipping over at the top
   const orient=dt=>{const want=hook.vy<-.15?new V3(.25,-1,0):new V3(-.15,1,.1);hook.fw.lerp(want.normalize(),1-Math.exp(-dt*3)).normalize()};
   S.update=(dt,t)=>{S.T+=dt;const hz=S.hurry,y0=hook.pos.y;
@@ -1289,8 +1370,8 @@ function fishos(){
        else if(S.phase==='shy'){const tg=b.clone().addScaledVector(new V3(-side.z,0,side.x),3.2).add(new V3(0,.4,0));emp.ctl=()=>({to:tg,v:1.4});if(S.T>2.4){go('strike');S.app=b.clone().sub(f).setY(0).normalize()}}
        else{// strike: a quick rush, mouth first; in the last metre the jig is sucked in as the fish opens up and inhales it
          emp.ctl=a=>{const bb=jigAt(),m=fishPt(MOUTH),d=bb.clone().sub(m).normalize();return{to:bb.clone().addScaledVector(S.app,-1.1),v:3.2,acc:4,turn:2.6,face:d,pitch:.6}};
-         const m=fishPt(MOUTH),md=m.distanceTo(hook.pos);if(md<1.1)hook.pos.lerp(m,1-Math.exp(-dt*7*(1.15-md)));
-         if(md<.12||S.T>4){hook.state='fish';S.bl=0;S.from=hook.pos.clone();go('fight')}}
+         const m=fishPt(MOUTH),r=jigAt(),md=m.distanceTo(r);if(md<1.1)hook.pos.addScaledVector(m.sub(r),1-Math.exp(-dt*7*(1.15-md)));
+         if(md<.12||S.T>4){hook.state='fish';S.bl=0;S.from=jigAt();S.fw0=hook.fw.clone();go('fight')}}
        break}
      case'fight':{// short runs for the reef, shaking its head and taking line; between runs the angler pumps and winds line back.
        // Whenever the line is tight it drags the head round toward the rod, so the fish fights with its nose pulled up the line
@@ -1314,8 +1395,9 @@ function fishos(){
   S.draw=()=>{if(hook.state!=='fish'||S.done)return;
     if(S.phase==='fight'&&S.L!=null){const m=fishPt(MOUTH),d=m.distanceTo(hook.top),ex=d-S.L;S.tens=lerp(S.tens,ex>0?1:0,.12);
       if(ex>0){emp.pos.addScaledVector(hook.top.clone().sub(m).normalize(),ex);emp.g.position.copy(emp.pos)}if(emp.pos.y<1.2){emp.pos.y=1.2;emp.g.position.y=1.2}}
-    // the jig slides into the mouth over a moment rather than jumping there
-    S.bl=Math.min(1,S.bl+.12);const m=fishPt(MOUTH);hook.pos.copy(S.from?S.from.clone().lerp(m,fade(S.bl)):m);hook.fw.copy(emp.h).negate()};
+    // the skirt and hooks slide into the jaw over a moment rather than jumping there, the head turns to the line and slides up it
+    S.bl=Math.min(1,S.bl+.12);const m=fishPt(MOUTH),k=fade(S.bl),line=hook.top.clone().sub(m).normalize();
+    hook.fw.copy(S.fw0||line).lerp(line,k).normalize();hook.root=(S.from||m).clone().lerp(m,k);hook.pos.copy(hook.root).addScaledVector(hook.fw,.28+.12*k)};
   S.leave=()=>{S.leaving=true;if(['drop','soak','approach','inspect','shy'].includes(S.phase)){const near=S.phase==='inspect'||S.phase==='shy';go('reel');release(near?hook.pos:null)}else S.hurry=2};
   S.canResume=()=>S.phase==='reel';
   S.resume=()=>{S.leaving=false;go('drop');emp.ctl=route(FROUTE,1.1)};
@@ -1340,7 +1422,7 @@ let last=0;
 /* camera pose per page, as an orbit around a look point: az = azimuth (radians, 0 = looking up the reef from +z), el = elevation, r = distance */
 // wide framing like the original hero on every tab; divers and fishos frame the left-hand bombies where their scenes play out, set to the right of the copy;
 // pricing zooms in on the crayfish's cave, aimed so the cave sits up and right of the heading, clear of the plan cards
-const POSES={home:{az:-.112,el:.229,r:32,look:[3.5,1.2,-3]},features:{az:.75,el:.3,r:31,look:[3,1,-4]},divers:{az:-.2,el:.13,r:21,look:[-13.6,3,-2.4],nar:{el:.3,r:27,look:[-10,-2,-2]}},fishos:{az:-.2,el:.12,r:22,look:[-17,3.2,1.8],nar:{el:.3,r:28,look:[-12,-2,3]}},
+const POSES={home:{az:-.112,el:.229,r:32,look:[3.5,1.2,-3]},features:{az:.75,el:.3,r:31,look:[3,1,-4]},divers:{az:-.2,el:.13,r:22,look:[-7,3,-2.4],nar:{el:.3,r:28,look:[-3,-2,-3]}},fishos:{az:-.2,el:.12,r:22,look:[-17,3.2,1.8],nar:{el:.3,r:28,look:[-12,-2,3]}},
   pricing:{az:CAVE_YAW+.5,el:.4,r:8.6,look:crayfish?crayfish.mouth.clone().addScaledVector(new THREE.Vector3(Math.cos(CAVE_YAW+.5),0,-Math.sin(CAVE_YAW+.5)),-3.1).add(new THREE.Vector3(0,-1.1,0)).toArray():[4,.8,-5]},about:{az:2.7,el:.27,r:31,look:[3,1.2,-6]},aquarium:{az:-.42,el:.2,r:22,look:[1,1.8,-2]}};
 // on phones the copy sits below the scene, so a pose can carry a nar override that frames its action centred in the top of the screen
 const pose0=p=>{if(nar&&p.nar)p=Object.assign({},p,p.nar);return{az:p.az,el:p.el,r:p.r,look:v(p.look)}};
