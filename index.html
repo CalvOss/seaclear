@@ -855,7 +855,8 @@ function cloudOf(img,n){const P=[],C=[],cand=[];for(let y=0;y<128;y+=2)for(let x
   return{P,C,n}}
 const B=i=>bombies[i];
 const groups=[];
-groups.push({type:'bait',n:Math.round(36*Q),pts:70,sz:[.28,.34],pos:(f,t)=>{const a=f.ph-t*.45*f.sp,r=f.rr+.4*Math.sin(t*.5+f.ph2),c=B(0);return[c[0]+Math.cos(a)*r,2.4+f.y+Math.sin(t*.9+f.ph)*.3,c[1]+Math.sin(a)*r]},init:f=>{f.rr=3.3+rnd()*1.2;f.y=(rnd()-.5)*1.1}});
+// the sprat ball circles its bombie level: each fish holds its depth, drifting only a few cm, and the whole ball rises and sinks slowly together
+groups.push({type:'bait',n:Math.round(36*Q),pts:70,sz:[.28,.34],pos:(f,t)=>{const a=f.ph-t*.45*f.sp,r=f.rr+.25*Math.sin(t*.3+f.ph2),c=B(0);return[c[0]+Math.cos(a)*r,2.4+f.y+Math.sin(t*.23+f.ph2)*.08+Math.sin(t*.11)*.18,c[1]+Math.sin(a)*r]},flat:.12,init:f=>{f.rr=3.3+rnd()*1.2;f.y=(rnd()-.5)*1.1}});
 // pairs: butterflyfish circling bombies side by side, Moorish idols drifting
 [[3,.18,4.1,1.6],[9,-.2,4.2,1.5],[2,.16,3.4,1.9]].forEach(([bi,w,r,y])=>groups.push({type:'butterfly',n:2,pts:240,sz:[.6,.6],pos:(f,t)=>{const c=B(bi),a=t*w+f.k*.14*Math.sign(w);return[c[0]+Math.cos(a)*r,y+f.k*.18+Math.sin(t*.6)*.25,c[1]+Math.sin(a)*r]},init:(f,i)=>{f.k=i}}));
 // a pair of Moorish idols drifting round a bombie
@@ -984,7 +985,7 @@ const swimmers=groups.map(G=>{const fish=[];for(let i=0;i<G.n;i++){const f={ph:r
   const m=new THREE.Points(g,smallPtMat);m.frustumCulled=false;scene.add(m);return{G,T,fish,pos,g}});
 const fw=new V3(),rt=new V3(),u2=new V3(),pA=new V3(),pB=new V3();
 function swimSmall(t){swimmers.forEach(S=>{const{G,T,pos}=S;S.fish.forEach((f,i)=>{pA.set(...G.pos(f,t));pB.set(...G.pos(f,t+.06));
-  fw.subVectors(pB,pA);const spd=fw.length()/.06;if(spd>.01){fw.normalize();fw.y*=.4;fw.normalize();f.dir.lerp(fw,.2).normalize()}
+  fw.subVectors(pB,pA);const spd=fw.length()/.06;if(spd>.01){fw.normalize();fw.y*=G.flat||.4;fw.normalize();f.dir.lerp(fw,.2).normalize()}
   (f.p||(f.p=new V3())).copy(pA);const d=f.dir,s=f.sz,wf=t*(8+Math.min(1,spd/2)*6)+f.ph;if(S.inst){S.inst.set(i,pA,d,s,wf);return}
   rt.crossVectors(d,up).normalize();u2.crossVectors(rt,d);const P=T.P;let o=i*T.n*3;
   for(let k=0;k<T.n;k++){const lx=P[k*3],ly=P[k*3+1],tl=lx<-.1?(-.1-lx)*2.2:0,lz=P[k*3+2]+Math.sin(wf+lx*5)*.09*tl;
