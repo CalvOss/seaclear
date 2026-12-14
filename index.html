@@ -103,7 +103,7 @@ body[data-page="home"] footer{display:none}
 .foot nav{display:flex;gap:20px;flex-wrap:wrap}
 .foot a{text-decoration:none;color:#c9d6f0}
 @media(max-width:900px){.feat{grid-template-columns:repeat(2,minmax(0,1fr))}.tiers,.cover{grid-template-columns:minmax(0,1fr)}.about{grid-template-columns:minmax(0,1fr);gap:28px}}
-@media(max-width:760px){nav.top{flex-wrap:wrap;row-gap:10px;gap:14px}.tabs{order:3;flex-basis:100%;gap:20px;overflow-x:auto;scrollbar-width:none}nav a.l{font-size:15px;white-space:nowrap;flex:none}.page:not(.home){padding-top:124px}.copy{bottom:84px}.shade{background:linear-gradient(0deg,rgba(2,4,9,1) 0%,rgba(2,4,9,.45) 55%,rgba(2,4,9,0) 80%)}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){nav.top{flex-wrap:wrap;row-gap:10px;gap:14px}.tabs{order:3;flex-basis:100%;gap:20px;overflow-x:auto;scrollbar-width:none}nav a.l{font-size:15px;white-space:nowrap;flex:none}.page:not(.home){padding-top:124px}.copy{bottom:100px}.shade{background:linear-gradient(0deg,rgba(2,4,9,1) 0%,rgba(2,4,9,.45) 55%,rgba(2,4,9,0) 80%)}.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.feat{grid-template-columns:minmax(0,1fr)}.panel{padding:22px}}
 /* aquarium: the reef becomes the page. The canvas takes the pointer (drag to orbit, wheel or pinch to zoom, tap a fish) and the UI floats over it */
 .shade{transition:opacity 1s ease}
@@ -143,6 +143,29 @@ body[data-page="aquarium"] .stage canvas.hot{cursor:pointer}
 @media(max-width:760px){.aq-head{top:calc(env(safe-area-inset-top,0px) + 122px)}.aq-head p{font-size:14px}
   .aq-list{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:none;right:0;padding-bottom:2px;top:calc(env(safe-area-inset-top,0px) + 196px);bottom:auto}.aq-chip{flex:none}
   .aq-card{left:0;right:0;bottom:0;top:auto;width:auto;max-height:56svh;border-radius:18px 18px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}}
+/* aquarium entry: a branded button fixed in the bottom-right corner on every page (brand: Overpass, --sea #1667c4, --mag #d6127e).
+   Inside the aquarium it turns into the way back out. */
+:root{--sea:#1667c4;--mag:#d6127e}
+.aqbtn{position:fixed;z-index:6;right:max(24px,env(safe-area-inset-right,0px) + 16px);bottom:calc(env(safe-area-inset-bottom,0px) + 24px);display:inline-flex;align-items:center;gap:10px;
+  min-height:52px;padding:5px 22px 5px 5px;border-radius:999px;background:var(--sea);color:#fff;text-decoration:none;font:800 16px/1 Overpass,system-ui,sans-serif;letter-spacing:.01em;
+  box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.14) inset;transition:background .25s,transform .25s,box-shadow .25s,opacity .3s}
+.aqbtn-i{width:42px;height:42px;border-radius:50%;background:var(--mag);display:grid;place-items:center;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.18)}
+.aqbtn-t{padding-top:3px}
+.aqbtn .x{display:none}
+.aqbtn:hover{background:#1b74d8;transform:translateY(-2px);box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.2) inset}
+.aqbtn:active{transform:translateY(0)}
+.aqbtn:focus-visible{outline:3px solid var(--mag);outline-offset:3px}
+body[data-page="aquarium"] .aqbtn .fish{display:none}
+body[data-page="aquarium"] .aqbtn .x{display:inline}
+footer{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+.aq-list{max-width:min(720px,calc(100% - 230px))}
+.aq-card{max-height:calc(100svh - 200px)}
+@media(max-width:760px){.aqbtn{right:max(14px,env(safe-area-inset-right,0px) + 10px);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);min-height:48px;font-size:15px;padding-right:18px}
+  .aqbtn-i{width:38px;height:38px}
+  body.aq-open .aqbtn{opacity:0;pointer-events:none;transform:translateY(12px)}
+  .aq-list{max-width:none}.aq-card{max-height:56svh}
+  body[data-page="aquarium"] .aqbtn{bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}}
+@media (prefers-reduced-motion:reduce){.aqbtn{transition:none}.aqbtn:hover{transform:none}}
 </style>
 
 </head><body>
@@ -157,11 +180,11 @@ body[data-page="aquarium"] .stage canvas.hot{cursor:pointer}
     <a class="l" href="#divers-fishers" data-page="divers-fishers">Divers and fishers</a>
     <a class="l" href="#pricing" data-page="pricing">Pricing</a>
     <a class="l" href="#about" data-page="about">About</a>
-    <a class="l" href="#aquarium" data-page="aquarium">Aquarium</a>
   </div>
   <a class="btn p" href="map.html">Open the map</a>
 </nav>
 
+<a class="aqbtn" id="aqBtn" href="#aquarium"><span class="aqbtn-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path class="fish" d="M3.2 12c2.4-3.6 6-5.2 9.6-5.2 3.4 0 6.2 1.9 7.9 5.2-1.7 3.3-4.5 5.2-7.9 5.2-3.6 0-7.2-1.6-9.6-5.2zM3.2 12 1 8.6M3.2 12 1 15.4" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle class="fish" cx="16.4" cy="11" r="1.3" fill="#fff"/><path class="x" d="M7 7l10 10M17 7 7 17" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="aqbtn-t">Aquarium</span></a>
 <main id="pages">
 <div class="page home on" data-page="home" data-title="SeaClear">
   <div class="copy g">
@@ -281,12 +304,15 @@ body[data-page="aquarium"] .stage canvas.hot{cursor:pointer}
 const PAGES=['home','features','divers-fishers','pricing','about','aquarium'],ALIAS={top:'home'};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pages=[...document.querySelectorAll('.page')],links=[...document.querySelectorAll('nav.top [data-page]')];
-let cur=null,T=0;
+let cur=null,T=0,back='home';const aqBtn=document.getElementById('aqBtn');
 function parse(){const h=decodeURIComponent(location.hash.slice(1));if(!h)return{page:'home'};if(PAGES.includes(h))return{page:h};
   const el=document.getElementById(h),pg=el&&el.closest('.page');return pg?{page:pg.dataset.page,anchor:el}:{page:ALIAS[h]||'home'}}
 function go(first){const{page,anchor}=parse();
   if(page===cur){if(anchor)anchor.scrollIntoView({behavior:reduce?'auto':'smooth'});else if(!first)scrollTo({top:0,behavior:reduce?'auto':'smooth'});return}
-  const had=cur!==null;cur=page;document.body.dataset.page=page;
+  const had=cur!==null;if(cur&&cur!=='aquarium')back=cur;cur=page;document.body.dataset.page=page;
+  // the corner button opens the aquarium, and inside it leads back to the page the visitor came from
+  {const inAq=page==='aquarium',t=aqBtn.querySelector('.aqbtn-t');aqBtn.href=inAq?(back==='home'?'#home':'#'+back):'#aquarium';
+   t.textContent=inAq?'Leave aquarium':'Aquarium';aqBtn.setAttribute('aria-label',inAq?'Leave the aquarium':'Open the aquarium: explore the reef and meet its fish')}
   links.forEach(a=>{if(a.dataset.page===page){a.setAttribute('aria-current','page');const t=a.closest('.tabs');if(t)t.scrollLeft+=a.getBoundingClientRect().right-t.getBoundingClientRect().right+(a.getBoundingClientRect().right>t.getBoundingClientRect().right?16:0)}else a.removeAttribute('aria-current')});
   const nw=pages.find(p=>p.dataset.page===page);document.title=page==='home'?'SeaClear':nw.dataset.title+' · SeaClear';
   dispatchEvent(new CustomEvent('seaclear:page',{detail:{page,instant:!had}}));
@@ -806,7 +832,6 @@ const poly=(x,pts,col)=>{x.beginPath();x.moveTo(...pts[0]);pts.slice(1).forEach(
 const fork=(x,x0,cy,s,col,deep=1)=>poly(x,[[x0+4,cy-s*.18],[x0-s*1.05,cy-s*1.05*deep],[x0-s*.5,cy],[x0-s*1.05,cy+s*1.05*deep],[x0+4,cy+s*.18]],col);
 const dotEye=(x,ex,ey,r)=>{x.beginPath();x.arc(ex,ey,r,0,7);x.fillStyle='#ffffff';x.fill();x.beginPath();x.arc(ex,ey,r*.55,0,7);x.fillStyle='#0a0a12';x.fill()};
 const SIL={
- bait:silhouette(x=>{fork(x,62,64,26,'#9fc3e6');const p=body(x,{x0:62,x1:238,cy:64,d:18});x.fillStyle='#dff2ff';x.fill(p);x.save();x.clip(p);x.fillStyle='#5f86b8';x.fillRect(60,40,180,16);x.restore();dotEye(x,222,61,5)}),
  fusilier:silhouette(x=>{fork(x,62,64,32,'#ffd23a');const p=body(x,{x0:62,x1:238,cy:64,d:26});x.fillStyle='#3d86ff';x.fill(p);x.save();x.clip(p);x.fillStyle='#ffd23a';x.fillRect(60,36,160,14);x.fillStyle='#d8ecff';x.fillRect(60,74,180,20);x.restore();dotEye(x,220,60,6)}),
  anthias:silhouette(x=>{poly(x,[[66,58],[18,20],[36,48],[40,64],[36,80],[18,108],[66,70]],'#ff8a3a');poly(x,[[112,40],[150,14],[160,38],[200,36]],'#ff9a48');
   const p=body(x,{x0:66,x1:232,cy:64,d:30});x.fillStyle='#ff7a2a';x.fill(p);x.save();x.clip(p);x.fillStyle='#c46bff';x.fillRect(186,64,30,5);x.restore();dotEye(x,214,58,6)}),
@@ -839,17 +864,132 @@ const fusPath=curve([[-28,5.5,-9],[-10,6.2,-6],[4,5.6,-9],[18,6.4,-7],[30,6,-12]
 const smallPtMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{px:{value:DPR}},
   vertexShader:`attribute vec3 col;varying vec3 vC;varying float vA;uniform float px;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float d=-mv.z;vA=smoothstep(70.,16.,d);vC=col;gl_PointSize=px*clamp(46./d,1.2,2.6);gl_Position=projectionMatrix*mv;}`,
   fragmentShader:`varying vec3 vC;varying float vA;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(vC*1.1,vA*(1.-r*.8));}`});
-const swimmers=groups.map(G=>{const T=cloudOf(SIL[G.type],Math.round(G.pts*(Q<1?.75:1))),fish=[];for(let i=0;i<G.n;i++){const f={ph:rnd()*6.28,ph2:rnd()*6.28,sp:.8+rnd()*.4,sz:lerp(G.sz[0],G.sz[1],rnd()),dir:new V3(1,0,0)};G.init&&G.init(f,i);fish.push(f)}
+/* ---------- blueback sprat (Spratelloides delicatulus): a modelled 3D fish drawn as one instanced school ----------
+   Slender round body (depth about a sixth of standard length), big eye, silvery-blue back fading to silvery white below,
+   no silver stripe along the side, small dorsal fin mid-body over the pelvics, anal fin set far back, a deeply forked tail
+   with four dark streaks along its basal rays (Fishes of Australia). Units: total length 1, snout at x=+.5, tail tips at x=-.5.
+   Every fish shares one geometry; position, heading, size and tail beat go in per-instance attributes and the shader bends the
+   tail, lights the body (diffuse, a mirror-like silver flash off the flanks and a cool rim) and thins the dots with distance. */
+function makeSprats(G,fish){
+  const cr=(a,b,c,d,t)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
+  const PU=[0,.03,.08,.15,.25,.38,.52,.66,.78,.88,.95,1],PH=[.003,.02,.036,.05,.062,.068,.067,.058,.045,.031,.024,.021],
+    PC=[-.004,-.002,0,.002,.002,.001,0,-.002,-.002,-.001,0,0],PW=[.7,.74,.78,.8,.8,.79,.76,.7,.64,.58,.55,.55];
+  const prof=(A,u)=>{u=clamp(u,0,1);let i=1;while(i<PU.length-1&&PU[i]<u)i++;const t=(u-PU[i-1])/(PU[i]-PU[i-1]);return cr(A[Math.max(0,i-2)],A[i-1],A[i],A[Math.min(A.length-1,i+1)],t)};
+  const X0=.5,XL=.83,xu=u=>X0-XL*u;
+  const S=(u,a)=>{const h=prof(PH,u),w=h*prof(PW,u);return[xu(u),prof(PC,u)+Math.sin(a)*h,Math.cos(a)*w]};
+  const N=(u,a)=>{const e=.004,p=S(u,a),pu=S(u+e,a),pa=S(u,a+e),du=[pu[0]-p[0],pu[1]-p[1],pu[2]-p[2]],da=[pa[0]-p[0],pa[1]-p[1],pa[2]-p[2]];
+    let n=[du[1]*da[2]-du[2]*da[1],du[2]*da[0]-du[0]*da[2],du[0]*da[1]-du[1]*da[0]];const l=Math.hypot(...n)||1;n=n.map(v=>v/l);
+    if(n[1]*Math.sin(a)+n[2]*Math.cos(a)<0)n=n.map(v=>-v);return n};
+  const BACK=[.16,.46,1],NAPE=[.1,.42,.78],FLANK=[.78,.86,.96],BELLY=[.93,.96,1],GOLD=[.95,.86,.62],FIN=[.55,.7,.92],DARK=[.04,.06,.14];
+  const mixc=(a,b,k)=>a.map((v,i)=>lerp(v,b[i],k));
+  // body colour and silveriness (0 = matte back, 1 = mirror flank) at a point on the skin
+  const skin=(u,a)=>{const s=Math.sin(a),k=fade(clamp((s-.12)/.38,0,1));let c=mixc(mixc(BELLY,FLANK,fade(clamp((s+.7)/.8,0,1))),u<.2?NAPE:BACK,k);
+    if(u>.11&&u<.25&&s<.25&&s>-.75)c=mixc(c,GOLD,.35*Math.sin(Math.PI*(u-.11)/.14));return[c,lerp(1,.35,k)]};
+  const F=[],FC=[],FN=[],FK=[],FI=[],L=[],LC=[],LN=[],LK=[],P=[],PCc=[],PN=[],PK=[];
+  const fv=(p,c,n,k)=>{F.push(...p);FC.push(...c);FN.push(...n);FK.push(k,0);return F.length/3-1};
+  const off=(p,n,o)=>[p[0]+n[0]*o,p[1]+n[1]*o,p[2]+n[2]*o];
+  const seg=(a,b,c,n,k,cb=c,nb=n,lod=rnd())=>{L.push(...a,...b);LC.push(...c,...cb);LN.push(...n,...nb);LK.push(k,lod,k,lod)};
+  const dot=(p,c,n,k)=>{P.push(...p);PCc.push(...c);PN.push(...n);PK.push(k,rnd())};
+  // skin: a dim shaded shell (fill) under lines and dots
+  const NS=44,NR=28,us=i=>Math.pow(i/NS,1.1),as=j=>j/NR*6.2832;
+  for(let i=0;i<=NS;i++)for(let j=0;j<=NR;j++){const u=us(i),a=as(j),[c,k]=skin(u,a);fv(S(u,a),c,N(Math.max(u,.004),a),k)}
+  for(let i=0;i<NS;i++)for(let j=0;j<NR;j++){const a=i*(NR+1)+j,b=a+NR+1;FI.push(a,b,a+1,b,b+1,a+1)}
+  const onSkin=(u,a,o=.0015)=>{const n=N(Math.max(u,.004),a);return[off(S(u,a),n,o),n]};
+  const skinLine=(f,u0,u1,c,n=24,k)=>{let q=null;for(let i=0;i<=n;i++){const u=lerp(u0,u1,i/n),[p,nn]=onSkin(u,f(u)),[sc,sk]=skin(u,f(u)),cc=c||sc;if(q)seg(q[0],p,q[1],q[2],k??sk,cc,nn);q=[p,cc,nn]}};
+  // lengthwise lines, dense on the back and sparse below, and a dark line along the spine
+  for(let j=0;j<16;j++){const a=-1.4+j/15*2.8;[1,-1].forEach(sd=>skinLine(()=>sd>0?a:Math.PI-a,.03,1,null,30))}
+  skinLine(()=>Math.PI/2,.02,1,[.05,.2,.55],30,.2);
+  // herring scales: a fine diamond lattice on the flanks, from behind the gill cover to the tail
+  [1,-1].forEach(sd=>{for(let m=-12;m<=12;m++)for(const dir of[1,-1]){let q=null;for(let i=0;i<=28;i++){const u=.26+.72*i/28,a=m*.16+dir*(u-.6)*3.2;
+    if(Math.abs(a)>1.15){q=null;continue}const aa=sd>0?a:Math.PI-a,[p,nn]=onSkin(u,aa),[c,k]=skin(u,aa),cc=c.map(v=>v*.62);if(q)seg(q[0],p,q[1],q[2],k,cc,nn);q=[p,cc,nn]}}});
+  // ring outlines: snout, gill openings, peduncle
+  const ringAt=(u,c,n=28)=>{for(let j=0;j<n;j++){const[a,na]=onSkin(u,j/n*6.2832),[b,nb]=onSkin(u,(j+1)/n*6.2832);seg(a,b,c,na,.6,c,nb)}};
+  ringAt(1,[.35,.6,1]);
+  [1,-1].forEach(sd=>{
+    // gill cover: the rear edge of the opercle and the preopercle in front of it, catching a gold sheen
+    [[.235,1],[.18,.75]].forEach(([ug,k])=>{let q=null;for(let i=0;i<=22;i++){const a=-1.35+2.45*i/22,u=ug-.035*k*Math.cos(a)**2,aa=sd>0?a:Math.PI-a,[p,nn]=onSkin(u,aa,.002),c=mixc([.85,.92,1],GOLD,.4);if(q)seg(q[0],p,c,q[1],.9,c,nn);q=[p,nn]}});
+    // mouth: short and terminal, the lower jaw just reaching the upper
+    let q=null;for(let i=0;i<=8;i++){const u=.004+.05*i/8,a=-.15-.6*i/8,aa=sd>0?a:Math.PI-a,[p,nn]=onSkin(u,aa,.002);if(q)seg(q[0],p,DARK,q[1],3,DARK,nn);q=[p,nn]}
+    // eye: big and round, silver ring, dark pupil, a white glint; drawn as discs standing just proud of the head
+    const EU=.085,EA=.38,[ec,en]=onSkin(EU,sd>0?EA:Math.PI-EA,.003),R=.0215,ez=[en[0]*.6,en[1]*.15,en[2]].map((v,i,a)=>v/Math.hypot(...a)),
+      ax=(()=>{const a=[0,1,0],c=[ez[1]*a[2]-ez[2]*a[1],ez[2]*a[0]-ez[0]*a[2],ez[0]*a[1]-ez[1]*a[0]];const l=Math.hypot(...c);return c.map(v=>v/l)})(),
+      ay=[ez[1]*ax[2]-ez[2]*ax[1],ez[2]*ax[0]-ez[0]*ax[2],ez[0]*ax[1]-ez[1]*ax[0]];
+    const ep=(r,th,o=0)=>[ec[0]+ax[0]*Math.cos(th)*r+ay[0]*Math.sin(th)*r+ez[0]*o,ec[1]+ax[1]*Math.cos(th)*r+ay[1]*Math.sin(th)*r+ez[1]*o,ec[2]+ax[2]*Math.cos(th)*r+ay[2]*Math.sin(th)*r+ez[2]*o];
+    const disc=(r0,r1,c,o,n=24)=>{for(let j=0;j<n;j++){const a0=j/n*6.2832,a1=(j+1)/n*6.2832,i0=fv(ep(r0,a0,o),c,ez,3),i1=fv(ep(r1,a0,o),c,ez,3),i2=fv(ep(r1,a1,o),c,ez,3),i3=fv(ep(r0,a1,o),c,ez,3);FI.push(i0,i1,i2,i0,i2,i3)}};
+    disc(R*.98,R*1.12,[.5,.62,.78],.0002);disc(R*.5,R*.98,[.62,.66,.68],.0004);disc(0,R*.5,[.01,.01,.03],.0006);
+    for(const[r,c]of[[R*1.12,[.75,.85,1]],[R*.98,[.9,.92,.95]],[R*.5,[.4,.42,.45]]])for(let j=0;j<32;j++)seg(ep(r,j/32*6.2832,.001),ep(r,(j+1)/32*6.2832,.001),c,ez,3);
+    for(let j=0;j<60;j++){const r=R*(.52+.44*Math.sqrt(rnd())),th=rnd()*6.2832;dot(ep(r,th,.0009),mixc([.55,.6,.66],GOLD,rnd()*.5),ez,3)}
+    for(let j=0;j<10;j++){const th=rnd()*6.2832,r=rnd()*R*.13;dot(ep(R*.22,2.3,.0012).map((v,i)=>v+(ax[i]*Math.cos(th)+ay[i]*Math.sin(th))*r),[1,1,1],ez,3)}
+  });
+  // fins: rays as lines, membranes as translucent fill, sparse dots between rays
+  const fin=(rays,nSub,colAt)=>{const n=[0,0,1];
+    for(let r=0;r<rays.length;r++){const[b,e,z0,z1]=rays[r];const P3=(k)=>[lerp(b[0],e[0],k),lerp(b[1],e[1],k),lerp(z0,z1,k)];
+      for(let s=0;s<nSub;s++){const k0=s/nSub,k1=(s+1)/nSub;seg(P3(k0),P3(k1),colAt(r,k0),n,2,colAt(r,k1))}
+      if(r<rays.length-1){const[b2,e2,y0,y1]=rays[r+1],Q3=k=>[lerp(b2[0],e2[0],k),lerp(b2[1],e2[1],k),lerp(y0,y1,k)];
+        seg(P3(1),Q3(1),colAt(r,1),n,2);
+        for(let s=0;s<nSub;s++){const k0=s/nSub,k1=(s+1)/nSub,c=FIN,i0=fv(P3(k0),c,n,2),i1=fv(P3(k1),c,n,2),i2=fv(Q3(k1),c,n,2),i3=fv(Q3(k0),c,n,2);FI.push(i0,i1,i2,i0,i2,i3)}
+        for(let d=0;d<10;d++){const k=rnd(),w=rnd(),p=P3(k).map((v,i)=>lerp(v,Q3(k)[i],w));dot(p,colAt(r,k).map(v=>v*.8),n,2)}}}};
+  const topY=u=>prof(PC,u)+prof(PH,u),botY=u=>prof(PC,u)-prof(PH,u),ux=x=>(X0-x)/XL;
+  const fc=()=>FIN;
+  // dorsal: 12 rays, the front ones longest, raked back
+  fin([...Array(12)].map((_,i)=>{const k=i/11,x=lerp(.085,-.012,k),b=[x,topY(ux(x))-.002],l=lerp(.072,.02,Math.pow(k,.75)),dx=-lerp(.42,.75,k);return[b,[b[0]+dx*l,b[1]+l*.9],0,0]}),4,fc);
+  // anal: 10 short rays far back
+  fin([...Array(10)].map((_,i)=>{const k=i/9,x=lerp(-.165,-.25,k),b=[x,botY(ux(x))+.002],l=lerp(.034,.014,k);return[b,[b[0]-.6*l,b[1]-.85*l],0,0]}),3,fc);
+  // forked tail with four dark streaks along the basal rays
+  const TIP=.115,tailEdge=s=>s<.5?[lerp(-.5,-.392,fade(s*2)),lerp(TIP,0,s*2)+.012*Math.sin(Math.PI*s*2)]:[lerp(-.392,-.5,fade((s-.5)*2)),lerp(0,-TIP,(s-.5)*2)-.012*Math.sin(Math.PI*(s-.5)*2)];
+  const NT=19,streak=new Set([3,6,12,15]);
+  fin([...Array(NT)].map((_,i)=>{const s=i/(NT-1),y=lerp(.021,-.021,s);return[[-.325,y],tailEdge(s),0,0]}),6,(r,k)=>streak.has(r)&&k<.45?DARK:mixc(FIN,[.4,.55,.85],k*.6));
+  for(const r of streak){const s=r/(NT-1),b=[-.325,lerp(.021,-.021,s)],e=tailEdge(s);for(let d=0;d<40;d++){const k=rnd()*.45;dot([lerp(b[0],e[0],k),lerp(b[1],e[1],k)+(rnd()-.5)*.004,(rnd()-.5)*.003],DARK,[0,0,1],3)}}
+  // paired fins: pectorals low behind the gill opening lying along the flank, pelvics under the dorsal fin
+  [1,-1].forEach(sd=>{
+    fin([...Array(10)].map((_,i)=>{const k=i/9,u=.245,a=-.45-.35*k,p=S(u,sd>0?a:Math.PI-a),l=lerp(.058,.03,k),z=p[2]+sd*.003;return[[p[0],p[1]],[p[0]-l*.95,p[1]-l*(.25+.25*k)],z,z+sd*.012]}),3,fc);
+    fin([...Array(7)].map((_,i)=>{const k=i/6,x=lerp(.06,.045,k),u=ux(x),y=botY(u)+.004,l=lerp(.04,.026,k);return[[x,y],[x-l*.92,y-l*.3],sd*(.006+.008*k),sd*(.012+.016*k)]}),3,fc)});
+  // skin dots: denser on the back, coloured and lit like the skin they sit on
+  for(let i=0;i<Math.round(1700*(Q<1?.7:1));i++){const u=Math.pow(rnd(),.95),a=rnd()*6.2832,[p,nn]=onSkin(u,a,.001),[c,k]=skin(u,a);dot(p,c.map(v=>v*(.8+rnd()*.3)),nn,k)}
+  // ---------- one geometry per draw mode, all sharing the same per-instance attributes ----------
+  const n=fish.length,iP=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3),iD=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3),iS=new THREE.InstancedBufferAttribute(new Float32Array(n*2),2);
+  [iP,iD,iS].forEach(a=>a.setUsage(THREE.DynamicDrawUsage));
+  const geo=(p,c,nn,k,idx)=>{const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('col',new THREE.Float32BufferAttribute(c,3));
+    g.setAttribute('nrm',new THREE.Float32BufferAttribute(nn,3));g.setAttribute('kl',new THREE.Float32BufferAttribute(k,2));if(idx)g.setIndex(idx);
+    g.setAttribute('iP',iP);g.setAttribute('iD',iD);g.setAttribute('iS',iS);g.instanceCount=n;return g};
+  const VS=`attribute vec3 col,nrm,iP,iD;attribute vec2 kl,iS;uniform float mode,px;varying vec3 vC;varying float vA;
+  void main(){vec3 p=position,n=nrm;float x=p.x,k=kl.x,bend=pow(clamp((.2-x)/.7,0.,1.),1.5),w=iS.y;
+    p.z+=sin(w+x*7.)*.1*bend-sin(w-.6)*.012*(1.-bend);n.x-=cos(w+x*7.)*.7*bend*n.z;
+    vec3 D=normalize(iD),R=normalize(cross(D,vec3(0.,1.,0.))),U=cross(R,D),wp=iP+(D*p.x+U*p.y+R*p.z)*iS.x,N=normalize(D*n.x+U*n.y+R*n.z);
+    vec4 mv=viewMatrix*vec4(wp,1.);float d=-mv.z;
+    if(mode>1.5&&kl.y>clamp(16./(d*d),.07,1.)){gl_Position=vec4(2.,2.,2.,1.);return;}
+    vec3 V=normalize(cameraPosition-wp);if(k>1.5&&dot(N,V)<0.)N=-N;
+    vec3 Lt=normalize(vec3(.25,1.,.3)),H=normalize(Lt+V);float dif=.45+.55*max(dot(N,Lt),0.),sp=pow(max(dot(N,H),0.),28.),
+      mir=pow(max(dot(reflect(-V,N),Lt)*.5+.5,0.),4.),fr=pow(1.-abs(dot(N,V)),2.5);
+    vec3 c=col;
+    if(k<1.5)c=col*dif*(1.+.25*k)+vec3(.85,.93,1.)*(sp*.9+mir*.55)*k+vec3(.3,.62,1.)*fr*.4;else if(k<2.5)c=col*(.65+.35*dif)+vec3(.8,.9,1.)*sp*.3;
+    float fin=step(1.5,k)*step(k,2.5);
+    if(mode<.5){c*=k<1.5?mix(.42,.62,k):k<2.5?.4:1.;vA=smoothstep(18.,6.,d)*mix(.94,.38,fin);}
+    else if(mode<1.5)vA=smoothstep(16.,3.5,d)*mix(.8,.6,fin);
+    else vA=smoothstep(70.,16.,d);
+    vC=c;gl_PointSize=px*clamp(46./d,1.2,2.8);gl_Position=projectionMatrix*mv;}`;
+  const FS=`uniform float mode;varying vec3 vC;varying float vA;void main(){if(vA<.01)discard;
+    if(mode>1.5){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(vC*1.1,vA*(1.-r*.8));}else gl_FragColor=vec4(vC,vA);}`;
+  const mat=m=>new THREE.ShaderMaterial({transparent:true,depthWrite:m===0,side:THREE.DoubleSide,vertexShader:VS,fragmentShader:FS,uniforms:{mode:{value:m},px:{value:DPR}},
+    polygonOffset:m===0,polygonOffsetFactor:2,polygonOffsetUnits:2});
+  const fill=new THREE.Mesh(geo(F,FC,FN,FK,FI),mat(0)),lines=new THREE.LineSegments(geo(L,LC,LN,LK),mat(1)),pts=new THREE.Points(geo(P,PCc,PN,PK),mat(2));
+  fill.renderOrder=1;lines.renderOrder=2;pts.renderOrder=2;[fill,lines,pts].forEach(o=>{o.frustumCulled=false;scene.add(o)});
+  return{set(i,p,d,s,w){iP.setXYZ(i,p.x,p.y,p.z);iD.setXYZ(i,d.x,d.y,d.z);iS.setXY(i,s,w)},done(){iP.needsUpdate=iD.needsUpdate=iS.needsUpdate=true},
+    stats:{fill:F.length/3,lines:L.length/3,pts:P.length/3}}}
+const swimmers=groups.map(G=>{const fish=[];for(let i=0;i<G.n;i++){const f={ph:rnd()*6.28,ph2:rnd()*6.28,sp:.8+rnd()*.4,sz:lerp(G.sz[0],G.sz[1],rnd()),dir:new V3(1,0,0)};G.init&&G.init(f,i);fish.push(f)}
+  if(G.type==='bait')return{G,fish,inst:makeSprats(G,fish)};
+  const T=cloudOf(SIL[G.type],Math.round(G.pts*(Q<1?.75:1)));
   const pos=new Float32Array(fish.length*T.n*3),col=new Float32Array(pos.length);fish.forEach((f,i)=>col.set(T.C,i*T.n*3));
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('col',new THREE.BufferAttribute(col,3));
   const m=new THREE.Points(g,smallPtMat);m.frustumCulled=false;scene.add(m);return{G,T,fish,pos,g}});
 const fw=new V3(),rt=new V3(),u2=new V3(),pA=new V3(),pB=new V3();
 function swimSmall(t){swimmers.forEach(S=>{const{G,T,pos}=S;S.fish.forEach((f,i)=>{pA.set(...G.pos(f,t));pB.set(...G.pos(f,t+.06));
   fw.subVectors(pB,pA);const spd=fw.length()/.06;if(spd>.01){fw.normalize();fw.y*=.4;fw.normalize();f.dir.lerp(fw,.2).normalize()}
-  (f.p||(f.p=new V3())).copy(pA);const d=f.dir;rt.crossVectors(d,up).normalize();u2.crossVectors(rt,d);const s=f.sz,wf=t*(8+Math.min(1,spd/2)*6)+f.ph,P=T.P;let o=i*T.n*3;
+  (f.p||(f.p=new V3())).copy(pA);const d=f.dir,s=f.sz,wf=t*(8+Math.min(1,spd/2)*6)+f.ph;if(S.inst){S.inst.set(i,pA,d,s,wf);return}
+  rt.crossVectors(d,up).normalize();u2.crossVectors(rt,d);const P=T.P;let o=i*T.n*3;
   for(let k=0;k<T.n;k++){const lx=P[k*3],ly=P[k*3+1],tl=lx<-.1?(-.1-lx)*2.2:0,lz=P[k*3+2]+Math.sin(wf+lx*5)*.09*tl;
     pos[o]=pA.x+(d.x*lx+u2.x*ly+rt.x*lz)*s;pos[o+1]=pA.y+(d.y*lx+u2.y*ly+rt.y*lz)*s;pos[o+2]=pA.z+(d.z*lx+u2.z*ly+rt.z*lz)*s;o+=3}});
-  S.g.attributes.position.needsUpdate=true})}
+  if(S.inst)S.inst.done();else S.g.attributes.position.needsUpdate=true})}
 
 let last=0;
 /* camera pose per page, as an orbit around a look point: az = azimuth (radians, 0 = looking up the reef from +z), el = elevation, r = distance */
@@ -959,9 +1099,9 @@ function showCard(kind){const I=INFO[kind],f=(l,v)=>`<div><dt>${l}</dt><dd>${esc
   <h4>Habitat</h4><p class="t">${esc(I.habitat)}</p><h4>Diet</h4><p class="t">${esc(I.diet)}</p><h4>Where it lives</h4><p class="t">${esc(I.range)}</p>
   <p class="aq-fact">${esc(I.fact)}</p><p class="aq-src">Sources: ${I.src.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(', ')}</p>`;
   card.hidden=false;card.scrollTop=0;card.querySelector('.aq-x').addEventListener('click',()=>select(null))}
-function select(c){AQ.sel=c;tip.hidden=true;AQ.follow=!!c;AQ.goalAz=AQ.goalEl=null;
+function select(c){AQ.sel=c;document.body.classList.toggle('aq-open',!!c);tip.hidden=true;AQ.follow=!!c;AQ.goalAz=AQ.goalEl=null;
   list.querySelectorAll('.aq-chip').forEach(b=>b.setAttribute('aria-pressed',String(!!c&&b.dataset.kind===c.kind)));
-  if(c){AQ.user=true;const s=sphereOf(c,new THREE.Sphere());AQ.goalR=clamp(s.radius*5,3.2,10);
+  if(c){AQ.user=true;AQ.selT=performance.now();const s=sphereOf(c,new THREE.Sphere());AQ.goalR=c.kind==='bait'?1.5:clamp(s.radius*5,3.2,10);
     if(c.kind==='crayfish'){AQ.goalAz=CAVE_YAW+.5;AQ.goalEl=.35;AQ.goalR=5.5}showCard(c.kind)}
   else{card.hidden=true;AQ.goalR=null}kick()}
 ORDER.forEach(k=>{const b=document.createElement('button');b.type='button';b.className='aq-chip';b.dataset.kind=k;b.textContent=INFO[k].name;b.setAttribute('aria-pressed','false');
@@ -971,7 +1111,8 @@ ORDER.forEach(k=>{const b=document.createElement('button');b.type='button';b.cla
 // pointer: one finger or mouse orbits, shift/right drag pans, two fingers pinch to zoom, a tap picks
 const ptrs=new Map();let moved=0,pinch0=0,hoverQ=null;
 function kick(){if(!running){running=true;last=performance.now();requestAnimationFrame(frame)}}
-function zoom(f){AQ.user=true;AQ.goalR=null;AQ.r=clamp(AQ.r*f,2.5,48);kick()}
+// a followed sprat is only 7 cm long, so the camera may come in much closer while it follows one
+function zoom(f){AQ.user=true;AQ.goalR=null;AQ.r=clamp(AQ.r*f,AQ.sel&&AQ.follow&&AQ.sel.kind==='bait'?.9:2.5,48);kick()}
 function pan(dx,dy){AQ.user=true;AQ.follow=false;const s=AQ.r*.0016,ca=Math.cos(AQ.az),sa=Math.sin(AQ.az);AQ.look.x+=(-dx*ca-dy*sa)*s;AQ.look.z+=(dx*sa-dy*ca)*s;
   AQ.look.x=clamp(AQ.look.x,-35,35);AQ.look.z=clamp(AQ.look.z,-35,30);kick()}
 function orbit(dx,dy){AQ.user=true;AQ.goalAz=AQ.goalEl=null;AQ.az-=dx*.006;AQ.el=clamp(AQ.el+dy*.005,-.08,1.35);kick()}
@@ -996,7 +1137,8 @@ addEventListener('keydown',e=>{if(!AQ.on||e.target.closest&&e.target.closest('in
 // called each frame while the aquarium is open
 function aqCamera(now,dt){if(!AQ.user){const P=poseAt(now);AQ.az=P.az;AQ.el=P.el;AQ.r=P.r;AQ.look.copy(P.look)}
   const k=dt>0?1-Math.exp(-dt*2.6):1;
-  if(AQ.sel){sphereOf(AQ.sel,sph);if(AQ.follow)AQ.look.lerp(sph.center,k);ring.visible=true;ring.position.copy(sph.center);ring.scale.setScalar(sph.radius*1.9)}else ring.visible=false;
+  // small, quick fish need a tighter follow or they slip out of a close frame; it tightens over the first second so the move in stays smooth
+  if(AQ.sel){sphereOf(AQ.sel,sph);if(AQ.follow){const tight=AQ.sel.f?lerp(2.6,AQ.sel.kind==='bait'?14:6,clamp((now-AQ.selT)/1200,0,1)):2.6;AQ.look.lerp(sph.center,dt>0?1-Math.exp(-dt*tight):1)}ring.visible=true;ring.position.copy(sph.center);ring.scale.setScalar(sph.radius*1.9)}else ring.visible=false;
   if(AQ.goalR!=null){AQ.r=lerp(AQ.r,AQ.goalR,k);if(Math.abs(AQ.r-AQ.goalR)<.03)AQ.goalR=null}
   if(AQ.goalAz!=null){const da=Math.atan2(Math.sin(AQ.goalAz-AQ.az),Math.cos(AQ.goalAz-AQ.az));AQ.az+=da*k;if(Math.abs(da)<.005)AQ.goalAz=null}
   if(AQ.goalEl!=null){AQ.el=lerp(AQ.el,AQ.goalEl,k);if(Math.abs(AQ.el-AQ.goalEl)<.005)AQ.goalEl=null}
