@@ -857,9 +857,11 @@ function steer(a,dt,t){const C=a.ctl?a.ctl(a,dt,t):null;
     turnV=.55*Math.min(1,Math.abs(a.yr)/.9),tgtV=C?(C.arrive?Math.min(C.v,dist*.8):C.v)*Math.max(C.raw?1:.15,align):s.hold?Math.min(a.maxV,dist*.6)*align:Math.max(a.maxV*(align>.05?.12+.88*align*align:.04),turnV)*slow;
   a.speed=lerp(a.speed,near?0:tgtV,1-Math.exp(-dt*(C&&C.acc||1.4)));a.pos.addScaledVector(a.h,a.speed*dt);if(near)a.pos.lerp(tg,1-Math.exp(-dt*.9));
   if(C&&C.pull)a.pos.addScaledVector(C.pull,dt);
-  if(C&&C.lock){a.pos.copy(C.lock);if(C.face){a.h.copy(C.face).normalize();a.yaw=Math.atan2(a.h.x,a.h.z);a.pit=Math.asin(clamp(a.h.y,-1,1));a.yr=a.ya=0}}
+  if(C&&C.lock){a.pos.copy(C.lock);if(C.q){a.h.set(0,0,1).applyQuaternion(C.q);a.yaw=Math.atan2(a.h.x,a.h.z);a.pit=Math.asin(clamp(a.h.y,-1,1));a.yr=C.yr||0;a.ya=0}else if(C.face){a.h.copy(C.face).normalize();a.yaw=Math.atan2(a.h.x,a.h.z);a.pit=Math.asin(clamp(a.h.y,-1,1));a.yr=a.ya=0}}
   const yaw=a.yr;a.bd=lerp(a.bd,clamp(yaw*.11+a.ya*.05+sh*.24*Math.sin(t*13),-.3,.3),1-Math.exp(-dt/.1));a.bs=lerp(a.bs,a.bd,1-Math.exp(-dt/.28));
   tmpM.lookAt(a.pos.clone().add(a.h),a.pos,up);a.g.quaternion.setFromRotationMatrix(tmpM);a.g.quaternion.multiply(rollQ.setFromAxisAngle(fwdZ,-clamp(yaw*.16,-.22,.22)+sh*.25*Math.sin(t*7.3)));if(sh)a.g.quaternion.multiply(rollQ.setFromAxisAngle(up,sh*.2*Math.sin(t*11)));
+  // a scene running the fish as a free body (hooked or speared) sets its whole orientation, roll included
+  if(C&&C.q)a.g.quaternion.copy(C.q);
   a.g.position.copy(a.pos);if(near)a.g.position.y+=Math.sin(t*1.3)*.04;
   const sp=a.speed,U=a.g.userData.U;a.ph+=dt*(2.2+3*sp+Math.abs(yaw)*2+sh*9);U.ph.value=a.ph;U.amp.value=(staring?.008:.018)+.045*Math.min(1,sp/2)+Math.min(.02,Math.abs(yaw)*.02)+sh*.05;U.fl.value=lerp(U.fl.value,sp<.5?1:.25,1-Math.exp(-dt*3));U.t.value=t;U.bd.value=a.bd;U.tl.value=a.bs-a.bd;
   U.br.value=lerp(U.br.value,(sp<.5?1:.2)*(.5+.5*Math.sin(t*2.4)),.2);a.st=staring?(a.st||0)+dt:0;const g=a.st,gt=g<1.2?0:g<2.6?fade((g-1.2)/1.4):g<7?.92+.08*Math.sin((g-2.6)*1.4):g<8.6?1-fade((g-7)/1.6):0;U.gp.value=lerp(U.gp.value,gt,1-Math.exp(-dt*6))}
@@ -1099,7 +1101,7 @@ const diver=(()=>{
      (to look ahead, rocking a little with each kick) and side swings the chest into a turn. The legs counter-rotate at the hips,
      trailing the turn, and the knees and ankles flex through the kick. Bk bends a point of the upper body, BL a point of the legs. */
   let ca=1,sa=0,cs=1,ss=0,cl=1,sl=0,cls=1,sls=0;
-  function setBend(P){ca=Math.cos(P.arch);sa=Math.sin(P.arch);cs=Math.cos(P.side);ss=Math.sin(P.side);cl=Math.cos(-P.arch*.45);sl=Math.sin(-P.arch*.45);cls=Math.cos(-P.side*.7);sls=Math.sin(-P.side*.7)}
+  function setBend(P){ca=Math.cos(P.arch);sa=Math.sin(P.arch);cs=Math.cos(P.side);ss=Math.sin(P.side);cl=Math.cos(-P.arch*.45+P.drop);sl=Math.sin(-P.arch*.45+P.drop);cls=Math.cos(-P.side*.7);sls=Math.sin(-P.side*.7)}
   function Bk(x,y,z){if(z<=0)return[x,y,z];const k=Math.min(z,.55)/.55,c1=lerp(1,ca,k),s1=lerp(0,sa,k),c2=lerp(1,cs,k),s2=lerp(0,ss,k),
       y1=y*c1+z*s1,z1=-y*s1+z*c1;return[x*c2+z1*s2,y1,-x*s2+z1*c2]}
   const B=v=>{const r=Bk(v.x,v.y,v.z);return new V3(r[0],r[1],r[2])},Ba=a=>Bk(a[0],a[1],a[2]);
@@ -1118,7 +1120,12 @@ const diver=(()=>{
     const GHn=GH.clone();if(P.recoil)GHn.z-=P.recoil*.08;const SRb=B(SR),SLb=B(SL),GHb=B(GHn);
     const[er]=ik(SRb,GHb,UA,FA,new V3(-1,-.6,0));tubeDots(SRb,er,.052,.045,110,SUIT);tubeDots(er,GHb,.045,.034,90,SUIT);
     // the free arm hangs loose along the side and drifts a little with the kick
-    const lh=P.lHand||new V3(.25,-.05+.03*Math.sin(P.kph*.5),.05+.04*Math.cos(P.kph*.5)),[el,lhC]=ik(SLb,lh,UA,FA,P.lHand?new V3(1,-.4,-.2):new V3(1,.5,0));tubeDots(SLb,el,.052,.045,110,SUIT);tubeDots(el,lhC,.045,.034,90,SUIT);
+    // the other hand: hanging loose, pinching the nose to equalise (wn), or holding the coral (wr, grip point in world space)
+    const free=new V3(.25,-.05+.03*Math.sin(P.kph*.5),.05+.04*Math.cos(P.kph*.5)),MCb=HC.clone().addScaledVector(FD,.1),
+      nose=B(MCb.clone().addScaledVector(FD,.03).addScaledVector(MY,-.13).addScaledVector(X,.02)),
+      rock=P.grip?grp.worldToLocal(P.grip.clone()):free,wf=Math.max(0,1-P.wn-P.wr),
+      lh=free.clone().multiplyScalar(wf).addScaledVector(nose,P.wn).addScaledVector(rock,P.wr).divideScalar(wf+P.wn+P.wr),
+      [el,lhC]=ik(SLb,lh,UA,FA,new V3(1,lerp(.5,-.5,Math.min(1,P.wn+P.wr)),-.2*P.wn));tubeDots(SLb,el,.052,.045,110,SUIT);tubeDots(el,lhC,.045,.034,90,SUIT);
     for(const[h,e]of[[GHb,er],[lhC,el]]){const d=h.clone().sub(e).normalize();tubeDots(h,h.clone().addScaledVector(d,.09),.038,.03,30,SKIN)}
     // speargun: barrel, muzzle, a reel under the grip, rubbers and spear (fired = rubbers hang slack, no spear)
     {const{x,y,butt,muz}=gun,gz=GHn.z-GH.z;for(const o of[-.012,.012])pl([new V3(x+o,y,butt+gz),new V3(x+o,y,muz+gz)],GUNC);ell(new V3(x,y,muz+gz),X,UPV,.03,.03,GUNC,10);
@@ -1141,7 +1148,7 @@ const diver=(()=>{
       {const[pe,ue]=C[C.length-1];D.seg(pe.clone().addScaledVector(Xs,-w(ue)).toArray(),pe.clone().addScaledVector(Xs,w(ue)).toArray(),FINC)}
       for(let i=0;i<150;i++){const f=.22+RR[rp++&4095]*.78,k=Math.min(N-1,Math.floor(f*N)),q=f*N-k,pp=C[k][0].clone().lerp(C[k+1][0],q),e=(RR[rp++&4095]*2-1)*w(f);D.dot(pp.addScaledVector(Xs,e).toArray(),shade(FINC,.5,RR[rp++&4095]))}}
     D.end()}
-  const st={pos:new V3(),yaw:0,pit:0,speed:0,yr:0,pr:0,kph:0,kamp:0,lHand:null,loaded:true,recoil:0,arch:0,side:0,look:.05};
+  const st={pos:new V3(),yaw:0,pit:0,speed:0,yr:0,pr:0,kph:0,kamp:0,wn:0,wr:0,grip:null,drop:0,loaded:true,recoil:0,arch:0,side:0,look:.05};
   // body shape from motion: the chest leads turns and pitch changes, rocks with the kick, and lifts to look (st.look)
   function flex(dt){const k=1-Math.exp(-dt*4);st.side=lerp(st.side,clamp(st.yr*.45,-.35,.35),k);
     st.arch=lerp(st.arch,clamp(st.look+st.pr*.35+.06*st.kamp*Math.sin(st.kph+1.2),-.95,.45),k)}
@@ -1176,9 +1183,11 @@ const PURP=[.62,.22,1],ORNG=[1,.42,.1],SKO=[1,.55,.2],SKW=[.92,.94,1],JEYE=[1,1,
    so the rubber always moves the same way. On a hooked fish the points can't pass through its body: as the line drags the fish up
    head first, the water pushes the skirt and tails back along it and they lie wrapped round its head.
    It's a slider: once the fish has the hooks, the head slides a little way up the line and the skirt and hooks stay in the jaw. */
-const NS=16,BUOY=.75,DRAG=4.5,JSK=[],JTL=[[ORNG,.9,.085,.03,0,26],[TAILW,.75,.065,-.03,2.1,14]].map(([col,L,hw,off,ph,dots])=>({col,L,hw,off,ph,dots,n:12,P:null,Q:null})),
+const NS=6,BUOY=.75,DRAG=4.5,JSK=[],JTL=[[ORNG,.9,.085,.03,0,26],[TAILW,.75,.065,-.03,2.1,14]].map(([col,L,hw,off,ph,dots])=>({col,L,hw,off,ph,dots,n:12,P:null,Q:null})),
   JHK=[-1,1].map(e=>({e,p:null,q:null}));
-for(let i=0;i<NS;i++)JSK.push({th:i/NS*6.2832,white:i%3===1,L:.4+.08*Math.sin(i*2.3),n:6,P:null,Q:null});
+// the skirt moves as six bundles around the head; its 22 strands are drawn between neighbouring bundles, so it keeps the smooth bell
+for(let i=0;i<NS;i++)JSK.push({th:i/NS*6.2832,L:.46,n:6,P:null,Q:null});
+const chainAt=(P,f)=>{const i=Math.min(P.length-2,Math.floor(f)),k=f-i;return P[i].clone().lerp(P[i+1],k)};
 const jm=new THREE.Matrix4(),jv=new V3(),jd=new V3(),jc=new V3();let jT=null,jR=null;
 // push a point out of the hooked emperor's body (an ellipsoid in the fish's own frame)
 function offFish(p){jv.copy(p).applyMatrix4(jm);const x=jv.x/.31,y=(jv.y-.12)/.67,z=(jv.z+.02)/1.26,r=Math.hypot(x,y,z);
@@ -1200,7 +1209,7 @@ function stepJig(rootC,fw,s1,s2,eye,t,onFish){const dt0=jT==null?0:Math.min(.05,
   const n=dt0>.026?2:1,dt=dt0/n,back=fw.clone().negate();
   for(let s=0;s<n;s++){
     JSK.forEach((c,i)=>{const r=rootC.clone().addScaledVector(s1,Math.cos(c.th)*.05).addScaledVector(s2,Math.sin(c.th)*.05);
-      chain(c,r,back.clone().addScaledVector(s1,Math.cos(c.th)*.5).addScaledVector(s2,Math.sin(c.th)*.5).normalize(),dt,t,.25,0,i,onFish)});
+      chain(c,r,back.clone().addScaledVector(s1,Math.cos(c.th)*.25).addScaledVector(s2,Math.sin(c.th)*.25).normalize(),dt,t,.35,0,i,onFish)});
     JTL.forEach((c,i)=>chain(c,rootC.clone().addScaledVector(s1,c.off).addScaledVector(s2,c.off),back,dt,t,.35,.9,i+20,onFish));
     if(!onFish)JHK.forEach(h=>{const a=eye.clone().addScaledVector(s1,h.e*.03);if(!h.p){h.p=a.clone().addScaledVector(s2,.1).addScaledVector(back,.13);h.q=h.p.clone()}
       jd.subVectors(h.p,h.q).multiplyScalar(Math.exp(-DRAG*dt));h.q.copy(h.p);jd.y-=2.2*dt*dt;h.p.add(jd);jd.subVectors(h.p,a);h.p.copy(a).addScaledVector(jd,.17/(jd.length()||1))})}}
@@ -1212,8 +1221,10 @@ function drawJig(eye,fw,t,onFish,rootC){const seg=(a,b,c)=>W.seg(a.toArray(),b.t
     fl=Math.sin(a)>-.1&&Math.sin(u*7+Math.cos(a)*3.5)>.1,k=.75+.4*RR[i*3+2&4095];W.dot(p.toArray(),(fl?ORNG:PURP).map(v=>v*k))}
   for(const e of[-1,1]){const ec=C.clone().addScaledVector(fw,.04).addScaledVector(s1,e*.1);let q=null;for(let j=0;j<=12;j++){const a=j/12*6.2832,p=ec.clone().addScaledVector(fw,Math.cos(a)*.045).addScaledVector(s2,Math.sin(a)*.045);if(q)seg(q,p,JEYE);q=p}for(let j=0;j<14;j++){const a=RR[j*5&4095]*6.2832,r=RR[j*5+1&4095]*.035;W.dot(ec.clone().addScaledVector(fw,Math.cos(a)*r).addScaledVector(s2,Math.sin(a)*r).toArray(),r<.015?[.25,.2,.1]:[1,.85,.3])}}
   seg(eye,eye.clone().addScaledVector(fw,.05),LEAD);
-  // skirt: fine orange strands and barred white ones
-  JSK.forEach(c=>{for(let k=1;k<=c.n;k++)if(!(c.white&&k%2===0))seg(c.P[k-1],c.P[k],c.white?SKW:SKO)});
+  // skirt: 22 fine orange strands and barred white ones, each between two bundles, with a little wave of its own
+  for(let j=0;j<22;j++){const f=j/22*NS,i0=Math.floor(f)%NS,i1=(i0+1)%NS,w=f-Math.floor(f),A=JSK[i0].P,Bp=JSK[i1].P,white=j%3===1,um=.82+.18*Math.sin(j*2.3),N=8;let q=null;
+    for(let k=0;k<=N;k++){const u=k/N,g=u*um*(A.length-1),p=chainAt(A,g).lerp(chainAt(Bp,g),w).addScaledVector(s1,Math.sin(t*6+j+u*4)*.03*u).addScaledVector(s2,Math.cos(t*5.3+j*1.7+u*3)*.026*u);
+      if(q&&!(white&&k%2===0))seg(q,p,white?SKW:SKO);q=p}}
   // tails: flat ribbons that twist as they wave; the orange one carries a diamond scale print
   JTL.forEach((c,ti)=>{const E=[[],[]],P=c.P;
     for(let k=0;k<=c.n;k++){const u=k/c.n,d=(k<c.n?jd.subVectors(P[k+1],P[k]):jd.subVectors(P[k],P[k-1])).clone().normalize(),
@@ -1252,8 +1263,41 @@ const SPAWN=[[-40,4.2,-6],[40,4.4,-4],[6,4.6,-42],[-28,4.4,-36],[32,4.6,-32],[-3
 function respawn(){const out=SPAWN.filter(p=>!inView(p,3.5)),L=out.length?out:SPAWN;let p=L[0],bd=out.length?1e9:-1;
   L.forEach(q=>{const d=q.distanceTo(cam.position);if(out.length?d<bd:d>bd){bd=d;p=q}});
   emp.pos.copy(p);emp.ctl=null;resumePatrol();if(emp.h){const h=PATROL[emp.i].to.clone().sub(p).normalize();emp.h.copy(h);emp.yaw=Math.atan2(h.x,h.z);emp.pit=Math.asin(h.y);emp.yr=emp.ya=emp.bd=emp.bs=0;emp.speed=emp.maxV}}
-// follow a loop of points at a cruising speed, from the nearest point or from point i0
-function route(pts,v,i0){let i=0,bd=1e9;pts.forEach((p,k)=>{const d=p.distanceTo(emp.pos);if(d<bd){bd=d;i=k}});if(i0!=null)i=i0;return a=>{if(a.pos.distanceTo(pts[i])<2.2)i=(i+1)%pts.length;return{to:pts[i],v}}}
+// follow a loop of points at a cruising speed, joining it at the nearest point (of the ones listed in from, if given)
+function route(pts,v,from){let i=0,bd=1e9;pts.forEach((p,k)=>{const d=p.distanceTo(emp.pos);if((!from||from.includes(k))&&d<bd){bd=d;i=k}});return a=>{if(a.pos.distanceTo(pts[i])<2.2)i=(i+1)%pts.length;return{to:pts[i],v}}}
+
+/* ---------- the fish as a body in the water, for when a line has hold of it (hooked or speared) ----------
+   The fish is a rigid body: it has momentum and spin, it swims with its own thrust and turns itself toward where it wants to go,
+   and the water resists it far more side-on and edge-on than nose-first (a deep, flat body). The line is a stiff spring tied to a
+   point on the fish (the mouth, or the spear's tail): it only pulls when it is tight, and because it pulls at that point and not at
+   the fish's centre, it also swings the fish round until the pull runs through it. So the fish goes where the line and its own
+   efforts take it, rather than being moved along a path. The reel decides the line length: drag lets line slip when the pull
+   is heavier than the drag setting, and winding takes line back. */
+const qd=new THREE.Quaternion(),bx=new V3(),by=new V3(),bz=new V3(),bF=new V3(),bT=new V3(),bA=new V3(),bR=new V3(),bU=new V3();
+function makeBody(){return{P:emp.pos.clone(),V:emp.h.clone().multiplyScalar(emp.speed||1),Q:emp.g.quaternion.clone(),W:new V3(),ten:0,yr:0}}
+function stepBody(B,dt,o){const n=Math.max(1,Math.ceil(dt/.01)),h=dt/n;B.ten=0;
+  for(let i=0;i<n;i++){bx.set(1,0,0).applyQuaternion(B.Q);by.set(0,1,0).applyQuaternion(B.Q);bz.set(0,0,1).applyQuaternion(B.Q);
+    bF.set(0,0,0);bT.set(0,0,0);
+    bF.addScaledVector(bz,(o.thrust||0)*(o.goal?.35+.65*Math.max(0,bz.dot(o.goal)):1));// its own swimming, hardest when it is pointed where it wants to go
+    if(o.goal){bU.crossVectors(bz,o.goal);bT.addScaledVector(bU,o.turn||3)}// turning itself toward where it wants to go
+    if(o.kick)bT.addScaledVector(by,o.kick);// a flick of the head (a shake, or a spasm)
+    bU.crossVectors(by,UPV);bT.addScaledVector(bU,o.upright==null?1.5:o.upright);// keeps its back up when it can
+    // water: little resistance nose-first, much more sideways and edge-on
+    bF.addScaledVector(bz,-2*B.V.dot(bz)).addScaledVector(bx,-6*B.V.dot(bx)).addScaledVector(by,-7*B.V.dot(by));
+    // the line: a stiff spring once it is tight, pulling at the tie point
+    bA.copy(o.att).applyQuaternion(B.Q);bR.copy(B.P).add(bA);bU.subVectors(o.anchor,bR);const d=bU.length(),ex=d-o.L;
+    if(ex>0&&d>1e-4){bU.divideScalar(d);const vA=B.V.dot(bU)+bU.dot(new V3().crossVectors(B.W,bA)),f=Math.max(0,70*ex-9*vA);
+      bF.addScaledVector(bU,f);bT.add(new V3().crossVectors(bA,bU).multiplyScalar(f));B.ten=Math.max(B.ten,f)}
+    B.V.addScaledVector(bF,h);B.P.addScaledVector(B.V,h);B.W.addScaledVector(bT,h/.7).multiplyScalar(Math.exp(-4.5*h));
+    const w=B.W.length();if(w>1e-6){qd.setFromAxisAngle(bU.copy(B.W).divideScalar(w),w*h);B.Q.premultiply(qd).normalize()}
+    if(B.P.y<1.2){B.P.y=1.2;B.V.y=Math.max(0,B.V.y)}}
+  // hard stop so a jerk can never stretch the line visibly
+  bA.copy(o.att).applyQuaternion(B.Q);bR.copy(B.P).add(bA);bU.subVectors(o.anchor,bR);const d=bU.length();if(d>o.L+.25)B.P.addScaledVector(bU,(d-o.L-.25)/d);
+  B.yr=B.W.dot(by)}
+// the steering hand-off: steer() pins the fish where the body says, with the body's orientation, and swims its tail at the body's effort
+const bodyCtl=(B,effort)=>({to:B.P,lock:B.P,q:B.Q,yr:B.yr,v:effort,raw:true,shake:0})
+// the tie point's distance from the anchor, for the reel: drag lets line out when the pull is above the drag setting
+const reach=(B,att,anchor)=>bA.copy(att).applyQuaternion(B.Q).add(B.P).distanceTo(anchor);
 
 /* ---------- Divers: a freediver glides down into view from the distance, kicking lightly, and eases in behind a bombie, hanging in
    the water with the body angled down behind the coral so only the head, arms and gun show over the top. The gun follows the emperor
@@ -1266,14 +1310,19 @@ const rel=(f,r,y)=>HIDE.clone().addScaledVector(VW,f).addScaledVector(CR,r).setY
 // The diver faces three-quarters toward screen right and waits to shoot until the fish is out to that side and broadside on, so the
 // spear crosses the view and goes through the head sideways, and the head, mask and gun read in profile; the head sits just behind the
 // crest, the body angles down behind the coral, and HEAD sets where the head peeks over (the hips are worked back from it)
-const HC0=window.__hideCfg||{f:.75,r:.66,head:[-1.8,1.6,3.35],pit:.6},DIR=VW.clone().multiplyScalar(HC0.f).addScaledVector(CR,HC0.r).normalize(),PARK_YAW=Math.atan2(DIR.x,DIR.z),HPIT=HC0.pit,
-  HEADP=rel(...HC0.head),PARK=HEADP.clone().addScaledVector(fwdOf(PARK_YAW,HPIT),-1.8),AIM0=HEADP.clone().addScaledVector(DIR,5).setY(2.2);
-// the loop crosses six metres out in front of the gun, coming toward the camera, and goes back round well behind the coral
-const DROUTE=[rel(-1,10.5,2.8),rel(1.8,7.4,2.4),rel(4.2,4.4,2.3),rel(6.8,1,2.3),rel(7,-4.5,2.6),rel(2,-9.5,3),rel(-6,-7,3.4),rel(-8.5,1,3.4),rel(-5.5,9,3.2)];
+const HC0=window.__hideCfg||{f:.75,r:.66,head:[-1.8,1.6,3.45],pit:.15},DIR=VW.clone().multiplyScalar(HC0.f).addScaledVector(CR,HC0.r).normalize(),PARK_YAW=Math.atan2(DIR.x,DIR.z),HPIT=HC0.pit,
+  HEADP=rel(...HC0.head),PARK=HEADP.clone().addScaledVector(fwdOf(PARK_YAW,HPIT),-1.8),AIM0=HEADP.clone().addScaledVector(DIR,5).setY(2.7);
+// the loop crosses six metres out in front of the gun, coming toward the camera, and goes back round far behind the coral
+const DROUTE=[rel(-1,10.5,2.8),rel(1.8,7.4,2.7),rel(4.2,4.4,2.6),rel(6.8,1,2.5),rel(7,-4.5,2.6),rel(2,-9.5,3),rel(-9,-9,3.4),rel(-13,1,3.4),rel(-8,10,3.2)];
 // the way in: from high up in the distance behind the reef, a long falling curve that flattens out and slides in behind the coral
 // (it stays over the reef side of the screen, clear of the copy)
 const APPROACH=[PARK.clone().addScaledVector(DIR,-13).addScaledVector(CR,7).add(new V3(0,12,0)),PARK.clone().addScaledVector(DIR,-7).addScaledVector(CR,3.5).add(new V3(0,5.5,0)),
   PARK.clone().addScaledVector(DIR,-3.2).addScaledVector(CR,.8).add(new V3(0,1.2,0)),PARK.clone().addScaledVector(DIR,-1.2).add(new V3(0,.15,0)),PARK.clone()];
+// where the free hand holds the coral: the top of the bombie a little ahead of the chest on the diver's left
+const GRIP=(()=>{const occ=scene.children.filter(o=>o.isMesh&&o.material===occMat),rc=new THREE.Raycaster(),left=new V3(Math.cos(PARK_YAW),0,-Math.sin(PARK_YAW)),
+  o=HEADP.clone().addScaledVector(left,.55).addScaledVector(DIR,.35);o.y=12;rc.set(o,new V3(0,-1,0));const h=rc.intersectObjects(occ);return h.length&&h[0].point.y>HEADP.y-2?h[0].point.add(new V3(0,.06,0)):o.setY(HEADP.y-1)})();
+// the fish joins its loop round the back of the reef, so it never blunders past the diver on the way to the crossing
+const JOIN=[6,7,8,0];
 function divers(){
   const S={name:'divers',phase:'descend',T:0,leaving:false,done:false,caught:false,hurry:1,hold:0};
   const st=diver.st,f=emp.pos;let path=null,len=1,s=0;
@@ -1281,8 +1330,8 @@ function divers(){
   // start out of sight (raised above the top of the view if need be), so the diver swims in rather than appearing
   const p0=APPROACH[0].clone();while(inView(p0,3)&&p0.y<60)p0.y+=1.5;
   plan(p0);{const T=path.getTangentAt(0);st.pos.copy(p0);st.yaw=Math.atan2(T.x,T.z);st.pit=Math.asin(T.y);st.yr=st.pr=0;st.speed=2.1;st.kamp=.35}
-  st.loaded=true;st.lHand=null;st.recoil=0;st.look=.05;st.arch=st.side=0;diver.grp.visible=true;
-  spear.state='off';spear.line=false;spear.flop=0;emp.ctl=route(DROUTE,1.1,0);
+  st.loaded=true;st.wn=st.wr=0;st.grip=GRIP;st.recoil=0;st.look=.05;st.arch=st.side=0;diver.grp.visible=true;
+  spear.state='off';spear.line=false;spear.flop=0;emp.ctl=route(DROUTE,1.4,JOIN);
   const go=p=>{S.phase=p;S.T=0};
   const inFront=()=>{const d=f.clone().sub(diver.head());return d.dot(DIR)>.45*d.length()};
   // turn the body by eased rates so it never snaps round, and feed the turn into the spine bend
@@ -1312,40 +1361,46 @@ function divers(){
        spear.tip.addScaledVector(side,clamp(step/Math.max(ahead,.01),0,1));
        if(ahead<=step+.3){// into the head behind the eye: it punches through, then the flopper opens and it slides back against it
          spear.state='stuck';spear.off=-.3;spear.dirL.copy(spear.dir).applyQuaternion(emp.g.quaternion.clone().invert());
-         S.L=diver.muzzle().distanceTo(fishPt(HIT).addScaledVector(spear.dir,.5-SPEAR))+.3;S.tens=0;S.sp=f.clone();go('tow');
-         emp.ctl=(a,dt2)=>{// spasms: short darts in random directions, strongest at first and dying down, the head pulled toward the line when it is tight
-           const u=S.T,sh=clamp(1.1-u*.09,.45,1),line=diver.muzzle().sub(fishPt(HIT)).normalize(),dir=S.sp.clone().sub(f).normalize().lerp(line,clamp(S.tens,0,1)*.7).normalize();
-           return{to:f.clone().addScaledVector(dir,3),face:dir,v:2.4*sh,acc:3,shake:sh*Math.min(1,u*4),turn:2.4,raw:true,pitch:.85}}}
+         // from here the fish is a body on the line: the shooting line is tied to the spear's tail, and the spear is fixed in the fish
+         S.B=makeBody();S.B.V.multiplyScalar(.5);S.att=HIT.clone().addScaledVector(spear.dirL,.5-SPEAR);S.L=reach(S.B,S.att,diver.muzzle());
+         S.next=0;S.burst=0;S.kick=0;S.goal=emp.h.clone();S.eff=2;S.k=0;go('tow');emp.ctl=()=>bodyCtl(S.B,S.eff)}
        else spear.tip.addScaledVector(spear.dir,step);break}
      case'tow':{st.recoil=Math.max(0,st.recoil-dt*3);
        spear.off=S.T<.1?lerp(-.3,1.2,S.T/.1):lerp(1.2,.5,fade(clamp((S.T-.1)/.4,0,1)));spear.flop=clamp((S.T-.08)/.15,0,1)*.7;
-       if(S.T%0.7<dt)S.sp=f.clone().add(new V3(RR[(S.T*97|0)&4095]*6-3,RR[(S.T*53|0)&4095]*2.5-2,RR[(S.T*31|0)&4095]*6-3));
-       // the diver goes straight back up for air; the reel pays out line freely at first, then the drag bites and the fish comes too
+       // the diver goes straight back up for air
        st.look=lerp(st.look,.1,1-Math.exp(-dt*2));
        const up=st.pos.clone().add(new V3(diver.fwd().x,6,diver.fwd().z));diver.swim(dt,up,2.4*Math.min(hz,1.5),.95,null,1.2);
-       S.L+=(S.T<6?1.8:0)*dt/Math.min(hz,1.5);
+       // the fish spasms: hard bursts that flick the head and drive it off in a new direction, weakening as it goes
+       const sh=clamp(1.2-S.T*.08,.3,1.2);
+       if(S.T>=S.next){S.k++;const r=i=>RR[(S.k*7+i)&4095]*2-1;S.next=S.T+.3+.5*RR[(S.k*13)&4095];S.burst=.22+.1*RR[(S.k*5)&4095];
+         S.goal=new V3(r(1),r(2)*.6-.3,r(3)).normalize();S.kick=r(4)*7*sh}
+       S.burst-=dt;const hard=S.burst>0;
+       // the reel: line runs off against light drag at first, so the line stays tight on the spear but gives;
+       // then the diver locks it and tows the fish up by the spear
+       const m=diver.muzzle(),d=reach(S.B,S.att,m);if(S.T<6/Math.min(hz,1.5))S.L=Math.max(S.L,d-2.5/70);
+       stepBody(S.B,dt,{att:S.att,anchor:m,L:S.L,thrust:hard?8*sh:1.5*sh,goal:S.goal,turn:5*sh,kick:hard?S.kick:0,upright:.5*sh});
+       S.eff=hard?2.6*sh:.6+.6*sh;spear.slack=Math.max(0,S.L-d);
        if(diver.grp.visible&&st.pos.y>14&&!inView(st.pos,4))diver.grp.visible=false;
        if(!diver.grp.visible&&f.y>12&&!inView(f,3)){diver.grp.visible=false;spear.state='off';spear.line=false;respawn();S.done=true;S.caught=true}
        break}
      case'abort':{st.look=lerp(st.look,.1,1-Math.exp(-dt*2));const up=st.pos.clone().add(new V3(diver.fwd().x*2,8,diver.fwd().z*2));diver.swim(dt,up,2.6,.95,null,1.3);
        if(st.pos.y>13&&!inView(st.pos,4)){diver.grp.visible=false;S.done=true}break}
     }
+    // the free hand: on the nose to equalise for most of the way down, then on the coral while waiting, let go to swim up
+    {const u=s/len,n=S.phase==='descend'&&u<.8,r=(S.phase==='descend'&&u>.9)||S.phase==='track'||S.phase==='fly';
+     st.wn=lerp(st.wn,n?1:0,1-Math.exp(-dt*3));st.wr=lerp(st.wr,r?1:0,1-Math.exp(-dt*2.5));
+     // in the hide the chest stays level over the coral and the legs hang down out of sight behind it
+     st.drop=lerp(st.drop,r?.75:0,1-Math.exp(-dt*2))}
     diver.place()};
-  // the line can't stretch: once it is all paid out, the fish is dragged along behind the diver by the spear
-  S.draw=()=>{if(diver.grp.visible)diver.draw();if(S.phase!=='tow'||S.done)return;
-    // measured to where the spear's tail sits once it has settled, so its punch through and slide back don't tug the fish
-    const m=diver.muzzle(),tail=fishPt(HIT).addScaledVector(spear.dir,.5-SPEAR),d=m.distanceTo(tail),ex=d-S.L;
-    S.tens=lerp(S.tens,ex>0?1:0,.15);spear.slack=Math.max(0,-ex);
-    if(ex>0){const mv=m.sub(tail).normalize().multiplyScalar(ex);emp.pos.add(mv);emp.g.position.copy(emp.pos)}
-    if(emp.pos.y<1.2){emp.pos.y=1.2;emp.g.position.y=1.2}};
+  S.draw=()=>{if(diver.grp.visible)diver.draw()};
   S.leave=()=>{S.leaving=true;if(['descend','track'].includes(S.phase)){const near=f.distanceTo(st.pos)<9;go('abort');release(near?st.pos:null)}else S.hurry=2};
   S.canResume=()=>S.phase==='abort';
   // back on the tab while the diver is still going up: turn round and glide back down into the hide from where they are
-  S.resume=()=>{S.leaving=false;plan(st.pos);go('descend');emp.ctl=route(DROUTE,1.1,0)};
+  S.resume=()=>{S.leaving=false;plan(st.pos);go('descend');emp.ctl=route(DROUTE,1.4,JOIN)};
   return S}
 
 /* ---------- Fishos: a tai rubber jig sinks beside a bombie and is worked slowly up and down; the emperor comes up to it, backs off,
-   takes it, fights for the reef and is pulled up out of view head first along the line ---------- */
+   takes it, and fights for the reef all the way up until it is wound up out of view ---------- */
 const BAIT=new V3(-10.5,1.9,4.2),BOMB=new V3(-11,0,1);
 const FROUTE=[[-15.5,2.4,5.5],[-11,2.2,8],[-6.5,2.6,5],[-6.5,3,0],[-11,2.8,-2.5],[-15,2.6,1]].map(p=>new V3(...p));
 function fishos(){
@@ -1373,28 +1428,24 @@ function fishos(){
          const m=fishPt(MOUTH),r=jigAt(),md=m.distanceTo(r);if(md<1.1)hook.pos.addScaledVector(m.sub(r),1-Math.exp(-dt*7*(1.15-md)));
          if(md<.12||S.T>4){hook.state='fish';S.bl=0;S.from=jigAt();S.fw0=hook.fw.clone();go('fight')}}
        break}
-     case'fight':{// short runs for the reef, shaking its head and taking line; between runs the angler pumps and winds line back.
-       // Whenever the line is tight it drags the head round toward the rod, so the fish fights with its nose pulled up the line
-       if(S.L==null)S.L=hook.top.distanceTo(fishPt(MOUTH));
-       const running=Math.floor(S.T/2.4)%2===0,u=S.T%2.4,tg=BOMB.clone().add(new V3(Math.floor(S.T/4.8)%2?3.2:-2.4,.4,Math.floor(S.T/4.8)%2?-1.2:3)).setY(.6),ramp=fade(Math.min(1,S.T/.9));
-       S.L+=(running?.8*(1-u/2.4):-(1+.5*Math.sin(u*2.6))*hz)*dt;
-       emp.ctl=()=>{const m=fishPt(MOUTH),line=hook.top.clone().sub(m).normalize(),goal=(running?tg.clone():f.clone().add(new V3(Math.sin(S.T*1.7)*2,-1,Math.cos(S.T*1.3)*2))).sub(f).normalize(),
-         face=goal.lerp(line,clamp(S.tens,0,1)*(running?.45:.8)).normalize();
-         return{to:f.clone().addScaledVector(face,3),face,v:(running?2.6:1.2)*(.4+.6*ramp),acc:3,shake:(running?.9:.55)*ramp,turn:1.8,raw:true,pitch:.8}};
-       if(S.T>11/hz||f.y>6.5){go('lift');S.M=fishPt(MOUTH);S.h=emp.h.clone()}break}
-     case'lift':{// beaten: it hangs from the hook and comes up head first, the body swinging in line below the mouth, kicking now and then
-       const line=hook.top.clone().sub(S.M).normalize();S.M.addScaledVector(line,Math.min(3.2,1+S.T*1.5)*hz*dt);
-       S.h.lerp(line,1-Math.exp(-dt*2.2)).normalize();if(S.h.y>.985){S.h.y=.985;S.h.normalize()}
-       const lock=S.M.clone().addScaledVector(S.h,-1.22),face=S.h.clone(),sh=.25+.3*Math.max(0,Math.sin(S.T*2.5));
-       emp.ctl=()=>({to:S.M,v:0,lock,face,shake:sh});if(f.y>13&&!inView(f,3))finish(true);break}
+     case'fight':{// The fish is a body on the line, tied at the mouth, and it fights all the way up. On a run it powers down and
+       // away for the reef; the pull is heavier than the drag setting, so the drag slips and it takes line. Between runs it shakes
+       // its head and swims hard sideways and down while the angler pumps and winds. The line pulls at the mouth, so whenever it is
+       // tight it hauls the head round toward the boat, and as the fish tires the angler gains line faster and it comes up fighting
+       if(!S.B){S.B=makeBody();S.L=reach(S.B,MOUTH,hook.top);S.eff=2}
+       const P=S.B.P,run=Math.floor(S.T/2.6)%2===0,u=S.T%2.6,tire=clamp(1-S.T/18,.3,1),ramp=fade(Math.min(1,S.T/.6)),k=Math.floor(S.T/5.2);
+       const reef=BOMB.clone().add(new V3(k%2?3.2:-2.6,.3,k%2?-1.4:3)),goal=run?reef.sub(P).normalize():new V3(Math.sin(S.T*.9+k),-.45,Math.cos(S.T*.9+k)).normalize();
+       {const home=BAIT.clone().sub(P).setY(0),hd=home.length();if(hd>4)goal.addScaledVector(home.divideScalar(hd),Math.min(2,(hd-4)/3)).normalize()}// it fights for its own patch of reef
+       const d=reach(S.B,MOUTH,hook.top);S.L-=(run?.4:1.8+(1-tire)*3+.06*S.T)*hz*dt;S.L=Math.max(S.L,d-(5.5+.5*S.T)*hz/70);// the angler tightens the drag as the fight goes on
+       stepBody(S.B,dt,{att:MOUTH,anchor:hook.top,L:S.L,thrust:(run?6:3)*tire*ramp+.5,goal,turn:6*tire,kick:run?Math.sin(S.T*5)*1.5:Math.sin(S.T*9.5)*5*tire,upright:1.2});
+       S.eff=(run?2.6:1.6)*tire+.4;emp.ctl=()=>bodyCtl(S.B,S.eff);
+       if(P.y>12&&!inView(P,3))finish(true);break}
      case'reel':{hook.pos.y+=7*dt;hook.pos.x=lerp(hook.pos.x,hook.top.x,dt*.05);if(hook.pos.y>14&&!inView(hook.pos,1))finish(false);break}
     }
     if(hook.state!=='fish'){hook.vy=lerp(hook.vy,(hook.pos.y-y0)/dt,1-Math.exp(-dt*8));orient(dt)}};
   function finish(caught){hook.on=false;if(caught)respawn();S.done=true;S.caught=caught}
   // after the fish moves: the line can't stretch, so the mouth stays within the line length of the rod tip and the pull lands on the head
   S.draw=()=>{if(hook.state!=='fish'||S.done)return;
-    if(S.phase==='fight'&&S.L!=null){const m=fishPt(MOUTH),d=m.distanceTo(hook.top),ex=d-S.L;S.tens=lerp(S.tens,ex>0?1:0,.12);
-      if(ex>0){emp.pos.addScaledVector(hook.top.clone().sub(m).normalize(),ex);emp.g.position.copy(emp.pos)}if(emp.pos.y<1.2){emp.pos.y=1.2;emp.g.position.y=1.2}}
     // the skirt and hooks slide into the jaw over a moment rather than jumping there, the head turns to the line and slides up it
     S.bl=Math.min(1,S.bl+.12);const m=fishPt(MOUTH),k=fade(S.bl),line=hook.top.clone().sub(m).normalize();
     hook.fw.copy(S.fw0||line).lerp(line,k).normalize();hook.root=(S.from||m).clone().lerp(m,k);hook.pos.copy(hook.root).addScaledVector(hook.fw,.28+.12*k)};
