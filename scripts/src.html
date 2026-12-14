@@ -183,6 +183,12 @@ dd a{color:var(--sea)}
 .stats b{display:block;font-size:18px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .stats span{font-size:12px;color:var(--muted)}
 .empty{background:var(--paper2);border-radius:10px;padding:14px;color:var(--muted);font-size:14px}
+.plg{display:flex;flex-direction:column;gap:2px;margin:0 0 4px}
+.plg-i{display:flex;align-items:center;gap:8px;font-size:12.5px;line-height:1.3;min-height:20px}
+.plg-i svg{flex:none}
+.plg-i>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plg-i .stars{font-size:11px}
+.plg-i .pv{font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* mini map */
 #mini{position:fixed;z-index:4;width:230px;height:170px;display:flex;flex-direction:column;overflow:hidden;padding:0}
@@ -728,7 +734,7 @@ S.auto = Object.assign({area:true, bathy:true, contours:true}, S.auto);
 let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => store.set('seaclear.settings', JSON.stringify(Object.fromEntries(KEEP.map(k => [k, S[k]])))), 300); };
 
 let meta, W, H, Z, valid, M0, M1, offline = false, shadeV, pgLoading = null, chunks = null;
-let profPts = [], prof = null, measPts = [], mode = 'pan', styleReady = false, baseVis = {};
+let profPts = [], prof = null, profRun = 0, measPts = [], mode = 'pan', styleReady = false, baseVis = {};
 const OWN = new Set(['bathy','dem3d','shade','contours','prof','measure','ocean','parks','wrecks','seamarks']);
 HOSTED.forEach(r => OWN.add(r.id));
 
@@ -880,8 +886,10 @@ function drawLegend(st){
 }
 
 /* ---------- sampling ---------- */
-function depthAt(lng, lat){
-  if (!pgOn()) return null;
+function depthAt(lng, lat){ return pgOn() ? pgDepth(lng, lat) : null; }
+// The PG2016 grid, once loaded, whether or not its area is the chosen one (profiles read every survey under the line).
+function pgDepth(lng, lat){
+  if (!Z) return null;
   const m = mapboxgl.MercatorCoordinate.fromLngLat({lng, lat});
   const fx = (m.x-M0.x)/(M1.x-M0.x)*W - .5, fy = (m.y-M0.y)/(M1.y-M0.y)*H - .5;
   const x0 = Math.floor(fx), y0 = Math.floor(fy);
@@ -1272,7 +1280,7 @@ function setMode(m){
   map.getCanvas().style.cursor = tool ? 'crosshair' : '';
   $('drawbar').hidden = !tool; $('drawbar').classList.toggle('measure', mode === 'measure');
   if (popup) popup.remove();
-  if (mode === 'profile') { profPts = []; prof = null; $('profPanel').hidden = true; updateDraw(); if (innerWidth < 700) closeDrawer(); }
+  if (mode === 'profile') { profPts = []; prof = null; profRun++; $('profPanel').hidden = true; updateDraw(); if (innerWidth < 700) closeDrawer(); }
   if (mode === 'measure') { measPts = []; updateMeasure(); }
   if (mode === 'pan') { measPts = []; setMeas(); }
 }
@@ -1319,61 +1327,209 @@ function updateDraw(){
 }
 function finishDraw(){
   if (profPts.length < 2) return;
-  computeProfile(); setMode('pan'); setProf();
-  $('profPanel').hidden = false; renderProfile();
+  const job = computeProfile();
+  prof = {L:0, pts:[], series:[], pending:true}; // keeps the drawn line while the depths load
+  setMode('pan'); setProf();
+  $('profPanel').hidden = false;
+  $('copyCsv').hidden = true; $('profOut').innerHTML = '<p class="empty">Reading survey depths along the line…</p>';
+  job.then(r => { if (r) renderProfile(); });
 }
-function computeProfile(){
-  const seg = [0]; for (let i=1;i<profPts.length;i++) seg.push(seg[i-1] + hav(profPts[i-1], profPts[i]));
-  const L = seg[seg.length-1], N = 400, out = [];
+
+/* Survey depths along a line. The PG2016 grid is read directly once it is loaded. The NT surveys are hosted as
+   shaded picture tiles (colours, not depths), so their depths come from the hosted 1 m contour tiles
+   (STATE_VECTORS, layer `contours`, field d = depth in m): the line's crossings with each survey's contours are
+   joined up, and the survey's `coverage` outline says where it holds data. Each survey under the line gives its own
+   series, so overlapping surveys show one line each. */
+const vtCache = new Map();
+function vecTile(z, x, y){
+  const k = `${z}/${x}/${y}`;
+  if (!vtCache.has(k)) vtCache.set(k, fetch(`https://api.mapbox.com/v4/${STATE_VECTORS.join(',')}/${k}.vector.pbf?access_token=${mapboxgl.accessToken}`)
+    .then(async r => {
+      if (!r.ok) return {};
+      let buf = new Uint8Array(await r.arrayBuffer());
+      if (buf[0] === 0x1f && buf[1] === 0x8b) buf = new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+      return mvt(buf);
+    }).catch(() => { vtCache.delete(k); return {}; }));
+  return vtCache.get(k);
+}
+// Minimal Mapbox Vector Tile reader: {layer: [{props, rings:[[[x,y],...]], type, ext}]}, coordinates in tile units.
+function mvt(b){
+  let p = 0; const td = new TextDecoder(), dv = new DataView(b.buffer, b.byteOffset, b.byteLength), out = {};
+  const vi = () => { let r = 0, s = 0, c; do { c = b[p++]; r += (c & 127) * 2**s; s += 7; } while (c & 128); return r; };
+  const skip = w => { if (w === 0) vi(); else if (w === 1) p += 8; else if (w === 2) { const l = vi(); p += l; } else if (w === 5) p += 4; };
+  const str = () => { const l = vi(), t = td.decode(b.subarray(p, p + l)); p += l; return t; };
+  const zz = n => (n >>> 1) ^ -(n & 1);
+  while (p < b.length){
+    const t = vi(); if (t !== 26) { skip(t & 7); continue; }
+    const ll = vi(), end = p + ll; let name = '', ext = 4096; const keys = [], vals = [], fs = [];
+    while (p < end){
+      const u = vi(), f = u >> 3;
+      if (f === 1) name = str();
+      else if (f === 2) { const l = vi(); fs.push([p, p + l]); p += l; }
+      else if (f === 3) keys.push(str());
+      else if (f === 4) { const l = vi(), e = p + l; let v = null;
+        while (p < e){ const w = vi(), g = w >> 3;
+          if (g === 1) v = str(); else if (g === 2) { v = dv.getFloat32(p, true); p += 4; } else if (g === 3) { v = dv.getFloat64(p, true); p += 8; }
+          else if (g === 4 || g === 5) v = vi(); else if (g === 6) v = zz(vi()); else if (g === 7) v = !!vi(); else skip(w & 7); }
+        vals.push(v); }
+      else if (f === 5) ext = vi();
+      else skip(u & 7);
+    }
+    out[name] = fs.map(([s0, e]) => {
+      p = s0; let tags = [], geom = [], type = 0;
+      while (p < e){ const u = vi(), f = u >> 3;
+        if (f === 2 || f === 4) { const l = vi(), pe = p + l, a = []; while (p < pe) a.push(vi()); if (f === 2) tags = a; else geom = a; }
+        else if (f === 3) type = vi(); else skip(u & 7); }
+      const props = {}; for (let i=0;i<tags.length;i+=2) props[keys[tags[i]]] = vals[tags[i+1]];
+      const rings = []; let x = 0, y = 0, i = 0, ring = null;
+      while (i < geom.length){ const c = geom[i++], id = c & 7, n = c >> 3;
+        if (id === 7) { if (ring && ring.length) ring.push(ring[0]); continue; }
+        for (let k=0;k<n;k++){ x += zz(geom[i++]); y += zz(geom[i++]); if (id === 1 || !ring) rings.push(ring = []); ring.push([x, y]); } }
+      return {props, rings, type, ext};
+    });
+    p = end;
+  }
+  return out;
+}
+// Contour and outline names are the survey titles, sometimes without the bracketed suffix.
+const surveyOf = t => t && Object.keys(SURVEYS).find(k => { const s = SURVEYS[k].title; return s === t || s.startsWith(t + ' ') || t.startsWith(s); });
+const sensorKind = s => /lidar/i.test(s) ? 'lidar' : /multibeam/i.test(s) ? 'multibeam' : /single/i.test(s) ? 'single beam' : (s || 'survey').toLowerCase();
+const qualityRank = id => [starsOf(SURVEYS[id].res), -SURVEYS[id].res];
+async function computeProfile(){
+  const run = ++profRun, line = profPts.slice();
+  const seg = [0]; for (let i=1;i<line.length;i++) seg.push(seg[i-1] + hav(line[i-1], line[i]));
+  const L = seg[seg.length-1], N = 400, pts = [];
   for (let k=0;k<=N;k++){
     const d = k/N*L; let i = 1; while (i < seg.length-1 && seg[i] < d) i++;
-    const t = (d - seg[i-1])/((seg[i]-seg[i-1])||1), a = profPts[i-1], b = profPts[i];
-    const p = [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t];
-    out.push({d, p, h:depthAt(p[0], p[1])});
+    const t = (d - seg[i-1])/((seg[i]-seg[i-1])||1), a = line[i-1], b = line[i];
+    pts.push({d, p:[a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t], h:null});
   }
-  prof = {L, pts:out};
+  const series = [];
+  // the PG2016 grid, read cell by cell
+  if (Z && surveyOn('pg2016')) { const h = pts.map(q => pgDepth(q.p[0], q.p[1])); if (h.some(v => v != null)) series.push({id:'pg2016', from:'grid', h}); }
+  if (!offline) {
+    try { series.push(...await contourSeries(line, seg, pts, new Set(series.map(r => r.id)))); } catch(e) { console.warn('contour profile', e); }
+  }
+  if (run !== profRun) return false;
+  series.sort((a, b) => { const A = qualityRank(a.id), B = qualityRank(b.id); return B[0]-A[0] || B[1]-A[1]; });
+  // the headline depth at each point is the best survey there
+  pts.forEach((q, k) => { const r = series.find(r => r.h[k] != null); q.h = r ? r.h[k] : null; });
+  prof = {L, pts, series};
+  return true;
+}
+async function contourSeries(line, seg, pts, have){
+  const merc = p => mapboxgl.MercatorCoordinate.fromLngLat({lng:p[0], lat:p[1]});
+  const lm = line.map(merc), pm = pts.map(q => merc(q.p));
+  const tilesAt = z => { const n = 2**z, m = new Map(); pm.forEach((c, k) => { const x = Math.floor(c.x*n), y = Math.floor(c.y*n), key = x + '/' + y; if (!m.has(key)) m.set(key, {x, y, k:[]}); m.get(key).k.push(k); }); return m; };
+  // finest contour zoom (12 to 15) that keeps the line within 40 tiles; outlines are only in tiles up to zoom 12
+  let z = 15; while (z > 12 && tilesAt(z).size > 40) z--;
+  const zc = Math.min(z, 12), tz = tilesAt(z), tc = tilesAt(zc);
+  if (tz.size > 120) return [];
+  const cv = await Promise.all([...tc.values()].map(t => vecTile(zc, t.x, t.y).then(v => ({t, v}))));
+  // where each survey holds data: point in its outline, tested in the tile that holds the point
+  const covered = {};
+  cv.forEach(({t, v}) => (v.coverage || []).forEach(f => {
+    const id = surveyOf(f.props.title); if (!id || have.has(id) || !surveyOn(id)) return;
+    const n = 2**zc, c = covered[id] || (covered[id] = new Uint8Array(pts.length));
+    t.k.forEach(k => {
+      const px = (pm[k].x*n - t.x)*f.ext, py = (pm[k].y*n - t.y)*f.ext; let inside = false;
+      f.rings.forEach(r => { for (let i=0, j=r.length-1; i<r.length; j=i++) { const a = r[i], b = r[j];
+        if ((a[1] > py) !== (b[1] > py) && px < (b[0]-a[0])*(py-a[1])/(b[1]-a[1]) + a[0]) inside = !inside; } });
+      if (inside) c[k] = 1;
+    });
+  }));
+  // contour tiles are only fetched where the line is inside a survey outline
+  const any = new Uint8Array(pts.length); Object.values(covered).forEach(c => c.forEach((v, k) => { if (v) any[k] = 1; }));
+  const ct = await Promise.all([...tz.values()].filter(t => t.k.some(k => any[k])).map(t => vecTile(z, t.x, t.y).then(v => ({t, v}))));
+  // where the line crosses each survey's contours, as distance along the line
+  const n = 2**z, X = lm.map(c => [c.x*n, c.y*n]), cross = {};
+  ct.forEach(({t, v}) => (v.contours || []).forEach(f => {
+    const id = surveyOf(f.props.survey); if (!id || have.has(id) || !surveyOn(id) || f.props.d == null) return;
+    const list = cross[id] || (cross[id] = []);
+    f.rings.forEach(r => { for (let i=1;i<r.length;i++){
+      const ax = t.x + r[i-1][0]/f.ext, ay = t.y + r[i-1][1]/f.ext, bx = t.x + r[i][0]/f.ext, by = t.y + r[i][1]/f.ext;
+      for (let s=1;s<X.length;s++){
+        const [px, py] = X[s-1], [qx, qy] = X[s];
+        if (Math.max(ax, bx) < Math.min(px, qx) || Math.min(ax, bx) > Math.max(px, qx) || Math.max(ay, by) < Math.min(py, qy) || Math.min(ay, by) > Math.max(py, qy)) continue;
+        const rx = qx-px, ry = qy-py, sx = bx-ax, sy = by-ay, den = rx*sy - ry*sx; if (!den) continue;
+        const u = ((ax-px)*sy - (ay-py)*sx)/den, w = ((ax-px)*ry - (ay-py)*rx)/den;
+        if (u >= 0 && u <= 1 && w >= 0 && w <= 1) list.push({d: seg[s-1] + u*(seg[s]-seg[s-1]), h: -f.props.d});
+      }
+    } });
+  }));
+  const out = [];
+  new Set([...Object.keys(cross), ...Object.keys(covered)]).forEach(id => {
+    // tiles overlap at their edges, so the same crossing can come twice
+    const c = (cross[id] || []).sort((a, b) => a.d - b.d).filter((q, i, a) => !i || q.h !== a[i-1].h || q.d - a[i-1].d > 1);
+    if (!c.length) return;
+    const cov = covered[id], first = c[0].d, last = c[c.length-1].d, reach = 250;
+    let j = 0;
+    const h = pts.map((q, k) => {
+      if (cov ? !cov[k] : (q.d < first || q.d > last)) return null;
+      while (j < c.length && c[j].d <= q.d) j++;
+      const a = c[j-1], b = c[j];
+      if (a && b) return a.h + (b.h - a.h)*(q.d - a.d)/((b.d - a.d) || 1);
+      const e = a || b; return Math.abs(e.d - q.d) <= reach ? e.h : null;
+    });
+    if (h.some(v => v != null)) out.push({id, from:'contours', h});
+  });
+  return out;
+}
+// Line colour = survey quality (QCOL, the same stars as the quality filter); a second survey of the same quality is dashed.
+function seriesStyle(){
+  const used = {};
+  return prof.series.map(r => { const st = starsOf(SURVEYS[r.id].res), n = used[st] = (used[st] || 0) + 1; return {col:QCOL[st], dash:n > 1 ? (n > 2 ? '2 3' : '6 4') : '', st}; });
 }
 function renderProfile(){
   const o = $('profOut');
   $('copyCsv').hidden = true;
   if (!prof) { o.innerHTML = ''; return; }
   const hs = prof.pts.filter(q => q.h != null).map(q => q.h);
-  if (!hs.length) { o.innerHTML = `<p class="empty">${S.area ? 'That line misses the surveyed area. Try one across the coloured bathymetry.' : 'Choose an area first, then draw across its bathymetry.'} Profiles read the Mid West (PG2016) survey for now.</p>`; return; }
+  if (!hs.length) { o.innerHTML = `<p class="empty">That line misses the surveyed areas. Try one across the coloured bathymetry${S.area ? '' : ', or choose an area first'}.</p>`; return; }
   $('copyCsv').hidden = false;
   const sub = hs.filter(h => h < 0), land = hs.filter(h => h >= 0);
   const deep = sub.length ? (-Math.min(...sub)).toFixed(1) + ' m' : 'none', shallow = sub.length ? (-Math.max(...sub)).toFixed(1) + ' m' : 'none';
   const third = land.length ? `<div><b>${Math.max(...land).toFixed(1)} m</b><span>Highest land</span></div>` : `<div><b>${shallow}</b><span>Shallowest</span></div>`;
   let slope = 0; for (let i=1;i<prof.pts.length;i++){ const a=prof.pts[i-1], b=prof.pts[i]; if (a.h!=null && b.h!=null) slope = Math.max(slope, Math.abs(Math.atan2(b.h-a.h, b.d-a.d))*180/Math.PI); }
-  const cover = hs.length/prof.pts.length*100;
+  const cover = hs.length/prof.pts.length*100, sty = seriesStyle();
+  const legend = prof.series.map((r, i) => { const v = SURVEYS[r.id];
+    return `<div class="plg-i" title="${esc(v.sensor || '')}${r.from === 'contours' ? ' · depths joined up from the 1 m contours' : ''}"><svg width="22" height="8" aria-hidden="true"><line x1="1" x2="21" y1="4" y2="4" stroke="${sty[i].col}" stroke-width="3" stroke-dasharray="${sty[i].dash}"/></svg>
+      <span><b>${esc(v.name)}</b> ${starHtml(sty[i].st)} <span class="val">${v.res} m ${esc(sensorKind(v.sensor))}${r.from === 'contours' ? ', from contours' : ''}</span></span><b class="pv" data-i="${i}"></b></div>`; }).join('');
   o.innerHTML = `<div class="stats"><div><b>${fmtLen(prof.L)}</b><span>Line length</span></div><div><b>${deep}</b><span>Deepest</span></div>${third}<div><b>${slope.toFixed(0)}°</b><span>Steepest slope</span></div></div>
     <div id="chart" aria-label="Depth profile chart"></div>
-    <span class="val" style="white-space:normal">${cover<99?`${cover.toFixed(0)}% of the line has survey data`:'Drag across the chart to trace it on the map'}</span>`;
+    <div class="plg" aria-label="Surveys on this line, coloured by quality">${legend}</div>
+    <span class="val" style="white-space:normal">${cover<99?`${cover.toFixed(0)}% of the line has survey data`:'Drag across the chart to trace it on the map'}${prof.series.length > 1 ? ' · stats use the best survey at each point' : ''}</span>`;
   requestAnimationFrame(drawChart);
 }
 $('copyCsv').onclick = async ev => {
   if (!prof) return;
-  const csv = 'distance_m,lon,lat,elevation_m\n' + prof.pts.map(q => `${q.d.toFixed(1)},${q.p[0].toFixed(6)},${q.p[1].toFixed(6)},${q.h==null?'':q.h.toFixed(2)}`).join('\n');
+  const ids = prof.series.map(r => r.id);
+  const csv = ['distance_m,lon,lat,elevation_m', ...ids.map(id => id + '_m')].join(',') + '\n' + prof.pts.map((q, k) => [q.d.toFixed(1), q.p[0].toFixed(6), q.p[1].toFixed(6), q.h==null?'':q.h.toFixed(2),
+    ...prof.series.map(r => r.h[k] == null ? '' : r.h[k].toFixed(2))].join(',')).join('\n');
   try { await navigator.clipboard.writeText(csv); ev.target.textContent = 'Copied'; } catch(e) { ev.target.textContent = 'Copy blocked'; }
   setTimeout(() => ev.target.textContent = 'Copy CSV', 2000);
 };
-$('profClose').onclick = () => { $('profPanel').hidden = true; profPts = []; prof = null; setProf(); };
+$('profClose').onclick = () => { $('profPanel').hidden = true; profPts = []; prof = null; profRun++; setProf(); };
 function drawChart(){
   const box = $('chart'); if (!box || !prof) return;
   const Wc = box.clientWidth, Hc = box.clientHeight, ml = 40, mr = 10, mt = 10, mb = 24;
   if (!Wc) return;
-  const hs = prof.pts.filter(q => q.h != null).map(q => q.h);
+  const hs = []; prof.series.forEach(r => r.h.forEach(h => { if (h != null) hs.push(h); }));
   let top = Math.max(1, ...hs), bot = Math.min(...hs); const pad = (top-bot)*.08; top += pad; bot -= pad;
   const X = d => ml + d/prof.L*(Wc-ml-mr), Y = h => mt + (top-h)/(top-bot)*(Hc-mt-mb);
-  const runs = []; let cur = [];
-  prof.pts.forEach(q => { if (q.h == null) { if (cur.length) runs.push(cur); cur = []; } else cur.push(q); }); if (cur.length) runs.push(cur);
+  const runsOf = get => { const runs = []; let cur = [];
+    prof.pts.forEach((q, k) => { const h = get(q, k); if (h == null) { if (cur.length) runs.push(cur); cur = []; } else cur.push([q.d, h]); }); if (cur.length) runs.push(cur); return runs; };
   const y0 = Y(0), yb = Hc-mb;
-  let water = '', bed = '', line = '';
-  runs.forEach(r => {
-    const pts = r.map(q => `${X(q.d).toFixed(1)},${Y(q.h).toFixed(1)}`).join(' L');
-    water += `M${X(r[0].d).toFixed(1)},${Math.min(y0,yb).toFixed(1)} L${r.map(q => `${X(q.d).toFixed(1)},${Math.max(Y(Math.min(q.h,0)),Math.min(y0,yb)).toFixed(1)}`).join(' L')} L${X(r[r.length-1].d).toFixed(1)},${Math.min(y0,yb).toFixed(1)}Z `;
-    bed += `M${X(r[0].d).toFixed(1)},${yb} L${pts} L${X(r[r.length-1].d).toFixed(1)},${yb}Z `;
-    line += `M${pts} `;
+  // water and seabed fills follow the best survey at each point; each survey then gets its own line
+  let water = '', bed = '';
+  runsOf(q => q.h).forEach(r => {
+    const pts = r.map(([d, h]) => `${X(d).toFixed(1)},${Y(h).toFixed(1)}`).join(' L');
+    water += `M${X(r[0][0]).toFixed(1)},${Math.min(y0,yb).toFixed(1)} L${r.map(([d, h]) => `${X(d).toFixed(1)},${Math.max(Y(Math.min(h,0)),Math.min(y0,yb)).toFixed(1)}`).join(' L')} L${X(r[r.length-1][0]).toFixed(1)},${Math.min(y0,yb).toFixed(1)}Z `;
+    bed += `M${X(r[0][0]).toFixed(1)},${yb} L${pts} L${X(r[r.length-1][0]).toFixed(1)},${yb}Z `;
   });
+  const sty = seriesStyle();
+  const lines = prof.series.map((s, i) => ({i, d:runsOf((q, k) => s.h[k]).map(r => 'M' + r.map(([d, h]) => `${X(d).toFixed(1)},${Y(h).toFixed(1)}`).join(' L')).join(' ')}))
+    .reverse().map(({i, d}) => `<path d="${d}" fill="none" stroke="${sty[i].col}" stroke-width="${i ? 1.8 : 2.2}" stroke-dasharray="${sty[i].dash}" stroke-linejoin="round"/>`).join('');
   const step = niceStep((top-bot)/4), yt = [];
   for (let v = Math.ceil(bot/step)*step; v <= top; v += step) yt.push(v);
   const xs = niceStep(prof.L/(Wc < 360 ? 3 : 5)), xt = []; for (let v = 0; v <= prof.L*.9; v += xs) xt.push(v);
@@ -1381,33 +1537,33 @@ function drawChart(){
     ${yt.map(v => `<line x1="${ml}" x2="${Wc-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end">${v<0?-v:v===0?0:'+'+v}</text>`).join('')}
     <path d="${water}" fill="var(--water)"/>
     <path d="${bed}" fill="var(--sand)" opacity=".85"/>
-    <path d="${line}" fill="none" stroke="#7a5a2c" stroke-width="1.6"/>
+    ${lines}
     ${top > 0 && bot < 0 ? `<line x1="${ml}" x2="${Wc-mr}" y1="${y0}" y2="${y0}" stroke="var(--sea)" stroke-width="1.5"/>` : ''}
     ${xt.map(v => `<text x="${X(v)}" y="${Hc-6}" text-anchor="${v===0?'start':'middle'}">${fmtLen(v)}</text>`).join('')}
     <text x="${ml+4}" y="${mt+12}">depth, m</text>
-    <g id="scrub" visibility="hidden"><line id="sl" y1="${mt}" y2="${yb}" stroke="var(--mag)" stroke-width="1.5"/><circle id="sc" r="4.5" fill="var(--mag)" stroke="#fff" stroke-width="1.5"/><text id="st" y="${mt+12}"></text></g>
+    <g id="scrub" visibility="hidden"><line id="sl" y1="${mt}" y2="${yb}" stroke="var(--mag)" stroke-width="1.5"/>${prof.series.map((s, i) => `<circle class="sc" r="4" fill="${sty[i].col}" stroke="#fff" stroke-width="1.5"/>`).join('')}<text id="st" y="${mt+12}"></text></g>
   </svg>`;
-  const svg = box.querySelector('svg');
+  const svg = box.querySelector('svg'), dots = svg.querySelectorAll('.sc'), pv = document.querySelectorAll('.plg .pv');
   const move = ev => {
     const r = svg.getBoundingClientRect(), x = ev.clientX - r.left;
     const d = Math.max(0, Math.min(prof.L, (x-ml)/(Wc-ml-mr)*prof.L));
-    const q = prof.pts[Math.round(d/prof.L*(prof.pts.length-1))];
+    const k = Math.round(d/prof.L*(prof.pts.length-1)), q = prof.pts[k];
     svg.querySelector('#scrub').setAttribute('visibility','visible');
     svg.querySelector('#sl').setAttribute('x1', X(q.d)); svg.querySelector('#sl').setAttribute('x2', X(q.d));
-    const c = svg.querySelector('#sc'); c.setAttribute('cx', X(q.d)); c.setAttribute('cy', q.h==null ? -20 : Y(q.h));
+    prof.series.forEach((s, i) => { const h = s.h[k]; dots[i].setAttribute('cx', X(q.d)); dots[i].setAttribute('cy', h == null ? -20 : Y(h)); if (pv[i]) pv[i].textContent = h == null ? '' : fmtH(h); });
     const t = svg.querySelector('#st'); t.textContent = `${fmtLen(q.d)} · ${fmtH(q.h)}`;
     t.setAttribute('x', X(q.d) > Wc/2 ? X(q.d)-6 : X(q.d)+6); t.setAttribute('text-anchor', X(q.d) > Wc/2 ? 'end' : 'start');
     setProf(q.p);
   };
   svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move);
-  svg.addEventListener('pointerleave', () => { svg.querySelector('#scrub').setAttribute('visibility','hidden'); setProf(); });
+  svg.addEventListener('pointerleave', () => { svg.querySelector('#scrub').setAttribute('visibility','hidden'); pv.forEach(e => e.textContent = ''); setProf(); });
 }
 function niceStep(x){ const p = 10**Math.floor(Math.log10(x)), f = x/p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10)*p; }
 new ResizeObserver(() => drawChart()).observe($('profPanel'));
 
 $('undoPt').onclick = () => { if (mode === 'measure') { measPts.pop(); updateMeasure(); } else { profPts.pop(); updateDraw(); } };
 $('finishPt').onclick = () => mode === 'measure' ? setMode('pan') : finishDraw();
-$('cancelPt').onclick = () => { if (mode === 'measure') { measPts = []; updateMeasure(); } else { profPts = []; prof = null; setMode('pan'); setProf(); } };
+$('cancelPt').onclick = () => { if (mode === 'measure') { measPts = []; updateMeasure(); } else { profPts = []; prof = null; profRun++; setMode('pan'); setProf(); } };
 
 /* ---------- drawer ---------- */
 const TITLES = {menu:'Menu', layers:'Map layers', base:'Base map', config:'Map configuration', admin:'Survey uploads', about:'About and safety'};
