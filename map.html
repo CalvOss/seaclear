@@ -677,6 +677,10 @@ const BASES = {
 const SURVEYS = {
   'pg2016': {title:'PG2016 Mean Lidar', name:'PG2016 Mean Lidar', year:'2016', res:5, depths:'0 to 30 m', sensor:'Airborne lidar', datum:'Instantaneous water level', source:'WA Department of Transport'},
   'nt-darwin-harbour': {title:'Darwin Harbour 2010', name:'Darwin Harbour 2010–2015', year:'2010–2015', res:1, depths:'0 to 35 m', sensor:'Kongsberg EM3002D multibeam', source:'Geoscience Australia', url:'http://pid.geoscience.gov.au/dataset/ga/144146'},
+  'nt-darwin-2015': {title:'Darwin Harbour 2015', name:'Darwin Harbour 2015', year:'2015', res:1, depths:'5 to 53 m', sensor:'Multibeam', datum:'Mean sea level', source:'Geoscience Australia', grid:'nt-darwin-harbour-2015'},
+  'nt-darwin-2011': {title:'Darwin Harbour 2011', name:'Darwin Harbour 2011', year:'2011', res:1, depths:'0 to 43 m', sensor:'Multibeam', source:'Geoscience Australia', grid:'nt-darwin-harbour-2011'},
+  'nt-bynoe-2016': {title:'Bynoe Harbour 2016', name:'Bynoe Harbour 2016', year:'2016', res:1, depths:'3 to 51 m', sensor:'Multibeam', source:'Geoscience Australia', grid:'nt-bynoe-harbour-2016'},
+  'nt-coastal-dem': {title:'NT coastal DEM ntz52', name:'NT coastal DEM (ntz52)', year:'', res:5, depths:'+63 to 8 m', sensor:'Coastal elevation model', grid:'nt-coastal-dem-ntz52'},
   'nt-howard-channel': {title:'Howard Channel 2023 (AHO HIPP SI1046)', name:'Howard Channel 2023 (AHO)', year:'2023', res:30, depths:'2 to 73 m', sensor:'Kongsberg EM2040D/C multibeam', datum:'Mean sea level', source:'Australian Hydrographic Office', licence:'CC BY 4.0'}
 };
 // Area presets: country > state > area. Each level has a zoom box; an area lists the surveys it shows.
@@ -686,7 +690,8 @@ const REGIONS = [
     {id:'wa', name:'Western Australia', bounds:[[112.9,-35.2],[129,-13.6]], areas:[
       {id:'wa-midwest', name:'Mid West (Horrocks)', bounds:[[114.3818,-28.5561],[114.5684,-28.3257]], surveys:['pg2016']}]},
     {id:'nt', name:'Northern Territory', bounds:[[129,-26],[138,-10.9]], areas:[
-      {id:'nt-darwin', name:'Darwin Harbour', bounds:[[130.69,-12.66],[131.01,-12.29]], surveys:['nt-darwin-harbour']},
+      {id:'nt-darwin', name:'Darwin Harbour', bounds:[[130.5,-12.67],[131.02,-12.11]], surveys:['nt-darwin-harbour','nt-darwin-2015','nt-darwin-2011','nt-coastal-dem']},
+      {id:'nt-bynoe', name:'Bynoe Harbour', bounds:[[130.26,-12.65],[130.62,-12.32]], surveys:['nt-bynoe-2016','nt-coastal-dem']},
       {id:'nt-howard', name:'Howard Channel', bounds:[[130.846,-12.187],[131.258,-11.981]], surveys:['nt-howard-channel']}]},
     {id:'qld', name:'Queensland', bounds:[[138,-29.2],[153.6,-10.6]], areas:[]},
     {id:'nsw', name:'New South Wales', bounds:[[141,-37.5],[153.7,-28.1]], areas:[]},
@@ -702,7 +707,12 @@ const starsOf = res => res <= 5 ? 5 : res <= 10 ? 4 : res <= 30 ? 3 : res <= 50 
 const starExpr = ['step', ['to-number', ['get','resolution_m'], 999], 5, 5.0001, 4, 10.0001, 3, 30.0001, 2, 50.0001, 1];
 const QCOL = {5:'#14a37f', 4:'#5fb83a', 3:'#e0a100', 2:'#e06a1a', 1:'#c62a3c'};
 const starHtml = n => `<span class="stars" aria-label="${n} of 5 stars">${'★'.repeat(n)}<s>${'★'.repeat(5-n)}</s></span>`;
-const HOSTED = [{id:'nt-darwin-harbour-bathy', maxzoom:18, bounds:[130.6941,-12.661,131.0135,-12.2929]}, {id:'nt-howard-channel-bathy', maxzoom:13, bounds:[130.8462,-12.1874,131.2577,-11.9805]}];
+const HOSTED = [{id:'nt-howard-channel-bathy', maxzoom:13, bounds:[130.8462,-12.1874,131.2577,-11.9805]}];
+// Depth grids hosted as Mapbox raster-array tilesets (layer `depth`, band-1 = elevation in m, negative below the datum).
+// They carry real depths, so the page colours them with the depth colour settings and the profile reads them.
+// Drawn coarsest first so the finest (then newest) survey sits on top where they overlap.
+const GRIDS = Object.keys(SURVEYS).filter(k => SURVEYS[k].grid).sort((a, b) => SURVEYS[b].res - SURVEYS[a].res || (parseInt(SURVEYS[a].year) || 0) - (parseInt(SURVEYS[b].year) || 0))
+  .map(k => ({id:'grid-' + k, survey:k, tileset:'calvoss.' + SURVEYS[k].grid}));
 const STATE_VECTORS = ['calvoss.wa-bathy-vectors', 'calvoss.nt-bathy-vectors'];
 // Marine park boundaries: no source yet. Set to {url:'mapbox://<tileset>', layer:'<source-layer>'} to switch the toggle on.
 const MARINE_PARKS = null;
@@ -741,7 +751,7 @@ let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => st
 let meta, W, H, Z, valid, M0, M1, offline = false, shadeV, pgLoading = null, chunks = null;
 let profPts = [], prof = null, profRun = 0, measPts = [], mode = 'pan', styleReady = false, baseVis = {};
 const OWN = new Set(['bathy','dem3d','shade','contours','prof','measure','ocean','parks','wrecks','seamarks']);
-HOSTED.forEach(r => OWN.add(r.id));
+HOSTED.forEach(r => OWN.add(r.id)); GRIDS.forEach(g => OWN.add(g.id));
 
 /* ---------- zoom-aware layers ---------- */
 // Survey area, depth colours and contours switch on and off with zoom ([from, to) below) until the user
@@ -817,6 +827,22 @@ function depthColor(d, st){
   if (S.banded) d = (Math.floor(d/S.band)+.5)*S.band;
   return interp(st, (d - S.dmin)/Math.max(.1, S.dmax - S.dmin));
 }
+// Raster-array grids are coloured on the GPU from a 256-entry table spread over raster-color-range, so the range is
+// kept to what the colours need: from the deepest coloured depth to 0 m (or up to 130 m when land heights are on).
+// Each entry is sampled at its centre with depthColor, so bands and custom ramps match the PG2016 canvases.
+function gridColour(){
+  const P = PRESETS[S.ramp], deep = P ? (P.step === 1 ? 35 : 175) : S.dmax + (S.banded ? S.band : 0), top = S.land ? 130 : .5, st = sorted();
+  const lo = -deep, n = 256, w = (top - lo)/n, e = ['interpolate', ['linear'], ['raster-value']];
+  const above = P && P.above ? P.above : null;
+  for (let i=0;i<n;i++){
+    const v = lo + (i + .5)*w; let c;
+    if (v <= 0) { const [r,g,b] = depthColor(-v, st); c = `rgba(${r},${g},${b},1)`; }
+    else if (S.land) { const [r,g,b] = interp(LAND, v); c = `rgba(${r},${g},${b},0.92)`; }
+    else c = above ? `rgba(${hex(above).join(',')},1)` : 'rgba(0,0,0,0)';
+    e.push(+v.toFixed(4), c);
+  }
+  return {'raster-color':e, 'raster-color-range':[lo, top]};
+}
 // Contour ink follows what is under it: dark lines on pale depth colours or a pale base map, white otherwise.
 function contourInk(){
   const st = sorted(), P = PRESETS[S.ramp], on = layerOn('bathy');
@@ -830,6 +856,7 @@ function paint(){
   const st = sorted();
   drawLegend(st); contourInk();
   const P = PRESETS[S.ramp];
+  GRIDS.forEach(g => { if (map.getLayer(g.id)) { const c = gridColour(); for (const k in c) map.setPaintProperty(g.id, k, c[k]); } });
   if (!chunks) return;
   // Colour lookup: 0.05 m steps to 200 m. Hillshade is mixed in here (below sea level only) so each chunk is one layer.
   const N = 4001, span = 200, lut = new Uint32Array(N), toI = (N-1)/span;
@@ -1065,6 +1092,11 @@ function addOverlays(){
       tiles:[`https://api.mapbox.com/v4/calvoss.${r.id}/{z}/{x}/{y}.png?access_token=${mapboxgl.accessToken}`]});
     map.addLayer({id:r.id, type:'raster', source:r.id, layout:{visibility:'none'}, paint:{'raster-opacity':S.opacity, 'raster-resampling':'nearest'}}, sym);
   });
+  if (!offline) GRIDS.forEach(g => {
+    map.addSource(g.id, {type:'raster-array', url:'mapbox://' + g.tileset});
+    map.addLayer({id:g.id, type:'raster', source:g.id, 'source-layer':'depth', layout:{visibility:'none'},
+      paint:{'raster-array-band':'band-1', 'raster-opacity':S.opacity, 'raster-resampling':'nearest', 'raster-fade-duration':0, ...gridColour()}}, sym);
+  });
   if (!offline) {
     map.addLayer({id:'outlines', type:'line', source:'contours', 'source-layer':'coverage', paint:{'line-color':QMATCH, 'line-width':['interpolate',['linear'],['zoom'],4,1.6,12,2], 'line-dasharray':[2,1.5]}}, sym);
     map.addLayer({id:'outlines-label', type:'symbol', source:'contours', 'source-layer':'coverage', minzoom:5, maxzoom:9.5,
@@ -1130,6 +1162,7 @@ function applySurveys(){
   (chunks || []).forEach(c => vis(c.id, bOn && shows('pg2016')));
   applySea();
   HOSTED.forEach(r => { const id = Object.keys(SURVEYS).find(k => r.id.startsWith(k)); vis(r.id, bOn && !!id && shows(id)); });
+  GRIDS.forEach(g => vis(g.id, bOn && shows(g.survey)));
   const allowed = Object.keys(S.stars).filter(k => S.stars[k]).map(Number);
   ['outlines','outlines-fill','outlines-hatch','outlines-label'].forEach(id => { if (!map.getLayer(id)) return; map.setFilter(id, ['in', starExpr, ['literal', allowed]]); vis(id, aOn); });
   applyContours(); renderQualBtn(); renderQuick();
@@ -1230,13 +1263,15 @@ function loadPG(){
 }
 
 /* ---------- clicks & coordinates ---------- */
-let popup, lastLL = null;
+let popup, lastLL = null, coordRun = 0;
 function showCoords(ll){
   if (!S.coords) return;
   lastLL = ll || lastLL || map.getCenter();
   const h = depthAt(lastLL.lng, lastLL.lat);
-  const why = !S.area ? 'Choose an area for depths' : !shows('pg2016') ? 'Depth readout not available for this survey yet' : 'No survey depth here';
+  const why = !S.area ? 'Choose an area for depths' : 'No survey depth here';
   $('coords').innerHTML = `<b>${h == null ? why : fmtH(h)}</b><span>${fmtLL(lastLL.lng, lastLL.lat)}</span>`;
+  if (h == null && S.area) { const run = ++coordRun, ll = lastLL;
+    gridDepth([ll.lng, ll.lat]).then(r => { if (r && run === coordRun) $('coords').querySelector('b').textContent = fmtH(r.h); }); }
 }
 const fine = matchMedia('(pointer:fine)').matches;
 map.on('mousemove', e => { if (fine) showCoords(e.lngLat); });
@@ -1269,7 +1304,16 @@ map.on('click', e => {
     html += `<hr style="border:0;border-top:1px solid var(--line);margin:6px 0"><b>${esc(p.title)}</b><br>${starHtml(starsOf(+p.resolution_m))} <span class="val">${esc(p.resolution_m)} m grid · ${esc(p.year || '')}</span>`; });
   const el = document.createElement('div'); el.innerHTML = html;
   popup = new mapboxgl.Popup({closeButton:false, offset:8, maxWidth:'300px'}).setLngLat(e.lngLat).setDOMContent(el).addTo(map);
+  // hosted depth grids answer asynchronously; the best survey on screen gives the headline depth
+  if (h == null) gridDepth(pt).then(r => { if (r && el.isConnected) el.querySelector('b').textContent = `${fmtH(r.h)} · ${SURVEYS[r.id].name}`; });
 });
+async function gridDepth(p){
+  const on = GRIDS.filter(g => map.getLayer(g.id) && map.getLayoutProperty(g.id, 'visibility') !== 'none');
+  const vals = await Promise.all(on.map(g => gridValue(g.id, p)));
+  const hits = on.map((g, i) => ({id:g.survey, h:vals[i]})).filter(r => r.h != null);
+  hits.sort((a, b) => { const A = qualityRank(a.id), B = qualityRank(b.id); return B[0]-A[0] || B[1]-A[1] || B[2]-A[2]; });
+  return hits[0] || null;
+}
 map.on('dblclick', e => { if (mode === 'profile') { e.preventDefault(); finishDraw(); } else if (mode === 'measure') { e.preventDefault(); setMode('pan'); } });
 function setCoords(on){ S.coords = on; $('coords').hidden = !on; $('tCoords').setAttribute('aria-pressed', on); save(); if (on) showCoords(map.getCenter()); }
 $('tCoords').onclick = () => setCoords(!S.coords);
@@ -1399,7 +1443,7 @@ function mvt(b){
 // Contour and outline names are the survey titles, sometimes without the bracketed suffix.
 const surveyOf = t => t && Object.keys(SURVEYS).find(k => { const s = SURVEYS[k].title; return s === t || s.startsWith(t + ' ') || t.startsWith(s); });
 const sensorKind = s => /lidar/i.test(s) ? 'lidar' : /multibeam/i.test(s) ? 'multibeam' : /single/i.test(s) ? 'single beam' : (s || 'survey').toLowerCase();
-const qualityRank = id => [starsOf(SURVEYS[id].res), -SURVEYS[id].res];
+const qualityRank = id => [starsOf(SURVEYS[id].res), -SURVEYS[id].res, parseInt(SURVEYS[id].year) || 0];
 async function computeProfile(){
   const run = ++profRun, line = profPts.slice();
   const seg = [0]; for (let i=1;i<line.length;i++) seg.push(seg[i-1] + hav(line[i-1], line[i]));
@@ -1412,15 +1456,28 @@ async function computeProfile(){
   const series = [];
   // the PG2016 grid, read cell by cell
   if (Z && surveyOn('pg2016')) { const h = pts.map(q => pgDepth(q.p[0], q.p[1])); if (h.some(v => v != null)) series.push({id:'pg2016', from:'grid', h}); }
+  // hosted depth grids: read from the raster-array tiles the map has loaded for them (so the grid must be on screen)
+  for (const g of GRIDS) {
+    if (!surveyOn(g.survey) || !map.getSource(g.id) || map.getLayoutProperty(g.id, 'visibility') === 'none') continue;
+    const h = await Promise.all(pts.map(q => gridValue(g.id, q.p)));
+    if (h.some(v => v != null)) series.push({id:g.survey, from:'grid', h});
+  }
   if (!offline) {
     try { series.push(...await contourSeries(line, seg, pts, new Set(series.map(r => r.id)))); } catch(e) { console.warn('contour profile', e); }
   }
   if (run !== profRun) return false;
-  series.sort((a, b) => { const A = qualityRank(a.id), B = qualityRank(b.id); return B[0]-A[0] || B[1]-A[1]; });
+  series.sort((a, b) => { const A = qualityRank(a.id), B = qualityRank(b.id); return B[0]-A[0] || B[1]-A[1] || B[2]-A[2]; });
   // the headline depth at each point is the best survey there
   pts.forEach((q, k) => { const r = series.find(r => r.h[k] != null); q.h = r ? r.h[k] : null; });
   prof = {L, pts, series};
   return true;
+}
+async function gridValue(id, p){
+  try {
+    const r = await map.queryRasterValue(id, {lng:p[0], lat:p[1]}, {layerName:'depth', bands:['band-1']});
+    let v = r && r.depth && r.depth['band-1']; if (Array.isArray(v)) v = v[0];
+    return typeof v === 'number' && isFinite(v) ? v : null;
+  } catch(e) { return null; }
 }
 async function contourSeries(line, seg, pts, have){
   const merc = p => mapboxgl.MercatorCoordinate.fromLngLat({lng:p[0], lat:p[1]});
@@ -1773,7 +1830,7 @@ darkMQ.addEventListener('change', () => { if (S.theme === 'auto') themeChanged(!
 renderTheme();
 
 let paintQ; const repaint = () => { cancelAnimationFrame(paintQ); paintQ = requestAnimationFrame(paint); save(); };
-bind('opacity', 'opacity', () => { (chunks || []).forEach(c => map.getLayer(c.id) && map.setPaintProperty(c.id, 'raster-opacity', S.opacity)); HOSTED.forEach(r => map.getLayer(r.id) && map.setPaintProperty(r.id, 'raster-opacity', S.opacity)); }, v => Math.round(v*100) + '%');
+bind('opacity', 'opacity', () => { (chunks || []).forEach(c => map.getLayer(c.id) && map.setPaintProperty(c.id, 'raster-opacity', S.opacity)); HOSTED.forEach(r => map.getLayer(r.id) && map.setPaintProperty(r.id, 'raster-opacity', S.opacity)); GRIDS.forEach(g => map.getLayer(g.id) && map.setPaintProperty(g.id, 'raster-opacity', S.opacity)); }, v => Math.round(v*100) + '%');
 bind('landOn', 'land', paint);
 bind('hs', 'hsK', () => repaint(), v => Math.round(v*100) + '%');
 bind('seaOn', 'sea', applySea);
